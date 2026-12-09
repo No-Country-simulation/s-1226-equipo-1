@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Ediflow API
+  version: 1.0.0
+  description: API del proyecto Ediflow.
+paths:
+  /api/v1/health/:
+    get:
+      operationId: v1_health_retrieve
+      description: Return the API status and whether PostgreSQL answers a query.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+      required:
+      - database
+      - status
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
