@@ -13,3 +13,19 @@ dependencies = [
     "psycopg[binary]>=3.3.10",
     "python-dotenv>=1.2.4",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
+
+# Ruff only reads this file when it has a [tool.ruff] section.
+# Keep all Ruff settings here, not in editor settings, so the editor,
+# the terminal and CI apply the same rules.
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+# Ruff defaults (E4, E7, E9, F) plus import sorting (I), bugbear (B),
+# pyupgrade (UP) and Django-specific rules (DJ).
+extend-select = ["I", "B", "UP", "DJ"]

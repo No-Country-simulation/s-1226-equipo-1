@@ -34,6 +34,16 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
+### Linting
+
+Check the code with ESLint. The rules live in `eslint.config.js`:
+
+```bash
+npm run lint
+```
+
+Add `-- --fix` to apply the automatic fixes.
+
 ## Building for Production
 
 Create a production build:
