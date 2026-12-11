@@ -1,0 +1,6 @@
+# Machine-specific files: each developer recreates them locally
+# (`uv sync` for the virtualenv, `uv run python manage.py migrate` for the database).
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
