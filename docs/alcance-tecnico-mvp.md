@@ -1,7 +1,7 @@
 # Ediflow --- alcance técnico del MVP
 
 > Documento complementario a `docs/especificaciones-tecnologicas.md` y
-> al análisis inicial de requerimientos. Se elaboró con la
+> al análisis inicial de requerimientos inicial. Se elaboró con la
 > especificación tecnológica compartida por Alex, los flujos y diagramas
 > UX/UI aportados por el equipo y el estado visible de los PR. Su
 > objetivo es convertir esas referencias en un orden de trabajo para las
