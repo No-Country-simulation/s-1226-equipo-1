@@ -1,6 +1,6 @@
 # Conceptos de Django
 
-Conceptos de Django que aparecen al implementar el backend, explicados con su equivalente en otros frameworks cuando ayuda. Cada sección responde una pregunta concreta.
+Conceptos de Django que aparecen al implementar el backend. Cada sección responde una pregunta concreta.
 
 ## Índice
 
@@ -18,8 +18,6 @@ Django organiza el código en dos niveles:
 | **Proyecto** | La configuración general: base de datos, URLs raíz y la lista de apps activas | `backend/config/` (`settings.py`, `urls.py`) |
 | **App** | Un módulo que agrupa todo lo de un tema del negocio: modelos, vistas, migraciones y tests | `backend/structure/` |
 
-En Spring Boot, el proyecto equivale a la clase `@SpringBootApplication` junto con `application.properties`, y cada app equivale a un paquete por funcionalidad.
-
 ### Crear una app
 
 ```bash
@@ -27,14 +25,14 @@ cd backend
 uv run python manage.py startapp <nombre>
 ```
 
-| Archivo generado | Para qué sirve | Equivalente en Spring |
-|------------------|----------------|-----------------------|
-| `models.py` | Entidades, que se traducen en tablas | `@Entity` |
-| `views.py` | Lo que responde a cada petición HTTP | `@RestController` |
-| `migrations/` | Historial de cambios del esquema de la base | Flyway o Liquibase |
-| `admin.py` | Registro de modelos en el panel de admin de Django | — |
-| `apps.py` | Configuración de la app, incluido su nombre | — |
-| `tests.py` | Tests de la app | `src/test/...` |
+| Archivo generado | Para qué sirve |
+|------------------|----------------|
+| `models.py` | Entidades, que se traducen en tablas |
+| `views.py` | Lo que responde a cada petición HTTP |
+| `migrations/` | Historial de cambios del esquema de la base |
+| `admin.py` | Registro de modelos en el panel de admin de Django |
+| `apps.py` | Configuración de la app, incluido su nombre |
+| `tests.py` | Tests de la app |
 
 > **Crear la carpeta no alcanza.** Django ignora la app hasta que se agrega su nombre a `INSTALLED_APPS` en `config/settings.py`. Sin ese paso, `makemigrations` no detecta sus modelos.
 

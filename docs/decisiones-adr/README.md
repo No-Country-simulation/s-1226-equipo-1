@@ -22,6 +22,9 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | Breve | Una o dos pantallas. Si necesita más, probablemente son dos decisiones |
 | Escrito como decisión | La sección "Decisión" empieza con "Se decide…" y dice qué se hace, no qué se podría hacer |
 | Consecuencias completas | Se registran las positivas y las negativas. Una decisión sin costos casi nunca es real |
+| Autoexplicativo | Se entiende leyendo solo el ADR. El contexto explica todo lo necesario para entender la decisión |
+| Sin enlaces a otros archivos | No enlaza documentos ni código fuera de esta carpeta, para que mover o editar esos archivos no deje referencias rotas. Puede mencionar otro ADR por su número, por ejemplo "ADR 0001" |
+| Sin comparaciones con otros frameworks | Los conceptos se explican en sus propios términos, sin equivalencias con otras tecnologías |
 
 ## Estados
 
@@ -49,7 +52,6 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | **Estado** | Propuesta / Aceptada / Rechazada / Reemplazada por NNNN |
 | **Fecha** | AAAA-MM-DD |
 | **Afecta** | Partes del sistema que toca |
-| **Relacionado** | Enlaces a documentos, ADR o issues |
 
 ## Contexto
 

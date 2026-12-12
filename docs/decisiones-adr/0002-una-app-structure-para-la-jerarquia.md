@@ -5,7 +5,6 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-12 |
 | **Afecta** | Backend: organización en apps de Django |
-| **Relacionado** | [Especificación técnica, sección 4](<../Especificación técnica.md#4-estructura-organizativa>) · [Apps de Django y cohesión](../../backend/doc/5-conceptos-de-django.md#apps-y-cohesión) · [ADR 0001](0001-zona-con-edificios-no-se-borra.md) |
 
 ## Contexto
 
@@ -22,7 +21,7 @@ Las tres forman una jerarquía (**Zona → Edificio → Unidad**) unida por clav
 
 ## Decisión
 
-Se decide crear **una sola app, `structure`**, con los modelos Zona, Edificio y, más adelante, Unidad. El nombre sigue la planificación de [Implementación base](../../backend/doc/1-implementacion-base.md).
+Se decide crear **una sola app, `structure`**, con los modelos Zona, Edificio y, más adelante, Unidad. El nombre describe toda la jerarquía y no solo los edificios.
 
 Se crea otra app solo cuando aparece otro dominio con su propio ciclo de vida, por ejemplo `accounts` (usuarios y roles) o `logbook` (bitácora).
 
