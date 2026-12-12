@@ -1,6 +1,7 @@
 from django.urls import path
-from .views import BuildingListView
+from .views import BuildingListView, ZoneListView
 
 urlpatterns = [
-    path('buildings/', BuildingListView.as_view(), name='building-list'),
+    path("buildings/", BuildingListView.as_view(), name="building-list"),
+    path("zones/", ZoneListView.as_view(), name="zone-list"),
 ]
