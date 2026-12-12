@@ -47,18 +47,68 @@ Para ver las tablas sin instalar `psql`, se puede usar el del contenedor:
 docker compose exec db psql -U ediflow -d ediflow -c "\dt"
 ```
 
-## Operaciones frecuentes
+## Comandos de Docker
 
-| Acción | Comando | Datos |
-|--------|---------|-------|
-| Detener la base | `docker compose stop` | Se conservan |
-| Volver a levantarla | `docker compose up -d --wait` | Se conservan |
-| Borrar la base y empezar de cero | `docker compose down -v` | Se pierden |
+Todos se ejecutan desde `backend/`, donde está `compose.yaml`.
 
-Los datos viven en el volumen `ediflow_pgdata`. Las variables `DB_NAME`, `DB_USER` y `DB_PASSWORD` solo se aplican cuando el volumen se crea. Si se cambian en `.env` después, hay que borrar la base con `docker compose down -v` para que se apliquen.
+**Uso diario:** `docker compose up -d --wait` para levantar la base y `docker compose stop` para detenerla. Con esos dos comandos los datos nunca se pierden.
+
+### Dónde viven los datos
+
+| Pieza | Nombre | Qué es |
+|-------|--------|--------|
+| Contenedor | `ediflow-db-1` | El proceso de PostgreSQL. Es descartable: se puede borrar y volver a crear |
+| Volumen | `ediflow_pgdata` | La carpeta donde PostgreSQL guarda los datos. Existe aparte del contenedor |
+
+Los datos **solo se pierden cuando se borra el volumen**. Borrar el contenedor no los afecta.
+
+### Levantar y bajar
+
+| Acción | Comando | Contenedor | Datos |
+|--------|---------|------------|-------|
+| Levantar la base | `docker compose up -d --wait` | Se crea si no existe; si está detenido, se inicia | Se conservan |
+| Detenerla | `docker compose stop` | Queda detenido, no se borra | Se conservan |
+| Volver a iniciarla después de `stop` | `docker compose start` | Se inicia | Se conservan |
+| Bajarla y borrar el contenedor | `docker compose down` | Se borra, junto con su red | Se conservan: el volumen no se toca |
+| Borrar todo y empezar de cero | `docker compose down -v` | Se borra | **Se pierden**: se borra el volumen |
+
+En `docker compose up -d --wait`:
+
+- `-d` corre el contenedor en segundo plano y libera la terminal.
+- `--wait` espera a que el `healthcheck` de `compose.yaml` confirme que PostgreSQL acepta conexiones. Así, el `migrate` o el `runserver` que se ejecuten después no fallan por llegar antes que la base.
+
+`docker compose up -d --wait` sirve en todos los casos, incluso después de `stop`, así que `start` no es necesario.
+
+### Ver el estado
+
+| Qué ver | Comando |
+|---------|---------|
+| Si el contenedor está corriendo | `docker compose ps` (con `-a` también muestra los detenidos) |
+| Los logs de PostgreSQL | `docker compose logs db` (con `-f` los sigue en vivo) |
+| Si el volumen con los datos existe | `docker volume ls --filter name=ediflow_pgdata` |
+
+### Después de reiniciar la computadora
+
+`compose.yaml` no define una política `restart`. Por eso el contenedor no arranca solo cuando se reinicia la computadora o Docker, y Django responde con `Connection refused`. Alcanza con volver a ejecutar `docker compose up -d --wait`. Los datos siguen en el volumen.
+
+### Cuándo conviene borrar la base
+
+Con `docker compose down -v` se borran todos los datos, incluidos los usuarios. Conviene hacerlo en estos casos:
+
+- **Se cambiaron `DB_NAME`, `DB_USER` o `DB_PASSWORD` en `.env`.** PostgreSQL solo aplica esas variables cuando el volumen se crea. Si el volumen ya existe, las ignora.
+- **Se cambió el modelo de usuario** (`AUTH_USER_MODEL`). Ver [Usuarios y roles](3-usuarios-y-roles.md#1-una-sola-tabla-de-usuarios).
+
+Después de borrarla, hay que recrear las tablas y la cuenta de desarrollo:
+
+```bash
+docker compose down -v
+docker compose up -d --wait
+uv run python manage.py migrate
+uv run python manage.py createsuperuser   # cuenta para entrar a /admin
+```
 
 ## Problemas comunes
 
 - **`port is already allocated` al levantar el contenedor:** otro proceso usa el puerto 5432. Cambiar `DB_PORT` en `.env`, por ejemplo a `5433`. Django y Compose toman el mismo valor.
-- **`password authentication failed`:** el volumen se creó con otras credenciales. Ver el párrafo anterior sobre `docker compose down -v`.
-- **`Connection refused`:** el contenedor no está corriendo. Ejecutar `docker compose up -d --wait`.
+- **`password authentication failed`:** el volumen se creó con otras credenciales. Ver [Cuándo conviene borrar la base](#cuándo-conviene-borrar-la-base).
+- **`Connection refused`:** el contenedor no está corriendo. Ejecutar `docker compose up -d --wait`. Ver [Después de reiniciar la computadora](#después-de-reiniciar-la-computadora).
