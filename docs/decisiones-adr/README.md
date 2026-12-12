@@ -10,6 +10,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 |-----|----------|--------|
 | [0001](0001-zona-con-edificios-no-se-borra.md) | Una zona con edificios no se puede borrar | Aceptada |
 | [0002](0002-una-app-structure-para-la-jerarquia.md) | Una sola app `structure` para Zona, Edificio y Unidad | Aceptada |
+| [0003](0003-permisos-editables-por-superadmin.md) | Permisos por rol editables desde la aplicación | Propuesta |
 
 ## Reglas
 
