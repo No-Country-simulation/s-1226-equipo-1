@@ -14,7 +14,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 4 | [Crear la app y los modelos](#4-crear-la-app-y-los-modelos) | Hecho |
 | 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | Hecho |
 | 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
-| 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | En curso |
+| 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
+| 8 | [Endpoint de zonas escrito a mano](#8-endpoint-de-zonas-escrito-a-mano) | En curso |
 
 ## 1. Preparar la rama
 
@@ -149,4 +150,36 @@ INSTALLED_APPS = [
     "structure",
 ]
 ```
+
+Serializers definidos en `structure/serializers.py`:
+
+| Serializer | Modelo | Campos expuestos |
+|------------|--------|------------------|
+| `ZoneSerializer` | `Zone` | `id`, `name` |
+| `BuildingSerializer` | `Building` | `id`, `name`, `address`, `floors`, `zone` |
+
+`id` es de solo lectura: sale en las respuestas y no se acepta al crear. `zone` viaja como el `id` de la zona.
+
+Prueba en la consola:
+
+```python
+from structure.serializers import BuildingSerializer
+
+BuildingSerializer()   # shows the fields and validators derived from the model
+s = BuildingSerializer(data={"name": "Torre", "address": "Calle 1", "floors": -3, "zone": 999})
+s.is_valid()           # False
+s.errors               # floors below 0 and nonexistent zone
+```
+
+Las reglas de validación (`max_length`, `min_value=0`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
+
+## 8. Endpoint de zonas escrito a mano
+
+Primero se escribe con `APIView`, la vista más básica de Django REST Framework, para ver cada paso: consultar, serializar, validar, guardar y elegir el código de estado. Después se reemplaza por las vistas genéricas.
+
+| Archivo | Qué contiene |
+|---------|--------------|
+| `structure/views.py` | `ZoneListView`: `GET` lista las zonas, `POST` crea una |
+| `structure/urls.py` | Las rutas de la app |
+| `config/urls.py` | Monta las rutas de la app bajo `api/` |
 
