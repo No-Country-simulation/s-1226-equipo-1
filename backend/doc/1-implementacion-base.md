@@ -83,17 +83,18 @@ uv add djangorestframework djangorestframework-simplejwt drf-spectacular \
 
 El árbol completo se ve con `uv tree`, y las versiones exactas están en `uv.lock`.
 
-> **Estado:** todas están instaladas, pero **ninguna está configurada todavía**. No figuran en `INSTALLED_APPS` ni en `MIDDLEWARE`, y la base sigue siendo SQLite, así que el código todavía no las usa.
+> **Estado:** `psycopg` y `python-dotenv` ya se usan para conectarse a PostgreSQL (ver [PostgreSQL en el backend](2-postgresql.md)). El resto está instalado, pero **todavía no está configurado**: no figura en `INSTALLED_APPS` ni en `MIDDLEWARE`.
 
 ## 3. Cambios manuales
 
-No hubo cambios de comportamiento: el código es el que genera `startproject`. Los únicos cambios hechos a mano son estos:
+Salvo la conexión a PostgreSQL, el código es el que genera `startproject`. Los únicos cambios hechos a mano son estos:
 
 | Cambio | Dónde | Efecto |
 |--------|-------|--------|
 | Formateo con Black o Ruff (comillas dobles, líneas en blanco) | `config/*.py`, `manage.py` | Solo estilo |
 | `.gitignore`; `.venv/`, `db.sqlite3` y `__pycache__/` dejan de versionarse (PR #17) | `backend/` | Cada persona genera esos archivos en su máquina |
 | Esta documentación | `backend/doc/` | — |
+| `DATABASES` apunta a PostgreSQL y lee la conexión de `.env` | `config/settings.py`, `compose.yaml`, `.env.example` | Ver [PostgreSQL en el backend](2-postgresql.md) |
 
 ### Historial en git
 
@@ -128,24 +129,28 @@ Además, `uv init --bare` genera un `pyproject.toml` con la misma estructura que
 
 ## Cómo levantarlo
 
-Requisitos: Python 3.12 o superior y [uv](https://docs.astral.sh/uv/).
+Requisitos: Python 3.12 o superior, [uv](https://docs.astral.sh/uv/) y Docker con Compose.
 
 ```bash
 cd backend
 uv sync                            # crea .venv e instala las versiones exactas de uv.lock
+cp .env.example .env               # solo la primera vez
+docker compose up -d --wait        # levanta PostgreSQL
 uv run python manage.py check      # resultado esperado: "System check identified no issues"
 uv run python manage.py runserver  # http://127.0.0.1:8000/admin/
 ```
 
-> **Recomendación:** no ejecutar `migrate` hasta definir el modelo de usuario propio (ver [Pendientes](#pendientes)). Si ya existe un `db.sqlite3` local, se puede borrar: no tiene datos y se vuelve a generar.
+Detalle de la configuración y de cómo inicializar la base: [PostgreSQL en el backend](2-postgresql.md).
+
+> **Recomendación:** antes de cargar datos que importen, definir el modelo de usuario propio (ver [Pendientes](#pendientes)). Mientras tanto, la base local se puede borrar sin problema con `docker compose down -v`. Si quedó un `db.sqlite3` de antes, también se puede borrar: el backend ya no lo usa.
 
 ## Pendientes
 
 Orden recomendado. Son recomendaciones técnicas, no decisiones aprobadas por el equipo.
 
 - [ ] **Modelo de usuario propio** (`AUTH_USER_MODEL`) con el campo de rol que define la especificación. Conviene hacerlo antes del primer `migrate` de cada entorno: la documentación de Django recomienda definirlo al iniciar el proyecto, porque cambiarlo cuando ya hay migraciones y datos es costoso. Hoy el repositorio no tiene migraciones propias, así que el cambio todavía es limpio.
-- [ ] **Configuración por variables de entorno**: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` y los datos de la base, con `python-dotenv` y un `.env.example` versionado.
-- [ ] **PostgreSQL** como base de datos.
+- [ ] **Configuración por variables de entorno**: los datos de la base ya se leen de `.env`; faltan `SECRET_KEY`, `DEBUG` y `ALLOWED_HOSTS`.
+- [x] **PostgreSQL** como base de datos (ver [PostgreSQL en el backend](2-postgresql.md)).
 - [ ] **API**: registrar DRF, SimpleJWT, drf-spectacular, django-filter y corsheaders; agregar `CorsMiddleware`; definir `REST_FRAMEWORK`; exponer `/api/` y `/api/schema/`.
 - [ ] **Apps por dominio** según la especificación técnica, por ejemplo `accounts` (usuarios, roles, invitaciones), `structure` (zona, edificio, unidad) y `logbook` (bitácora).
 - [ ] **Tests** con `pytest-django`.
