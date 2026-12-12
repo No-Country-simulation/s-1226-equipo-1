@@ -56,14 +56,16 @@ Antes de escribir el modelo hay que decidir qué pasa con los edificios cuando s
 
 ```bash
 cd backend
-uv run python manage.py startapp buildings
+uv run python manage.py startapp structure
 ```
 
 | Comando | Qué hace |
 |---------|----------|
-| `manage.py startapp buildings` | Crea la carpeta `buildings/` con la estructura de una app de Django: `models.py`, `views.py`, `admin.py`, `apps.py`, `tests.py` y `migrations/` |
+| `manage.py startapp structure` | Crea la carpeta `structure/` con la estructura de una app de Django: `models.py`, `views.py`, `admin.py`, `apps.py`, `tests.py` y `migrations/` |
 
-Modelos a definir en `buildings/models.py`:
+La app se llama `structure` porque agrupa toda la jerarquía Zona → Edificio → Unidad en un solo módulo. Ver [ADR 0002](../../docs/decisiones-adr/0002-una-app-structure-para-la-jerarquia.md) y [Apps y cohesión](5-conceptos-de-django.md#apps-y-cohesión).
+
+Modelos a definir en `structure/models.py`:
 
 | Modelo | Campos |
 |--------|--------|

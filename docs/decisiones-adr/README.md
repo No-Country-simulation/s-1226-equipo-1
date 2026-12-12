@@ -9,6 +9,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | N.º | Decisión | Estado |
 |-----|----------|--------|
 | [0001](0001-zona-con-edificios-no-se-borra.md) | Una zona con edificios no se puede borrar | Aceptada |
+| [0002](0002-una-app-structure-para-la-jerarquia.md) | Una sola app `structure` para Zona, Edificio y Unidad | Aceptada |
 
 ## Reglas
 
