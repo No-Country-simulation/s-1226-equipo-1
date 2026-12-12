@@ -15,7 +15,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | Hecho |
 | 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
 | 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
-| 8 | [Endpoint de edificios escrito a mano](#8-endpoint-de-edificios-escrito-a-mano) | Hecho |
+| 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -173,14 +173,14 @@ s.errors               # floors below 0 and nonexistent zone
 
 Las reglas de validación (`max_length`, `min_value=0`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
 
-## 8. Endpoint de edificios escrito a mano
+## 8. Endpoints de edificios y zonas escritos a mano
 
 Primero se escribe con `APIView`, la vista más básica de Django REST Framework, para ver cada paso: consultar, serializar, validar, guardar y elegir el código de estado. Después se reemplaza por las vistas genéricas.
 
 | Archivo | Qué contiene |
 |---------|--------------|
-| `structure/views.py` | `BuildingListView`: `GET` lista los edificios, `POST` crea uno |
-| `structure/urls.py` | La ruta `buildings/` |
+| `structure/views.py` | `BuildingListView` y `ZoneListView`: `GET` lista, `POST` crea |
+| `structure/urls.py` | Las rutas `buildings/` y `zones/` |
 | `config/urls.py` | Monta las rutas de la app bajo `api/` ([ADR 0004](../../docs/decisiones-adr/0004-urls-por-recurso-no-por-app.md)) |
 
 ```bash
@@ -194,7 +194,12 @@ Levanta el servidor de desarrollo en `http://127.0.0.1:8000`. Se reinicia solo c
 | `GET /api/buildings/` | `200` con la lista en JSON |
 | `POST` con `floors: -1` y `zone: 999` | `400` con un error por campo: las validaciones salen del modelo |
 | `PUT /api/buildings/` | `405`: el método no está definido en la vista |
+| `POST /api/zones/` con `name` vacío o de más de 100 caracteres | `400`: el serializer aplica `blank` y `max_length` del modelo |
 
 Abrir la misma URL en el navegador muestra la *Browsable API* de DRF: una página HTML con la respuesta y un formulario para hacer `POST`. Viene activada por defecto.
 
-**Pendiente:** el endpoint de zonas, con el mismo patrón.
+```bash
+uv run ruff format structure/views.py structure/urls.py
+```
+
+Aplica el formato estándar de Python (PEP 8): dos líneas en blanco entre clases, comillas dobles y salto de línea al final del archivo. `ruff format --check` muestra qué cambiaría sin tocar nada.
