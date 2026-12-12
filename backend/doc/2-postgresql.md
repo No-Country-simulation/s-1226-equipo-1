@@ -41,6 +41,8 @@ docker compose up -d --wait           # espera a que PostgreSQL acepte conexione
 uv run python manage.py migrate       # crea las tablas
 ```
 
+Qué es una migración y qué hace cada comando: ver [Migraciones](5-conceptos-de-django.md#migraciones).
+
 Para ver las tablas sin instalar `psql`, se puede usar el del contenedor:
 
 ```bash

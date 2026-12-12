@@ -12,7 +12,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 2 | [Levantar PostgreSQL](#2-levantar-postgresql) | Hecho |
 | 3 | [Decidir el borrado de zonas](#3-decidir-el-borrado-de-zonas) | Hecho |
 | 4 | [Crear la app y los modelos](#4-crear-la-app-y-los-modelos) | Hecho |
-| 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | En curso |
+| 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -105,3 +105,8 @@ uv run python manage.py migrate
 | `makemigrations structure` | Compara los modelos con las migraciones existentes y genera `structure/migrations/0001_initial.py`. No toca la base |
 | `sqlmigrate structure 0001` | Muestra el SQL que ejecutaría esa migración. No toca la base: sirve para revisar qué se va a crear |
 | `migrate` | Ejecuta en la base todas las migraciones pendientes: las de Django (usuarios, sesiones, admin) y las de `structure` |
+
+Resultado de `sqlmigrate`: crea `structure_zone` y `structure_building`, con la columna `zone_id`, su índice, la clave foránea y el `CHECK ("floors" >= 0)`. Qué significa cada parte: ver [Qué traduce Django al crear las tablas](5-conceptos-de-django.md#qué-traduce-django-al-crear-las-tablas).
+
+`migrate` aplicó también las migraciones propias de Django (`admin`, `auth`, `contenttypes`, `sessions`).
+
