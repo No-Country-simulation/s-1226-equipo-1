@@ -13,6 +13,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 3 | [Decidir el borrado de zonas](#3-decidir-el-borrado-de-zonas) | Hecho |
 | 4 | [Crear la app y los modelos](#4-crear-la-app-y-los-modelos) | Hecho |
 | 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | Hecho |
+| 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
+| 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | En curso |
 
 ## 1. Preparar la rama
 
@@ -109,4 +111,42 @@ uv run python manage.py migrate
 Resultado de `sqlmigrate`: crea `structure_zone` y `structure_building`, con la columna `zone_id`, su índice, la clave foránea y el `CHECK ("floors" >= 0)`. Qué significa cada parte: ver [Qué traduce Django al crear las tablas](5-conceptos-de-django.md#qué-traduce-django-al-crear-las-tablas).
 
 `migrate` aplicó también las migraciones propias de Django (`admin`, `auth`, `contenttypes`, `sessions`).
+
+## 6. Probar los modelos en la consola
+
+La consola de Django es un intérprete de Python con el proyecto cargado. Desde Django 5.2 importa los modelos automáticamente.
+
+```bash
+cd backend
+uv run python manage.py shell
+```
+
+```python
+zone = Zone.objects.create(name="Zone 1")
+Building.objects.create(name="Building 1", address="Address 1", floors=10, zone=zone)
+zone.buildings.all()
+zone.delete()
+```
+
+| Código | Qué hace |
+|--------|----------|
+| `Model.objects.create(...)` | Crea el objeto y lo guarda en la base en un solo paso |
+| `zone.buildings.all()` | Devuelve los edificios de la zona. El nombre `buildings` sale de `related_name` |
+| `zone.delete()` | Con edificios asociados, lanza `ProtectedError` y no borra nada. Confirma el [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) |
+
+> El código de prueba se escribe en la consola, no en `manage.py`: ese archivo se ejecuta en cada comando de Django.
+
+## 7. Serializers: el contrato de la API
+
+Un serializer traduce entre objetos de Python y JSON, en las dos direcciones, y valida los datos que llegan. Un `ModelSerializer` toma los campos y las reglas del modelo, así que no hace falta repetirlos.
+
+Requiere registrar Django REST Framework en `config/settings.py`:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "rest_framework",
+    "structure",
+]
+```
 
