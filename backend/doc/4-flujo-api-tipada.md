@@ -25,6 +25,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 | 16 | [Librerías de formularios en main](#16-librerías-de-formularios-en-main) | Hecho |
 | 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | Hecho |
+| 18 | [Esquemas de zod generados desde el contrato](#18-esquemas-de-zod-generados-desde-el-contrato) | En curso: generación hecha, falta usarla en el formulario |
 
 ## 1. Preparar la rama
 
@@ -500,4 +501,64 @@ El esquema de `zod` se escribe a mano, pero `satisfies z.ZodType<BuildingRequest
 | `noValidate` | Apaga la validación nativa del navegador, para que los mensajes salgan solo de `zod` |
 
 **Verificación:** enviado vacío, el formulario muestra los cuatro errores. Un alta real aparece en la lista y el formulario se vacía. `npm run typecheck`, `npm run lint` y `npm run build` pasan.
+
+## 18. Esquemas de zod generados desde el contrato
+
+El esquema de `zod` del formulario repetía a mano reglas que el contrato ya trae. Este es `BuildingRequest` en `openapi.yaml`:
+
+```yaml
+name:    { type: string, minLength: 1, maxLength: 120 }
+address: { type: string, minLength: 1, maxLength: 200 }
+floors:  { type: integer, minimum: 0, maximum: 32767 }
+zone:    { type: integer }
+```
+
+`satisfies z.ZodType<BuildingRequest>` avisaba si cambiaba el nombre o el tipo de un campo, pero no una regla. Si `max_length` pasa de 120 a 150, el formulario seguía cortando en 120. La decisión de generarlos quedó en el [ADR 0006](../../docs/decisiones-adr/0006-esquemas-zod-generados-desde-el-contrato.md).
+
+### 18.1 Generar los esquemas
+
+Se instaló el generador con la versión exacta, porque todavía no llegó a la 1.0:
+
+```bash
+npm install -D --save-exact @hey-api/openapi-ts@0.99.0
+```
+
+Se agregó un tercer paso a `npm run gen:api`:
+
+```json
+"gen:api": "npm run gen:api:schema && npm run gen:api:types && npm run gen:api:zod",
+"gen:api:zod": "openapi-ts -i openapi.yaml -o app/api/zod -p zod"
+```
+
+| Opción | Qué hace |
+|--------|----------|
+| `-i openapi.yaml` | Lee el mismo contrato que usa `openapi-typescript` |
+| `-o app/api/zod` | Escribe en una carpeta propia. Hey API **vacía la carpeta de salida** antes de generar: apuntado a `app/api/` borraría `client.ts` y `schema.d.ts` |
+| `-p zod` | Usa solo el plugin `zod`. No genera cliente ni tipos, porque eso ya lo cubren `openapi-fetch` y `openapi-typescript` |
+
+Resultado, en `app/api/zod/zod.gen.ts`:
+
+```ts
+export const zBuildingRequest = z.object({
+    name: z.string().min(1).max(120),
+    address: z.string().min(1).max(200),
+    floors: z.int().gte(0).lte(32767),
+    zone: z.int()
+});
+```
+
+Los nombres siguen a los tipos: `BuildingRequest` en `schema.d.ts` es `zBuildingRequest` acá.
+
+**Vulnerabilidades.** Después de instalar, `npm audit` reportó 5 (2 altas y 3 críticas). Venían de dos dependencias que Hey API fija en versiones viejas: `js-yaml` 4.2.0 y `cross-spawn` 7.0.6. Las versiones corregidas (4.3.3 y 7.1.2) son de la misma versión mayor, así que no rompen nada. Se forzaron solo para Hey API con `overrides` en `package.json`:
+
+```json
+"overrides": {
+  "@hey-api/json-schema-ref-parser": { "js-yaml": "^4.3.3" },
+  "@hey-api/shared": { "cross-spawn": "^7.1.2" }
+}
+```
+
+Para que npm aplique un `overrides` nuevo hubo que desinstalar y volver a instalar Hey API: con el lockfile ya escrito, `npm install` no cambia versiones que ya están instaladas. Después de eso, `npm audit` reporta 0 vulnerabilidades.
+
+**Verificación:** `npm run gen:api` genera `zod.gen.ts`. `npm run typecheck` y `npm run lint` pasan.
 

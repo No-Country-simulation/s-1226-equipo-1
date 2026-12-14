@@ -13,6 +13,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | [0003](0003-permisos-editables-por-superadmin.md) | Permisos por rol editables desde la aplicación | Propuesta |
 | [0004](0004-urls-por-recurso-no-por-app.md) | Las URLs de la API nombran recursos, no apps | Aceptada |
 | [0005](0005-contrato-openapi-fuente-unica-de-tipos.md) | El contrato OpenAPI es la fuente única de los tipos del frontend | Aceptada |
+| [0006](0006-esquemas-zod-generados-desde-el-contrato.md) | Los esquemas de validación del frontend se generan desde el contrato | Aceptada |
 
 ## Reglas
 
