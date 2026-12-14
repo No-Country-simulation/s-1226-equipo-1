@@ -25,7 +25,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 | 16 | [Librerías de formularios en main](#16-librerías-de-formularios-en-main) | Hecho |
 | 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | Hecho |
-| 18 | [Esquemas de zod generados desde el contrato](#18-esquemas-de-zod-generados-desde-el-contrato) | En curso: generación hecha, falta usarla en el formulario |
+| 18 | [Esquemas de zod generados desde el contrato](#18-esquemas-de-zod-generados-desde-el-contrato) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -562,3 +562,56 @@ Para que npm aplique un `overrides` nuevo hubo que desinstalar y volver a instal
 
 **Verificación:** `npm run gen:api` genera `zod.gen.ts`. `npm run typecheck` y `npm run lint` pasan.
 
+### 18.2 Usar el esquema generado en el formulario
+
+**Mensajes de error para toda la app.** Los esquemas generados no traen mensajes propios, así que zod muestra los suyos en inglés técnico (`Invalid input: expected number, received NaN`). En vez de editar `zod.gen.ts`, que se pisa al regenerar, se configuran los mensajes una sola vez con `z.config` en `app/lib/zod-config.ts`:
+
+```ts
+z.config({
+  customError: (issue) => {
+    if (issue.code === "invalid_type") {
+      return issue.expected === "int" ? "Whole numbers only" : "Required";
+    }
+    // too_small and too_big build the message from issue.minimum / issue.maximum
+  },
+});
+```
+
+zod llama a `customError` con cada error. El `code` dice qué regla falló y el resto de los datos permite armar el texto:
+
+| Caso | `code` | Mensaje |
+|------|--------|---------|
+| Campo vacío o select sin elegir (llega `NaN` o `undefined`) | `invalid_type` | `Required` |
+| Número con decimales | `invalid_type` con `expected: "int"` | `Whole numbers only` |
+| Texto vacío (`minLength: 1`) | `too_small`, `origin: "string"` | `Required` |
+| Número menor al mínimo | `too_small`, `origin: "number"` | `Must be at least 0` |
+| Texto más largo que `maxLength` | `too_big`, `origin: "string"` | `Max 200 characters` |
+| Número mayor al máximo | `too_big`, `origin: "number"` | `Must be at most 32767` |
+
+Si la función no devuelve nada, zod usa su mensaje por defecto.
+
+**Dónde se carga.** `z.config` cambia una configuración global, así que tiene que ejecutarse antes de que se valide cualquier esquema. Se importa en `app/root.tsx`, que es el primer módulo de la app tanto en el servidor como en el navegador:
+
+```ts
+import "./lib/zod-config";
+```
+
+Es un import sin nombres: no trae nada, solo ejecuta el archivo. Así la `action` (servidor) y `zodResolver` (navegador) muestran los mismos mensajes.
+
+**El formulario.** En `app/routes/buildings.tsx` se borró el esquema escrito a mano, con su `satisfies`, y se usa el generado:
+
+```ts
+import { zBuildingRequest } from "~/api/zod/zod.gen";
+
+const parsed = zBuildingRequest.safeParse(await request.json()); // action
+resolver: zodResolver(zBuildingRequest),                          // useForm
+```
+
+Ya no hace falta `satisfies`: el esquema sale del mismo contrato que los tipos, así que no se pueden desincronizar.
+
+**Lo que se pierde:**
+
+- La zona muestra `Required` en vez de un mensaje propio como `Pick a zone`.
+- El contrato no pide recortar espacios. Un nombre con solo espacios pasa la validación del navegador y Django lo rechaza con un 400.
+
+**Verificación:** `npm run typecheck`, `npm run lint` y `npm run build` pasan. En el navegador se vieron `Required`, `Max 200 characters` y `Whole numbers only`, y un alta real se guardó.
