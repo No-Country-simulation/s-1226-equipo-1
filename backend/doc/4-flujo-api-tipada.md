@@ -24,7 +24,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | Hecho |
 | 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 | 16 | [Librerías de formularios en main](#16-librerías-de-formularios-en-main) | Hecho |
-| 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | En curso: listado hecho, falta el formulario |
+| 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -464,4 +464,40 @@ export async function loader() {
 Ningún tipo de la pantalla está escrito a mano. `building.name` o `building.floors` salen del serializer de Django, y un campo que no existe, como `building.nombre`, no compila.
 
 **Verificación:** `http://localhost:5173/buildings` muestra los edificios de la base. `npm run typecheck` y `npm run lint` pasan.
+
+### 17.2 Formulario de alta
+
+Se sumó a `frontend/app/routes/buildings.tsx` un formulario para crear edificios con `react-hook-form` y `zod`.
+
+**El esquema de validación, atado al contrato:**
+
+```tsx
+type BuildingRequest = components["schemas"]["BuildingRequest"];
+
+const buildingSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(120, "Max 120 characters"),
+  address: z.string().trim().min(1, "Address is required").max(200, "Max 200 characters"),
+  floors: z.number({ error: "Enter the number of floors" }).int("Whole numbers only").min(0, "Cannot be negative"),
+  zone: z.number({ error: "Pick a zone" }).int().positive("Pick a zone"),
+}) satisfies z.ZodType<BuildingRequest>;
+```
+
+El esquema de `zod` se escribe a mano, pero `satisfies z.ZodType<BuildingRequest>` lo ata al tipo generado. Si en Django se renombra o se agrega un campo obligatorio, el esquema deja de compilar. Los tipos siguen definidos una sola vez: `zod` solo suma las reglas de la interfaz, como los mensajes de error. Los límites (`120`, `200`) copian los `max_length` del modelo.
+
+**El recorrido de un alta:**
+
+1. `react-hook-form` valida en el navegador con el esquema, a través de `zodResolver`. Si falla, muestra el mensaje debajo de cada campo y no envía nada.
+2. `useSubmit` manda los valores como JSON (`encType: "application/json"`) a la `action` de la ruta.
+3. La `action` corre en el servidor. Vuelve a validar con el mismo esquema (`safeParse`) y llama a `apiClient.POST("/api/buildings/", { body })`.
+4. Después de la `action`, React Router vuelve a correr el `loader`, así que la lista se actualiza sola.
+5. Un `useEffect` vacía el formulario solo si el alta salió bien. Si falla, se conserva lo escrito.
+
+| Pieza | Por qué |
+|-------|---------|
+| Validar dos veces | La validación del navegador es para la experiencia de uso. La del servidor es la que protege, porque un request puede llegar sin pasar por el formulario |
+| `valueAsNumber: true` | Un `<input>` siempre devuelve texto. Esta opción lo convierte a número antes de validar. Un `<select>` sin elegir queda en `NaN` y muestra "Pick a zone" |
+| `loader` con `Promise.all` | Trae edificios y zonas en paralelo. Las zonas llenan el `<select>` |
+| `noValidate` | Apaga la validación nativa del navegador, para que los mensajes salgan solo de `zod` |
+
+**Verificación:** enviado vacío, el formulario muestra los cuatro errores. Un alta real aparece en la lista y el formulario se vacía. `npm run typecheck`, `npm run lint` y `npm run build` pasan.
 
