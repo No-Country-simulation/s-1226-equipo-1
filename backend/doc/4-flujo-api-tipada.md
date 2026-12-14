@@ -337,3 +337,23 @@ Building: {
 
 **Verificación:** `npm run typecheck` y `npm run lint` pasan sin errores.
 
+
+## 14. Cliente HTTP tipado
+
+Un único cliente para toda la app, en `frontend/app/api/client.ts`:
+
+```ts
+import createClient from "openapi-fetch";
+import type { paths } from "./schema";
+
+export const apiClient = createClient<paths>({
+  baseUrl: "http://localhost:8000",
+});
+```
+
+- **Uno solo, no uno por app de Django:** un cliente representa un servidor. Todas las apps se sirven desde el mismo Django y `drf-spectacular` genera un único contrato para todo el proyecto. Las funciones por recurso, si hacen falta, van una capa más arriba y usan este cliente.
+- **`import type`:** `schema.d.ts` solo tiene tipos. Con `verbatimModuleSyntax` activo, importarlo sin `type` es un error.
+- **`<paths>`:** conecta el cliente con los tipos generados. Una URL que no está en el contrato no compila.
+- **`baseUrl` sin `/api`:** las rutas del contrato ya lo incluyen, por ejemplo `"/api/buildings/"`.
+
+**Verificación:** `npm run typecheck` y `npm run lint` pasan.
