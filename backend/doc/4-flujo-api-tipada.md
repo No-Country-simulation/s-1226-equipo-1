@@ -20,6 +20,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | Hecho |
 | 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
 | 12 | [Decidir cómo llegan los tipos al frontend](#12-decidir-cómo-llegan-los-tipos-al-frontend) | Hecho |
+| 13 | [Exportar el contrato y generar los tipos](#13-exportar-el-contrato-y-generar-los-tipos) | Hecho |
+| 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | En curso |
 
 ## 1. Preparar la rama
 
@@ -284,4 +286,54 @@ uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate -
 Exporta el contrato en YAML, el formato por defecto de `drf-spectacular`. `--fail-on-warn` corta con error si alguna vista no se puede describir. Probado sobre los endpoints actuales: pasa sin *warnings*.
 
 **Por qué YAML y no JSON:** se exportó el mismo contrato en los dos formatos. JSON ocupa 633 líneas y YAML 377. `openapi-typescript` lee los dos, así que los tipos salen iguales. El archivo solo lo lee una persona al revisar un PR, y ahí YAML es más corto y más claro.
+
+## 13. Exportar el contrato y generar los tipos
+
+Primero se exporta el contrato desde `backend/`:
+
+```bash
+uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn
+```
+
+Después se instalan las dos librerías desde `frontend/`:
+
+```bash
+npm install openapi-fetch
+npm install -D openapi-typescript
+```
+
+| Paquete | Tipo de dependencia | Para qué |
+|---------|---------------------|----------|
+| `openapi-fetch` 0.17 | De producción (`dependencies`) | Hace las llamadas HTTP desde la app, así que viaja en el bundle |
+| `openapi-typescript` 7.13 | De desarrollo (`devDependencies`) | Genera los tipos una vez, en la máquina del desarrollador. No llega al navegador |
+
+Por último se generan los tipos, también desde `frontend/`:
+
+```bash
+npx openapi-typescript openapi.yaml -o app/api/schema.d.ts
+```
+
+`schema.d.ts` es un archivo de solo tipos: no tiene código que se ejecute. Exporta tres interfaces:
+
+| Interfaz | Contenido |
+|----------|-----------|
+| `paths` | Cada URL con sus métodos, por ejemplo `"/api/buildings/"` con `get` y `post` |
+| `components` | Los esquemas de datos, `components["schemas"]["Building"]`, que salen del serializer |
+| `operations` | El detalle de cada operación: parámetros, cuerpo y respuestas por código de estado |
+
+Así quedó `Building`, generado a partir de `BuildingSerializer`:
+
+```ts
+Building: {
+    readonly id: number;   // read-only: Django lo asigna, el frontend no lo envía
+    name: string;
+    address: string;
+    floors: number;
+    zone: number;          // el id de la zona (PrimaryKeyRelatedField)
+};
+```
+
+`PatchedBuilding` es la misma forma con todos los campos opcionales: es el cuerpo de un `PATCH`, que manda solo lo que cambia.
+
+**Verificación:** `npm run typecheck` y `npm run lint` pasan sin errores.
 
