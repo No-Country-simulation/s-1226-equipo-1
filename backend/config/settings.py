@@ -150,4 +150,7 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Building management API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Separate request schemas (e.g. BuildingRequest) so read-only fields like
+    # `id` are not required in the generated types for POST/PUT bodies.
+    "COMPONENT_SPLIT_REQUEST": True,
 }

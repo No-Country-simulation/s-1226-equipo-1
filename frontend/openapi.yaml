@@ -30,13 +30,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
         required: true
       security:
       - cookieAuth: []
@@ -85,13 +85,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Building'
+              $ref: '#/components/schemas/BuildingRequest'
         required: true
       security:
       - cookieAuth: []
@@ -118,13 +118,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedBuilding'
+              $ref: '#/components/schemas/PatchedBuildingRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedBuilding'
+              $ref: '#/components/schemas/PatchedBuildingRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedBuilding'
+              $ref: '#/components/schemas/PatchedBuildingRequest'
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -179,13 +179,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
         required: true
       security:
       - cookieAuth: []
@@ -234,13 +234,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneRequest'
         required: true
       security:
       - cookieAuth: []
@@ -267,13 +267,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedZone'
+              $ref: '#/components/schemas/PatchedZoneRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedZone'
+              $ref: '#/components/schemas/PatchedZoneRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedZone'
+              $ref: '#/components/schemas/PatchedZoneRequest'
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -328,17 +328,16 @@ components:
       - id
       - name
       - zone
-    PatchedBuilding:
+    BuildingRequest:
       type: object
       properties:
-        id:
-          type: integer
-          readOnly: true
         name:
           type: string
+          minLength: 1
           maxLength: 120
         address:
           type: string
+          minLength: 1
           maxLength: 200
         floors:
           type: integer
@@ -346,14 +345,34 @@ components:
           minimum: 0
         zone:
           type: integer
-    PatchedZone:
+      required:
+      - address
+      - floors
+      - name
+      - zone
+    PatchedBuildingRequest:
       type: object
       properties:
-        id:
-          type: integer
-          readOnly: true
         name:
           type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 200
+        floors:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        zone:
+          type: integer
+    PatchedZoneRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
           maxLength: 100
     Zone:
       type: object
@@ -366,6 +385,15 @@ components:
           maxLength: 100
       required:
       - id
+      - name
+    ZoneRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
       - name
   securitySchemes:
     basicAuth:
