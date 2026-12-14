@@ -23,6 +23,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 13 | [Exportar el contrato y generar los tipos](#13-exportar-el-contrato-y-generar-los-tipos) | Hecho |
 | 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | Hecho |
 | 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
+| 16 | [Librerías de formularios en main](#16-librerías-de-formularios-en-main) | Hecho |
+| 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | En curso |
 
 ## 1. Preparar la rama
 
@@ -388,4 +390,22 @@ Se definió en `frontend/package.json` como tres scripts:
 **Requisito:** se necesita `uv` instalado, porque el primer paso corre Django.
 
 **Verificación:** con el contrato sin cambios, `npm run gen:api` termina sin errores y `git status` no muestra diferencias en los archivos generados.
+
+## 16. Librerías de formularios en main
+
+El frontend no tenía librerías para formularios. Se instalaron directamente en `main`, no en esta rama, porque las va a usar todo el equipo y no solo este flujo:
+
+```bash
+npm install zod react-hook-form @hookform/resolvers
+```
+
+| Paquete | Para qué |
+|---------|----------|
+| `react-hook-form` 7.93 | Maneja el estado del formulario: valores, errores y envío, sin un `useState` por campo |
+| `zod` 4.6 | Describe las reglas de validación como un esquema |
+| `@hookform/resolvers` 7.0 | Conecta los dos: `react-hook-form` valida usando el esquema de `zod`. Acepta `zod` 3 y 4 |
+
+Después se trajo `main` a esta rama con un merge. `package-lock.json` tuvo conflicto porque las dos ramas agregaron dependencias. Se resolvió tomando el de esta rama y corriendo `npm install`, que lo regenera con las dependencias de las dos.
+
+**Verificación:** `npm run typecheck`, `npm run lint` y `npm run build` pasan.
 
