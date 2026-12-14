@@ -17,7 +17,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
 | 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
 | 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
-| 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | En curso |
+| 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | Hecho |
+| 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -241,5 +242,24 @@ Genera el contrato como archivo y lo valida contra el estándar OpenAPI. Resulta
 
 Cómo usar Swagger y la Browsable API: [Probar la API](6-probar-la-api.md).
 
-**Pendiente:** decidir dónde se guarda `schema.yml` y si se versiona en git.
+Dónde se guarda `schema.yml` y si se versiona en git se decide en el PR siguiente, el del flujo tipado hacia el frontend.
+
+## 11. Tests de los endpoints
+
+Los tests usan `APITestCase` de DRF, que hace peticiones HTTP reales a las vistas sin levantar el servidor. Están en `structure/tests.py`.
+
+```bash
+uv run python manage.py test structure
+```
+
+Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y la borra al terminar. Los datos de desarrollo no se tocan.
+
+| Grupo | Qué comprueban |
+|-------|----------------|
+| Zonas | Listar, crear, `400` por nombre vacío o de más de 100 caracteres, ver, `404`, `PUT`, `PATCH`, `204` al borrar una zona vacía, `409` al borrar una zona con edificios y `404` al borrar una zona inexistente |
+| Edificios | Listar, crear, `400` por pisos negativos o zona inexistente, `404`, `PATCH` y `204` al borrar |
+
+Cada test verifica el código de estado y también el efecto en la base: que el registro exista, haya cambiado o ya no esté.
+
+**Comprobación de los tests:** se quitó a propósito el `destroy` reescrito de `ZoneDetailView` y se volvieron a correr. El test del `409` falló, así que una regresión de la regla del [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) no pasaría desapercibida.
 
