@@ -16,7 +16,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
 | 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
 | 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
-| 9 | [Vistas genéricas](#9-vistas-genéricas) | En curso |
+| 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -219,5 +219,7 @@ Las vistas genéricas de DRF ya implementan los métodos de un CRUD. Solo hay qu
 
 Edificios ya usa vistas genéricas (`BuildingListView` y `BuildingDetailView`, ruta `buildings/<int:pk>/`). Como la vista declara su serializer, la *Browsable API* precarga el formulario con los datos actuales y ofrece la pestaña *HTML form*.
 
-**Pendiente:** pasar zonas a vistas genéricas sin perder el `409` del borrado.
+Zonas también usa vistas genéricas. `ZoneDetailView` reescribe `destroy`: llama a `super().destroy()` y convierte `ProtectedError` en `409`. Las pruebas dan los mismos resultados que con `APIView` (`409`, `204`, `404`, `400`), más `PATCH`, que viene incluido.
+
+La comparativa completa entre los dos niveles está en [Conceptos de Django](5-conceptos-de-django.md#de-apiview-a-vistas-genéricas).
 

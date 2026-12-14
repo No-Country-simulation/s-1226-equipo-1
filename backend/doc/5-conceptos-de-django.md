@@ -9,6 +9,10 @@ Conceptos de Django que aparecen al implementar el backend. Cada sección respon
 | ¿Qué es un proyecto y qué es una app? | [Proyecto y apps](#proyecto-y-apps) |
 | ¿Cuándo conviene crear otra app? | [Apps y cohesión](#apps-y-cohesión) |
 | ¿Cómo pasan los modelos a tablas? | [Migraciones](#migraciones) |
+| ¿Qué piezas forman un endpoint de la API? | [Django REST Framework](#django-rest-framework) |
+| ¿Cuánto código ahorran las vistas genéricas? | [De `APIView` a vistas genéricas](#de-apiview-a-vistas-genéricas) |
+| ¿Cómo se agrega lógica propia a una vista genérica? | [Personalizar una vista genérica](#personalizar-una-vista-genérica) |
+| ¿Qué código de estado devuelve cada caso? | [Códigos de estado de la API](#códigos-de-estado-de-la-api) |
 
 ## Proyecto y apps
 
@@ -115,3 +119,164 @@ El SQL de la clave foránea no tiene `ON DELETE`, así que la base usa su compor
 
 > **Nota:** `DEFERRABLE INITIALLY DEFERRED` hace que PostgreSQL revise la clave foránea al confirmar la transacción y no en cada sentencia. Django lo usa para poder insertar filas relacionadas en cualquier orden dentro de una misma transacción.
 
+## Django REST Framework
+
+Django REST Framework (DRF) es la librería que convierte los modelos de Django en una API REST que habla JSON. Un endpoint se arma con cuatro piezas:
+
+| Pieza | Archivo | Qué hace |
+|-------|---------|----------|
+| Modelo | `models.py` | Define los datos y sus reglas: tipos, largo máximo, claves foráneas |
+| Serializer | `serializers.py` | Traduce entre objetos de Python y JSON, y valida lo que llega. Un `ModelSerializer` saca sus validaciones del modelo |
+| Vista | `views.py` | Recibe la petición, usa el serializer y elige el código de estado |
+| Ruta | `urls.py` | Asocia una URL con una vista |
+
+```text
+Petición HTTP → urls.py → vista → serializer → modelo → base de datos
+```
+
+### La escalera de abstracción
+
+DRF ofrece varios niveles de vista. Cada uno escribe por vos más código que el anterior:
+
+| Nivel | Clase | Qué escribís vos | Estado en este repo |
+|-------|-------|------------------|---------------------|
+| 1 | `APIView` | Un método por verbo (`get`, `post`, `put`, `delete`) con toda la lógica | Usado primero, para aprender. Queda comentado en `structure/views.py` como ejemplo |
+| 2 | Vistas genéricas (`generics.*`) | Solo `queryset` y `serializer_class` | **Actual** |
+| 3 | `ModelViewSet` + `DefaultRouter` | Una sola clase por recurso. El router genera las rutas | Pendiente |
+
+## De `APIView` a vistas genéricas
+
+Mismo endpoint de zonas, con el mismo comportamiento (incluido el `409` del [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md)), escrito en los dos niveles.
+
+### Antes: `APIView` (33 líneas)
+
+```python
+class ZoneListView(APIView):
+    def get(self, request):
+        zones = Zone.objects.all()
+        serializer = ZoneSerializer(zones, many=True)
+        return Response(serializer.data)
+
+    def post(self, request):
+        serializer = ZoneSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ZoneDetailView(APIView):
+    def get(self, request, pk):
+        zone = get_object_or_404(Zone, pk=pk)
+        serializer = ZoneSerializer(zone)
+        return Response(serializer.data)
+
+    def put(self, request, pk):
+        zone = get_object_or_404(Zone, pk=pk)
+        serializer = ZoneSerializer(zone, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        zone = get_object_or_404(Zone, pk=pk)
+        try:
+            zone.delete()
+        except ProtectedError:
+            return Response(
+                {"detail": "Cannot delete a zone that has buildings."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+```
+
+### Después: vistas genéricas (14 líneas)
+
+```python
+class ZoneListView(generics.ListCreateAPIView):
+    queryset = Zone.objects.all()
+    serializer_class = ZoneSerializer
+
+
+class ZoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Zone.objects.all()
+    serializer_class = ZoneSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": "Cannot delete a zone that has buildings."},
+                status=status.HTTP_409_CONFLICT,
+            )
+```
+
+Las líneas se cuentan sin las líneas en blanco. En edificios, que no tiene lógica propia, la diferencia es mayor: el mismo CRUD escrito con `APIView` ocuparía 26 líneas, y con vistas genéricas son 6.
+
+### Qué hace la vista genérica por vos
+
+| Lo que escribías con `APIView` | Quién lo hace ahora |
+|--------------------------------|---------------------|
+| `Zone.objects.all()` en cada método | El atributo `queryset`, declarado una vez |
+| `ZoneSerializer(...)` en cada método | El atributo `serializer_class`, declarado una vez |
+| `get_object_or_404(Zone, pk=pk)` | `get_object()`, con `404` incluido |
+| `if serializer.is_valid(): ... else 400` | `create()` y `update()`: validan y responden `400` solos |
+| Elegir `201` al crear y `204` al borrar | Ya vienen definidos |
+| — | `PATCH` (actualización parcial), sin escribir nada |
+
+### Lo que se gana además de líneas
+
+| Ventaja | Por qué |
+|---------|---------|
+| Menos lugares para equivocarse | El flujo de validar, guardar y responder está escrito una sola vez, en DRF |
+| Mismo comportamiento en todos los recursos | Zonas y edificios responden igual ante los mismos casos |
+| Las herramientas pueden leer la vista | `serializer_class` es un atributo visible desde afuera. La *Browsable API* lo usa para precargar el formulario con los datos actuales, y `drf-spectacular` lo va a usar para generar el contrato OpenAPI |
+
+**El costo:** el código que ya no ves sigue ejecutándose. Para entender qué responde una vista genérica, hay que conocer lo que hace por debajo. Por eso este repo arrancó con `APIView`.
+
+## Personalizar una vista genérica
+
+Cada verbo HTTP llama a un método de la vista genérica. Para cambiar un comportamiento, se reescribe **ese** método:
+
+| Verbo | Método |
+|-------|--------|
+| `GET` (lista) | `list` |
+| `POST` | `create` |
+| `GET` (uno) | `retrieve` |
+| `PUT` | `update` |
+| `PATCH` | `partial_update` |
+| `DELETE` | `destroy` |
+
+Dentro del método reescrito, `super()` ejecuta la versión original. Así se agrega solo lo propio sin copiar el resto: en `ZoneDetailView`, `super().destroy()` busca la zona, la borra y responde `204`, y la vista solo agrega el `except` que convierte `ProtectedError` en `409`.
+
+| Pieza | Qué hace |
+|-------|----------|
+| `*args, **kwargs` | Recibe todos los argumentos sin nombrarlos. El `pk` de la URL viaja en `kwargs` |
+| `return super().destroy(request, *args, **kwargs)` | Ejecuta el borrado original y devuelve su respuesta tal cual |
+
+## Códigos de estado de la API
+
+| Código | Cuándo | Quién lo genera |
+|--------|--------|-----------------|
+| `200 OK` | Lectura o actualización exitosa | DRF |
+| `201 Created` | `POST` exitoso | DRF |
+| `204 No Content` | `DELETE` exitoso, sin cuerpo | DRF |
+| `400 Bad Request` | El pedido está mal armado: un campo vacío, un tipo incorrecto. Responde un error por campo | El serializer |
+| `404 Not Found` | El `id` de la URL no existe | `get_object()` |
+| `405 Method Not Allowed` | La vista no implementa ese verbo | DRF |
+| `409 Conflict` | El pedido está bien, pero choca con el estado de los datos. Ejemplo: borrar una zona con edificios | La vista (`destroy` reescrito) |
+| `500 Internal Server Error` | Un error que nadie atrapó. Nunca debería responderlo una regla de negocio | Django |
+
+Los errores que no son de un campo usan la clave `detail`, por ejemplo `{"detail": "Cannot delete a zone that has buildings."}`. Es la convención de DRF, así el frontend lee todos los errores generales de la misma forma.
+
+### Probar la API desde el navegador
+
+Con el servidor levantado (`uv run python manage.py runserver`), abrir una URL de la API en el navegador muestra la **Browsable API** de DRF: una página con la respuesta y formularios para `POST`, `PUT`, `PATCH` y `DELETE`. Viene activada por defecto.
+
+| URL | Qué permite |
+|-----|-------------|
+| `http://127.0.0.1:8000/api/zones/` | Listar y crear zonas |
+| `http://127.0.0.1:8000/api/zones/<id>/` | Ver, editar y borrar una zona |
+| `http://127.0.0.1:8000/api/buildings/` | Lo mismo para edificios |
