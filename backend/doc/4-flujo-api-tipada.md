@@ -340,6 +340,29 @@ Building: {
 
 **Verificación:** `npm run typecheck` y `npm run lint` pasan sin errores.
 
+### Tipos de entrada y de salida separados
+
+Con la configuración por defecto, `drf-spectacular` usa `Building` para todo. El cuerpo de un `POST /api/buildings/` quedaba tipado con `readonly id: number` **obligatorio**: para crear un edificio había que inventarle un `id`.
+
+Se agregó una opción en `backend/config/settings.py`:
+
+```python
+SPECTACULAR_SETTINGS = {
+    # ...
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+```
+
+Después de correr `npm run gen:api` aparecen esquemas separados:
+
+| Esquema | Se usa en | `id` |
+|---------|-----------|------|
+| `Building` | Respuestas (`GET`, y lo que devuelve un `POST`) | Sí, de solo lectura |
+| `BuildingRequest` | Cuerpo de `POST` y `PUT` | No |
+| `PatchedBuildingRequest` | Cuerpo de `PATCH`, con todo opcional | No |
+
+Zona tiene los mismos tres. La decisión quedó como punto 5 del [ADR 0005](../../docs/decisiones-adr/0005-contrato-openapi-fuente-unica-de-tipos.md).
+
 
 ## 14. Cliente HTTP tipado
 

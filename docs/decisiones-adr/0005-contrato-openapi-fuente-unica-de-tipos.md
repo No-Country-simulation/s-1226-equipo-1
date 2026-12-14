@@ -58,6 +58,7 @@ El backend ya genera un contrato OpenAPI con `drf-spectacular` y lo sirve en `/a
 2. **El frontend genera sus tipos en `frontend/app/api/schema.d.ts`** con `openapi-typescript`. El archivo se versiona y nunca se edita a mano.
 3. **Las llamadas a la API usan `openapi-fetch`** con esos tipos, a través de un único cliente en `frontend/app/api/client.ts`.
 4. **Un solo comando regenera el contrato y los tipos**. La exportación usa `--validate --fail-on-warn`, así un endpoint que `drf-spectacular` no puede describir frena el proceso en lugar de generar un contrato incompleto.
+5. **El contrato separa los esquemas de entrada y de salida** (`COMPONENT_SPLIT_REQUEST: True` en `SPECTACULAR_SETTINGS`). Sin esa opción, `drf-spectacular` usa el mismo esquema para leer y para escribir: el tipo del cuerpo de un `POST` exige `id`, que es de solo lectura. Con la opción aparece `BuildingRequest`, sin `id`, para los `POST` y `PUT`, y `Building` queda para las respuestas. La alternativa era la opción `--read-write-markers` de `openapi-typescript`, pero envuelve los campos en tipos auxiliares (`$Read<number>`) que complican usar los tipos en el código propio, por ejemplo en un esquema de validación.
 
 ## Consecuencias
 

@@ -79,19 +79,26 @@ export interface components {
             floors: number;
             zone: number;
         };
-        PatchedBuilding: {
-            readonly id?: number;
+        BuildingRequest: {
+            name: string;
+            address: string;
+            floors: number;
+            zone: number;
+        };
+        PatchedBuildingRequest: {
             name?: string;
             address?: string;
             floors?: number;
             zone?: number;
         };
-        PatchedZone: {
-            readonly id?: number;
+        PatchedZoneRequest: {
             name?: string;
         };
         Zone: {
             readonly id: number;
+            name: string;
+        };
+        ZoneRequest: {
             name: string;
         };
     };
@@ -131,9 +138,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Building"];
-                "application/x-www-form-urlencoded": components["schemas"]["Building"];
-                "multipart/form-data": components["schemas"]["Building"];
+                "application/json": components["schemas"]["BuildingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BuildingRequest"];
+                "multipart/form-data": components["schemas"]["BuildingRequest"];
             };
         };
         responses: {
@@ -179,9 +186,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Building"];
-                "application/x-www-form-urlencoded": components["schemas"]["Building"];
-                "multipart/form-data": components["schemas"]["Building"];
+                "application/json": components["schemas"]["BuildingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BuildingRequest"];
+                "multipart/form-data": components["schemas"]["BuildingRequest"];
             };
         };
         responses: {
@@ -226,9 +233,9 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PatchedBuilding"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedBuilding"];
-                "multipart/form-data": components["schemas"]["PatchedBuilding"];
+                "application/json": components["schemas"]["PatchedBuildingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedBuildingRequest"];
+                "multipart/form-data": components["schemas"]["PatchedBuildingRequest"];
             };
         };
         responses: {
@@ -270,9 +277,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Zone"];
-                "application/x-www-form-urlencoded": components["schemas"]["Zone"];
-                "multipart/form-data": components["schemas"]["Zone"];
+                "application/json": components["schemas"]["ZoneRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneRequest"];
+                "multipart/form-data": components["schemas"]["ZoneRequest"];
             };
         };
         responses: {
@@ -318,9 +325,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Zone"];
-                "application/x-www-form-urlencoded": components["schemas"]["Zone"];
-                "multipart/form-data": components["schemas"]["Zone"];
+                "application/json": components["schemas"]["ZoneRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneRequest"];
+                "multipart/form-data": components["schemas"]["ZoneRequest"];
             };
         };
         responses: {
@@ -365,9 +372,9 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PatchedZone"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedZone"];
-                "multipart/form-data": components["schemas"]["PatchedZone"];
+                "application/json": components["schemas"]["PatchedZoneRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedZoneRequest"];
+                "multipart/form-data": components["schemas"]["PatchedZoneRequest"];
             };
         };
         responses: {
