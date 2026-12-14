@@ -12,9 +12,17 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+import dj_database_url
+from dotenv import load_dotenv
+
+from config.env import get_env_var
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load backend/.env into the environment. Variables that are already set win,
+# so a deployment can configure them without a .env file.
+load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -73,10 +81,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    # One connection URL instead of one variable per field: Neon hands out the
+    # full URL (credentials, host, database and SSL options), so it is pasted
+    # as is. Query parameters such as ?sslmode=require become OPTIONS.
+    # Required: a missing URL must stop the app at startup instead of silently
+    # using a value meant for development.
+    "default": dj_database_url.parse(get_env_var("DATABASE_URL", required=True)),
 }
 
 

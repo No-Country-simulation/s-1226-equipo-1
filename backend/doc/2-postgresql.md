@@ -6,29 +6,71 @@ El backend usa PostgreSQL como base de datos. En desarrollo corre en un contened
 |-------|----------|
 | ORM de Django | Viene con Django. Traduce los modelos a SQL |
 | `psycopg` | Driver: la conexión entre Django y PostgreSQL |
+| `dj-database-url` | Convierte `DATABASE_URL` en la configuración `DATABASES` de Django |
 | `python-dotenv` | Carga `backend/.env` en las variables de entorno |
 | `compose.yaml` | Levanta PostgreSQL 17 en un contenedor |
 
 ## Variables de entorno
 
-Django y Docker Compose leen el mismo archivo, `backend/.env`. Ese archivo no se versiona: se copia desde `backend/.env.example`.
+Django y Docker Compose leen `backend/.env`. Ese archivo no se versiona: se copia desde `backend/.env.example`.
 
-| Variable | Obligatoria | Valor por defecto | Uso |
-|----------|-------------|-------------------|-----|
-| `DB_NAME` | Sí | — | Nombre de la base |
-| `DB_USER` | Sí | — | Usuario |
-| `DB_PASSWORD` | Sí | — | Contraseña |
-| `DB_HOST` | No | `localhost` | Host del servidor |
-| `DB_PORT` | No | `5432` | Puerto del servidor; Compose también lo usa para publicar el contenedor |
-| `DB_SSLMODE` | No | `prefer` | `prefer` para el contenedor local, `require` para Neon |
+La conexión se configura con una sola variable, `DATABASE_URL`. Es obligatoria y no tiene valor por defecto: si falta, la aplicación no arranca. Es preferible a que en producción arranque conectada a la base equivocada.
 
-Si falta una variable obligatoria, cualquier comando de `manage.py` falla con este error:
+| Variable | Obligatoria | Uso |
+|----------|-------------|-----|
+| `DATABASE_URL` | Sí | URL de conexión a PostgreSQL |
+| `DB_PORT` | No | Puerto donde Compose publica el contenedor local. Por defecto, `5432` |
+
+Formato de la URL:
 
 ```text
-django.core.exceptions.ImproperlyConfigured: Missing environment variable DB_NAME. Copy backend/.env.example to backend/.env and fill it in.
+postgresql://USUARIO:CONTRASEÑA@HOST:PUERTO/BASE?opciones
 ```
 
+| Entorno | Valor |
+|---------|-------|
+| Contenedor local | `postgresql://ediflow:ediflow@localhost:5432/ediflow` |
+| Neon | La URL que muestra el botón **Connect** del panel de Neon, tal cual. Ya incluye `?sslmode=require` |
+
+Los parámetros de la URL (`?sslmode=require&channel_binding=require`) pasan a `OPTIONS` de la conexión. Por eso la URL local no lleva `sslmode`: PostgreSQL usa `prefer` por defecto, y con eso alcanza para el contenedor.
+
+Si la contraseña tiene caracteres especiales (`@`, `:`, `/`, `#`), hay que escribirlos codificados en la URL: por ejemplo, `@` se escribe `%40`. Las URL que da Neon ya vienen codificadas.
+
+Si falta la variable, cualquier comando de `manage.py` falla con este error:
+
+```text
+django.core.exceptions.ImproperlyConfigured: Missing environment variable DATABASE_URL. Copy backend/.env.example to backend/.env and fill it in.
+```
+
+### Neon: conexión directa o con pooler
+
+Neon da dos URL por base:
+
+- **Con pooler:** el host termina en `-pooler` (por ejemplo, `ep-xxx-pooler.us-east-2.aws.neon.tech`). Pasa por PgBouncer y soporta muchas conexiones. Es la recomendada para la aplicación.
+- **Directa:** el host no tiene `-pooler`. Conviene para `migrate`.
+
+PgBouncer trabaja en modo transacción y no soporta cursores del lado del servidor. Antes de usar la URL con pooler en producción, hay que agregar `"DISABLE_SERVER_SIDE_CURSORS": True` a la base en `DATABASES`. Si no, `QuerySet.iterator()` puede fallar.
+
 Las variables que ya existen en el entorno tienen prioridad sobre `.env`. Así, un servidor de producción puede configurarlas sin usar el archivo.
+
+### Leer variables desde la configuración
+
+`settings.py` lee las variables con `get_env_var`, de `config/env.py`. Vive fuera de `settings.py` para que otros archivos de configuración (desarrollo, testing, producción) la reutilicen.
+
+```python
+from config.env import get_env_var
+
+get_env_var("DATABASE_URL", required=True)  # falla si no está definida
+get_env_var("LOG_LEVEL", default="INFO")  # devuelve "INFO" si no está definida
+```
+
+Una variable definida pero vacía (`DATABASE_URL=`) cuenta como no definida.
+
+Sus tests están en `config/test_env.py` y no necesitan la base:
+
+```bash
+uv run python manage.py test config
+```
 
 ## Inicializar una base vacía
 
@@ -95,7 +137,7 @@ En `docker compose up -d --wait`:
 
 Con `docker compose down -v` se borran todos los datos, incluidos los usuarios. Conviene hacerlo en estos casos:
 
-- **Se cambiaron `DB_NAME`, `DB_USER` o `DB_PASSWORD` en `.env`.** PostgreSQL solo aplica esas variables cuando el volumen se crea. Si el volumen ya existe, las ignora.
+- **Se cambiaron las credenciales del contenedor en `compose.yaml`.** PostgreSQL solo aplica `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` cuando el volumen se crea. Si el volumen ya existe, las ignora.
 - **Se cambió el modelo de usuario** (`AUTH_USER_MODEL`). Ver [Usuarios y roles](3-usuarios-y-roles.md#1-una-sola-tabla-de-usuarios).
 
 Después de borrarla, hay que recrear las tablas y la cuenta de desarrollo:
@@ -109,6 +151,6 @@ uv run python manage.py createsuperuser   # cuenta para entrar a /admin
 
 ## Problemas comunes
 
-- **`port is already allocated` al levantar el contenedor:** otro proceso usa el puerto 5432. Cambiar `DB_PORT` en `.env`, por ejemplo a `5433`. Django y Compose toman el mismo valor.
+- **`port is already allocated` al levantar el contenedor:** otro proceso usa el puerto 5432. Agregar `DB_PORT=5433` en `.env` y usar el mismo puerto en `DATABASE_URL`.
 - **`password authentication failed`:** el volumen se creó con otras credenciales. Ver [Cuándo conviene borrar la base](#cuándo-conviene-borrar-la-base).
 - **`Connection refused`:** el contenedor no está corriendo. Ejecutar `docker compose up -d --wait`. Ver [Después de reiniciar la computadora](#después-de-reiniciar-la-computadora).
