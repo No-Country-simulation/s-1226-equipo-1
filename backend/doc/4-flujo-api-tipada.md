@@ -16,6 +16,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
 | 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
 | 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
+| 9 | [Vistas genéricas](#9-vistas-genéricas) | En curso |
 
 ## 1. Preparar la rama
 
@@ -179,8 +180,8 @@ Primero se escribe con `APIView`, la vista más básica de Django REST Framework
 
 | Archivo | Qué contiene |
 |---------|--------------|
-| `structure/views.py` | `BuildingListView` y `ZoneListView`: `GET` lista, `POST` crea |
-| `structure/urls.py` | Las rutas `buildings/` y `zones/` |
+| `structure/views.py` | `BuildingListView` y `ZoneListView`: `GET` lista, `POST` crea. `ZoneDetailView`: `GET`, `PUT` y `DELETE` de una zona |
+| `structure/urls.py` | Las rutas `buildings/`, `zones/` y `zones/<int:pk>/` |
 | `config/urls.py` | Monta las rutas de la app bajo `api/` ([ADR 0004](../../docs/decisiones-adr/0004-urls-por-recurso-no-por-app.md)) |
 
 ```bash
@@ -195,6 +196,9 @@ Levanta el servidor de desarrollo en `http://127.0.0.1:8000`. Se reinicia solo c
 | `POST` con `floors: -1` y `zone: 999` | `400` con un error por campo: las validaciones salen del modelo |
 | `PUT /api/buildings/` | `405`: el método no está definido en la vista |
 | `POST /api/zones/` con `name` vacío o de más de 100 caracteres | `400`: el serializer aplica `blank` y `max_length` del modelo |
+| `GET /api/zones/999/` | `404`: lo resuelve `get_object_or_404` |
+| `DELETE` de una zona con edificios | `409` con `{"detail": ...}`: la vista atrapa `ProtectedError` ([ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md)) |
+| `DELETE` de una zona vacía | `204` sin cuerpo |
 
 Abrir la misma URL en el navegador muestra la *Browsable API* de DRF: una página HTML con la respuesta y un formulario para hacer `POST`. Viene activada por defecto.
 
@@ -203,3 +207,17 @@ uv run ruff format structure/views.py structure/urls.py
 ```
 
 Aplica el formato estándar de Python (PEP 8): dos líneas en blanco entre clases, comillas dobles y salto de línea al final del archivo. `ruff format --check` muestra qué cambiaría sin tocar nada.
+
+## 9. Vistas genéricas
+
+Las vistas genéricas de DRF ya implementan los métodos de un CRUD. Solo hay que declarar `queryset` (qué datos) y `serializer_class` (con qué contrato).
+
+| Clase | Reemplaza | Verbos |
+|-------|-----------|--------|
+| `generics.ListCreateAPIView` | La vista de lista escrita a mano | `GET` lista, `POST` crea |
+| `generics.RetrieveUpdateDestroyAPIView` | La vista de detalle escrita a mano | `GET`, `PUT`, `PATCH`, `DELETE` |
+
+Edificios ya usa vistas genéricas (`BuildingListView` y `BuildingDetailView`, ruta `buildings/<int:pk>/`). Como la vista declara su serializer, la *Browsable API* precarga el formulario con los datos actuales y ofrece la pestaña *HTML form*.
+
+**Pendiente:** pasar zonas a vistas genéricas sin perder el `409` del borrado.
+
