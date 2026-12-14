@@ -1,14 +1,17 @@
-# Local PostgreSQL for development. Credentials come from backend/.env.
+# Local PostgreSQL for development only. The credentials are fixed and not
+# secret: they must match DATABASE_URL in backend/.env.example.
 name: ediflow
 
 services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: ${DB_NAME:?Copy .env.example to .env}
-      POSTGRES_USER: ${DB_USER:?Copy .env.example to .env}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env}
+      POSTGRES_DB: ediflow
+      POSTGRES_USER: ediflow
+      POSTGRES_PASSWORD: ediflow
     ports:
+      # Override with DB_PORT in .env if 5432 is taken, and use the same port
+      # in DATABASE_URL.
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
