@@ -1,13 +1,17 @@
+from typing import ClassVar
+
 from rest_framework import serializers
 
-from .models import Zone, Building
+from .models import Building, Zone
+
 
 class ZoneSerializer(serializers.ModelSerializer):
     class Meta:
         model = Zone
-        fields = ["id", "name"]
+        fields: ClassVar = ["id", "name"]
+
 
 class BuildingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Building
-        fields = ["id", "name", "address", "floors", "zone"]
+        fields: ClassVar = ["id", "name", "address", "floors", "zone"]
