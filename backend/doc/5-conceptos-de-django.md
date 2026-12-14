@@ -273,10 +273,4 @@ Los errores que no son de un campo usan la clave `detail`, por ejemplo `{"detail
 
 ### Probar la API desde el navegador
 
-Con el servidor levantado (`uv run python manage.py runserver`), abrir una URL de la API en el navegador muestra la **Browsable API** de DRF: una página con la respuesta y formularios para `POST`, `PUT`, `PATCH` y `DELETE`. Viene activada por defecto.
-
-| URL | Qué permite |
-|-----|-------------|
-| `http://127.0.0.1:8000/api/zones/` | Listar y crear zonas |
-| `http://127.0.0.1:8000/api/zones/<id>/` | Ver, editar y borrar una zona |
-| `http://127.0.0.1:8000/api/buildings/` | Lo mismo para edificios |
+Ver [Probar la API: Browsable API y Swagger](6-probar-la-api.md).

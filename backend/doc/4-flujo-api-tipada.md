@@ -17,6 +17,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
 | 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
 | 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
+| 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | En curso |
 
 ## 1. Preparar la rama
 
@@ -222,4 +223,23 @@ Edificios ya usa vistas genéricas (`BuildingListView` y `BuildingDetailView`, r
 Zonas también usa vistas genéricas. `ZoneDetailView` reescribe `destroy`: llama a `super().destroy()` y convierte `ProtectedError` en `409`. Las pruebas dan los mismos resultados que con `APIView` (`409`, `204`, `404`, `400`), más `PATCH`, que viene incluido.
 
 La comparativa completa entre los dos niveles está en [Conceptos de Django](5-conceptos-de-django.md#de-apiview-a-vistas-genéricas).
+
+## 10. Contrato OpenAPI y Swagger
+
+`drf-spectacular`, que ya estaba en las dependencias, genera el contrato OpenAPI leyendo las vistas y los serializers. Swagger UI lo muestra como una página para probar los endpoints.
+
+| Archivo | Cambio |
+|---------|--------|
+| `config/settings.py` | `"drf_spectacular"` en `INSTALLED_APPS`, `REST_FRAMEWORK` con `DEFAULT_SCHEMA_CLASS` y `SPECTACULAR_SETTINGS` con título, descripción y versión |
+| `config/urls.py` | `api/schema/` devuelve el contrato y `api/schema/swagger-ui/` muestra Swagger |
+
+```bash
+uv run python manage.py spectacular --color --validate --file schema.yml
+```
+
+Genera el contrato como archivo y lo valida contra el estándar OpenAPI. Resultado: sin *warnings*, porque todas las vistas son genéricas y declaran `serializer_class`.
+
+Cómo usar Swagger y la Browsable API: [Probar la API](6-probar-la-api.md).
+
+**Pendiente:** decidir dónde se guarda `schema.yml` y si se versiona en git.
 
