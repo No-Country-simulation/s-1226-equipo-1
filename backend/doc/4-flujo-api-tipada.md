@@ -1,0 +1,265 @@
+# Flujo de una API tipada: de Django al frontend
+
+Bitácora de la implementación de un flujo completo: modelo en Django → endpoint REST → contrato OpenAPI → tipos generados en el frontend. El objetivo es que los tipos de datos se definan **una sola vez** en el backend y el frontend los genere, sin duplicarlos a mano.
+
+Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño se registran aparte, en [docs/decisiones-adr](../../docs/decisiones-adr/README.md).
+
+## Resumen de pasos
+
+| N.º | Paso | Estado |
+|-----|------|--------|
+| 1 | [Preparar la rama](#1-preparar-la-rama) | Hecho |
+| 2 | [Levantar PostgreSQL](#2-levantar-postgresql) | Hecho |
+| 3 | [Decidir el borrado de zonas](#3-decidir-el-borrado-de-zonas) | Hecho |
+| 4 | [Crear la app y los modelos](#4-crear-la-app-y-los-modelos) | Hecho |
+| 5 | [Crear las tablas con migraciones](#5-crear-las-tablas-con-migraciones) | Hecho |
+| 6 | [Probar los modelos en la consola](#6-probar-los-modelos-en-la-consola) | Hecho |
+| 7 | [Serializers: el contrato de la API](#7-serializers-el-contrato-de-la-api) | Hecho |
+| 8 | [Endpoints de edificios y zonas escritos a mano](#8-endpoints-de-edificios-y-zonas-escritos-a-mano) | Hecho |
+| 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
+| 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | Hecho |
+| 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
+
+## 1. Preparar la rama
+
+La rama parte de `feat/backend-postgresql`, que ya tiene Django conectado a PostgreSQL.
+
+```bash
+git switch -c learn/openapi-types feat/backend-postgresql
+```
+
+| Comando | Qué hace |
+|---------|----------|
+| `git switch -c <rama> <base>` | Crea la rama nueva a partir de `<base>` y se cambia a ella |
+
+## 2. Levantar PostgreSQL
+
+Requiere `backend/.env` (ver [PostgreSQL en el backend](2-postgresql.md)).
+
+```bash
+cd backend
+docker compose up -d
+uv run python manage.py check --database default
+```
+
+| Comando | Qué hace |
+|---------|----------|
+| `docker compose up -d` | Levanta el contenedor de PostgreSQL en segundo plano |
+| `manage.py check --database default` | Revisa la configuración de Django y prueba la conexión con la base. Si todo está bien, responde `System check identified no issues` |
+
+## 3. Decidir el borrado de zonas
+
+Antes de escribir el modelo hay que decidir qué pasa con los edificios cuando se borra su zona, porque Django obliga a elegirlo en la clave foránea (`on_delete`).
+
+| Opción de Django | Qué pasa con los edificios al borrar la zona |
+|------------------|----------------------------------------------|
+| `CASCADE` | Se borran junto con la zona |
+| `SET_NULL` | Siguen existiendo, sin zona (la columna queda en `NULL`) |
+| `PROTECT` | Nada: Django impide borrar la zona y lanza `ProtectedError` |
+
+**Decisión:** `PROTECT`. Una zona con edificios no se puede borrar. Ver [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md).
+
+## 4. Crear la app y los modelos
+
+```bash
+cd backend
+uv run python manage.py startapp structure
+```
+
+| Comando | Qué hace |
+|---------|----------|
+| `manage.py startapp structure` | Crea la carpeta `structure/` con la estructura de una app de Django: `models.py`, `views.py`, `admin.py`, `apps.py`, `tests.py` y `migrations/` |
+
+La app se llama `structure` porque agrupa toda la jerarquía Zona → Edificio → Unidad en un solo módulo. Ver [ADR 0002](../../docs/decisiones-adr/0002-una-app-structure-para-la-jerarquia.md) y [Apps y cohesión](5-conceptos-de-django.md#apps-y-cohesión).
+
+Modelos definidos en `structure/models.py`:
+
+| Modelo | Campo | Tipo de Django | Regla que aplica la base |
+|--------|-------|----------------|--------------------------|
+| `Zone` | `name` | `CharField(max_length=100)` | Máximo 100 caracteres |
+| `Building` | `name` | `CharField(max_length=120)` | Máximo 120 caracteres |
+| `Building` | `address` | `CharField(max_length=200)` | Máximo 200 caracteres |
+| `Building` | `floors` | `PositiveSmallIntegerField()` | Entero de 0 a 32767 (`CHECK >= 0`) |
+| `Building` | `zone` | `ForeignKey(Zone, on_delete=PROTECT, related_name="buildings")` | Debe apuntar a una zona existente. Una zona con edificios no se puede borrar |
+
+`related_name="buildings"` permite recorrer la relación al revés: `zone.buildings.all()` devuelve los edificios de una zona.
+
+> **Pendiente:** por ahora el nombre de una zona no es único, así que pueden existir dos zonas con el mismo nombre. Se revisa más adelante.
+
+Después hay que registrar la app en `config/settings.py` para que Django la tenga en cuenta:
+
+```python
+INSTALLED_APPS = [
+    # ... Django's own apps ...
+    "structure",
+]
+```
+
+## 5. Crear las tablas con migraciones
+
+Una migración es un archivo de Python que describe un cambio en la estructura de la base. Django lo genera comparando los modelos con las migraciones que ya existen. Se versiona en git junto con el código.
+
+```bash
+cd backend
+uv run python manage.py makemigrations structure
+uv run python manage.py sqlmigrate structure 0001
+uv run python manage.py migrate
+```
+
+| Comando | Qué hace |
+|---------|----------|
+| `makemigrations structure` | Compara los modelos con las migraciones existentes y genera `structure/migrations/0001_initial.py`. No toca la base |
+| `sqlmigrate structure 0001` | Muestra el SQL que ejecutaría esa migración. No toca la base: sirve para revisar qué se va a crear |
+| `migrate` | Ejecuta en la base todas las migraciones pendientes: las de Django (usuarios, sesiones, admin) y las de `structure` |
+
+Resultado de `sqlmigrate`: crea `structure_zone` y `structure_building`, con la columna `zone_id`, su índice, la clave foránea y el `CHECK ("floors" >= 0)`. Qué significa cada parte: ver [Qué traduce Django al crear las tablas](5-conceptos-de-django.md#qué-traduce-django-al-crear-las-tablas).
+
+`migrate` aplicó también las migraciones propias de Django (`admin`, `auth`, `contenttypes`, `sessions`).
+
+## 6. Probar los modelos en la consola
+
+La consola de Django es un intérprete de Python con el proyecto cargado. Desde Django 5.2 importa los modelos automáticamente.
+
+```bash
+cd backend
+uv run python manage.py shell
+```
+
+```python
+zone = Zone.objects.create(name="Zone 1")
+Building.objects.create(name="Building 1", address="Address 1", floors=10, zone=zone)
+zone.buildings.all()
+zone.delete()
+```
+
+| Código | Qué hace |
+|--------|----------|
+| `Model.objects.create(...)` | Crea el objeto y lo guarda en la base en un solo paso |
+| `zone.buildings.all()` | Devuelve los edificios de la zona. El nombre `buildings` sale de `related_name` |
+| `zone.delete()` | Con edificios asociados, lanza `ProtectedError` y no borra nada. Confirma el [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) |
+
+> El código de prueba se escribe en la consola, no en `manage.py`: ese archivo se ejecuta en cada comando de Django.
+
+## 7. Serializers: el contrato de la API
+
+Un serializer traduce entre objetos de Python y JSON, en las dos direcciones, y valida los datos que llegan. Un `ModelSerializer` toma los campos y las reglas del modelo, así que no hace falta repetirlos.
+
+Requiere registrar Django REST Framework en `config/settings.py`:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "rest_framework",
+    "structure",
+]
+```
+
+Serializers definidos en `structure/serializers.py`:
+
+| Serializer | Modelo | Campos expuestos |
+|------------|--------|------------------|
+| `ZoneSerializer` | `Zone` | `id`, `name` |
+| `BuildingSerializer` | `Building` | `id`, `name`, `address`, `floors`, `zone` |
+
+`id` es de solo lectura: sale en las respuestas y no se acepta al crear. `zone` viaja como el `id` de la zona.
+
+Prueba en la consola:
+
+```python
+from structure.serializers import BuildingSerializer
+
+BuildingSerializer()   # shows the fields and validators derived from the model
+s = BuildingSerializer(data={"name": "Torre", "address": "Calle 1", "floors": -3, "zone": 999})
+s.is_valid()           # False
+s.errors               # floors below 0 and nonexistent zone
+```
+
+Las reglas de validación (`max_length`, `min_value=0`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
+
+## 8. Endpoints de edificios y zonas escritos a mano
+
+Primero se escribe con `APIView`, la vista más básica de Django REST Framework, para ver cada paso: consultar, serializar, validar, guardar y elegir el código de estado. Después se reemplaza por las vistas genéricas.
+
+| Archivo | Qué contiene |
+|---------|--------------|
+| `structure/views.py` | `BuildingListView` y `ZoneListView`: `GET` lista, `POST` crea. `ZoneDetailView`: `GET`, `PUT` y `DELETE` de una zona |
+| `structure/urls.py` | Las rutas `buildings/`, `zones/` y `zones/<int:pk>/` |
+| `config/urls.py` | Monta las rutas de la app bajo `api/` ([ADR 0004](../../docs/decisiones-adr/0004-urls-por-recurso-no-por-app.md)) |
+
+```bash
+uv run python manage.py runserver
+```
+
+Levanta el servidor de desarrollo en `http://127.0.0.1:8000`. Se reinicia solo cuando cambia un archivo `.py`.
+
+| Prueba | Resultado |
+|--------|-----------|
+| `GET /api/buildings/` | `200` con la lista en JSON |
+| `POST` con `floors: -1` y `zone: 999` | `400` con un error por campo: las validaciones salen del modelo |
+| `PUT /api/buildings/` | `405`: el método no está definido en la vista |
+| `POST /api/zones/` con `name` vacío o de más de 100 caracteres | `400`: el serializer aplica `blank` y `max_length` del modelo |
+| `GET /api/zones/999/` | `404`: lo resuelve `get_object_or_404` |
+| `DELETE` de una zona con edificios | `409` con `{"detail": ...}`: la vista atrapa `ProtectedError` ([ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md)) |
+| `DELETE` de una zona vacía | `204` sin cuerpo |
+
+Abrir la misma URL en el navegador muestra la *Browsable API* de DRF: una página HTML con la respuesta y un formulario para hacer `POST`. Viene activada por defecto.
+
+```bash
+uv run ruff format structure/views.py structure/urls.py
+```
+
+Aplica el formato estándar de Python (PEP 8): dos líneas en blanco entre clases, comillas dobles y salto de línea al final del archivo. `ruff format --check` muestra qué cambiaría sin tocar nada.
+
+## 9. Vistas genéricas
+
+Las vistas genéricas de DRF ya implementan los métodos de un CRUD. Solo hay que declarar `queryset` (qué datos) y `serializer_class` (con qué contrato).
+
+| Clase | Reemplaza | Verbos |
+|-------|-----------|--------|
+| `generics.ListCreateAPIView` | La vista de lista escrita a mano | `GET` lista, `POST` crea |
+| `generics.RetrieveUpdateDestroyAPIView` | La vista de detalle escrita a mano | `GET`, `PUT`, `PATCH`, `DELETE` |
+
+Edificios ya usa vistas genéricas (`BuildingListView` y `BuildingDetailView`, ruta `buildings/<int:pk>/`). Como la vista declara su serializer, la *Browsable API* precarga el formulario con los datos actuales y ofrece la pestaña *HTML form*.
+
+Zonas también usa vistas genéricas. `ZoneDetailView` reescribe `destroy`: llama a `super().destroy()` y convierte `ProtectedError` en `409`. Las pruebas dan los mismos resultados que con `APIView` (`409`, `204`, `404`, `400`), más `PATCH`, que viene incluido.
+
+La comparativa completa entre los dos niveles está en [Conceptos de Django](5-conceptos-de-django.md#de-apiview-a-vistas-genéricas).
+
+## 10. Contrato OpenAPI y Swagger
+
+`drf-spectacular`, que ya estaba en las dependencias, genera el contrato OpenAPI leyendo las vistas y los serializers. Swagger UI lo muestra como una página para probar los endpoints.
+
+| Archivo | Cambio |
+|---------|--------|
+| `config/settings.py` | `"drf_spectacular"` en `INSTALLED_APPS`, `REST_FRAMEWORK` con `DEFAULT_SCHEMA_CLASS` y `SPECTACULAR_SETTINGS` con título, descripción y versión |
+| `config/urls.py` | `api/schema/` devuelve el contrato y `api/schema/swagger-ui/` muestra Swagger |
+
+```bash
+uv run python manage.py spectacular --color --validate --file schema.yml
+```
+
+Genera el contrato como archivo y lo valida contra el estándar OpenAPI. Resultado: sin *warnings*, porque todas las vistas son genéricas y declaran `serializer_class`.
+
+Cómo usar Swagger y la Browsable API: [Probar la API](6-probar-la-api.md).
+
+Dónde se guarda `schema.yml` y si se versiona en git se decide en el PR siguiente, el del flujo tipado hacia el frontend.
+
+## 11. Tests de los endpoints
+
+Los tests usan `APITestCase` de DRF, que hace peticiones HTTP reales a las vistas sin levantar el servidor. Están en `structure/tests.py`.
+
+```bash
+uv run python manage.py test structure
+```
+
+Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y la borra al terminar. Los datos de desarrollo no se tocan.
+
+| Grupo | Qué comprueban |
+|-------|----------------|
+| Zonas | Listar, crear, `400` por nombre vacío o de más de 100 caracteres, ver, `404`, `PUT`, `PATCH`, `204` al borrar una zona vacía, `409` al borrar una zona con edificios y `404` al borrar una zona inexistente |
+| Edificios | Listar, crear, `400` por pisos negativos o zona inexistente, `404`, `PATCH` y `204` al borrar |
+
+Cada test verifica el código de estado y también el efecto en la base: que el registro exista, haya cambiado o ya no esté.
+
+**Comprobación de los tests:** se quitó a propósito el `destroy` reescrito de `ZoneDetailView` y se volvieron a correr. El test del `409` falló, así que una regresión de la regla del [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) no pasaría desapercibida.
+

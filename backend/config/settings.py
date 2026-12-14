@@ -10,11 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-import os
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
+import dj_database_url
 from dotenv import load_dotenv
+
+from config.env import get_env_var
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,18 +23,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load backend/.env into the environment. Variables that are already set win,
 # so a deployment can configure them without a .env file.
 load_dotenv(BASE_DIR / ".env")
-
-
-def require_env(name):
-    """Return a required environment variable, or fail with a clear message."""
-    value = os.environ.get(name)
-    if not value:
-        raise ImproperlyConfigured(
-            f"Missing environment variable {name}. "
-            "Copy backend/.env.example to backend/.env and fill it in."
-        )
-    return value
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -56,6 +45,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
+    "structure",
 ]
 
 MIDDLEWARE = [
@@ -92,18 +84,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": require_env("DB_NAME"),
-        "USER": require_env("DB_USER"),
-        "PASSWORD": require_env("DB_PASSWORD"),
-        "HOST": os.environ.get("DB_HOST", "localhost"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
-        "OPTIONS": {
-            # "prefer" works with the local container; Neon needs "require".
-            "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
-        },
-    }
+    # One connection URL instead of one variable per field: Neon hands out the
+    # full URL (credentials, host, database and SSL options), so it is pasted
+    # as is. Query parameters such as ?sslmode=require become OPTIONS.
+    # Required: a missing URL must stop the app at startup instead of silently
+    # using a value meant for development.
+    "default": dj_database_url.parse(get_env_var("DATABASE_URL", required=True)),
 }
 
 
@@ -151,4 +137,17 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
+}
+
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Ediflow API",
+    "DESCRIPTION": "Building management API",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
