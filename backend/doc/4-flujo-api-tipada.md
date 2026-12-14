@@ -19,6 +19,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
 | 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | Hecho |
 | 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
+| 12 | [Decidir cómo llegan los tipos al frontend](#12-decidir-cómo-llegan-los-tipos-al-frontend) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -262,4 +263,25 @@ Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y l
 Cada test verifica el código de estado y también el efecto en la base: que el registro exista, haya cambiado o ya no esté.
 
 **Comprobación de los tests:** se quitó a propósito el `destroy` reescrito de `ZoneDetailView` y se volvieron a correr. El test del `409` falló, así que una regresión de la regla del [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) no pasaría desapercibida.
+
+## 12. Decidir cómo llegan los tipos al frontend
+
+Antes de escribir código del flujo tipado se fijaron sus reglas en el [ADR 0005](../../docs/decisiones-adr/0005-contrato-openapi-fuente-unica-de-tipos.md). Sigue la prueba de concepto del PR #5 y el issue #24.
+
+| Decisión | Elegido |
+|----------|---------|
+| De dónde lee el frontend el contrato | De un archivo versionado en git, no del servidor en vivo |
+| Dónde vive el contrato | `frontend/openapi.yaml` |
+| Formato | YAML: genera los mismos tipos que JSON, con un 40 % menos de líneas en el diff |
+| Tipos generados | `frontend/app/api/schema.d.ts`, versionado y nunca editado a mano |
+| Cliente HTTP | `openapi-fetch`, con un único cliente en `frontend/app/api/client.ts` |
+| Regeneración | Un solo comando para el contrato y los tipos. La exportación falla si hay *warnings* |
+
+```bash
+uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn
+```
+
+Exporta el contrato en YAML, el formato por defecto de `drf-spectacular`. `--fail-on-warn` corta con error si alguna vista no se puede describir. Probado sobre los endpoints actuales: pasa sin *warnings*.
+
+**Por qué YAML y no JSON:** se exportó el mismo contrato en los dos formatos. JSON ocupa 633 líneas y YAML 377. `openapi-typescript` lee los dos, así que los tipos salen iguales. El archivo solo lo lee una persona al revisar un PR, y ahí YAML es más corto y más claro.
 
