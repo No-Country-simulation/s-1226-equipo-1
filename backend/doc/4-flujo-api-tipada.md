@@ -24,7 +24,7 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | Hecho |
 | 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 | 16 | [Librerías de formularios en main](#16-librerías-de-formularios-en-main) | Hecho |
-| 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | En curso |
+| 17 | [Pantalla de edificios](#17-pantalla-de-edificios) | En curso: listado hecho, falta el formulario |
 
 ## 1. Preparar la rama
 
@@ -408,4 +408,37 @@ npm install zod react-hook-form @hookform/resolvers
 Después se trajo `main` a esta rama con un merge. `package-lock.json` tuvo conflicto porque las dos ramas agregaron dependencias. Se resolvió tomando el de esta rama y corriendo `npm install`, que lo regenera con las dependencias de las dos.
 
 **Verificación:** `npm run typecheck`, `npm run lint` y `npm run build` pasan.
+
+## 17. Pantalla de edificios
+
+### 17.1 Listar edificios
+
+Se registró la ruta en `frontend/app/routes.ts`:
+
+```ts
+route("buildings", "routes/buildings.tsx"),
+```
+
+Y se creó `frontend/app/routes/buildings.tsx`. El `loader` trae los datos y el componente los muestra:
+
+```tsx
+export async function loader() {
+  const { data: buildings } = await apiClient.GET("/api/buildings/");
+  if (!buildings) {
+    throw data("Could not load buildings", { status: 502 });
+  }
+  return { buildings };
+}
+```
+
+| Pieza | Por qué |
+|-------|---------|
+| `loader` | Corre en el servidor antes de renderizar, porque `react-router.config.ts` tiene `ssr: true`. Quien llama a Django es Node, no el navegador, así que no hace falta configurar CORS |
+| `if (!buildings)` | `openapi-fetch` solo llena `data` con respuestas 2xx. El chequeo corta con un `502` si Django falla, y le confirma a TypeScript que de ahí en adelante `buildings` es `Building[]` y no `undefined` |
+| `throw data(...)` | Lanza una respuesta de error que atrapa el `ErrorBoundary` de `root.tsx` |
+| `Route.ComponentProps` | Tipo que React Router genera para esta ruta. `loaderData` queda tipado con lo que devuelve el `loader` |
+
+Ningún tipo de la pantalla está escrito a mano. `building.name` o `building.floors` salen del serializer de Django, y un campo que no existe, como `building.nombre`, no compila.
+
+**Verificación:** `http://localhost:5173/buildings` muestra los edificios de la base. `npm run typecheck` y `npm run lint` pasan.
 
