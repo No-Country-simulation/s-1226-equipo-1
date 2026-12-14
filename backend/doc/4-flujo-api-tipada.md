@@ -252,7 +252,7 @@ Los tests usan `APITestCase` de DRF, que hace peticiones HTTP reales a las vista
 uv run python manage.py test structure
 ```
 
-Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y la borra al terminar. Los datos de desarrollo no se tocan.
+Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y la borra al terminar. Los datos de desarrollo no se tocan. Cómo funciona todo esto por detrás, para quien empieza con Django: [Cómo funcionan los tests](7-como-funcionan-los-tests.md).
 
 | Grupo | Qué comprueban |
 |-------|----------------|
