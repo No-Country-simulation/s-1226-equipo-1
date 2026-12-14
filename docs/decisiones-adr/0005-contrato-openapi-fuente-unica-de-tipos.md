@@ -77,4 +77,4 @@ El backend ya genera un contrato OpenAPI con `drf-spectacular` y lo sirve en `/a
 
 - Exportación del contrato: `uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn`, desde `backend/`.
 - Generación de tipos: `openapi-typescript openapi.yaml -o app/api/schema.d.ts`, desde `frontend/`.
-- El comando que une los dos pasos se define en la etapa de regeneración del PR #25.
+- Los dos pasos se unen en `npm run gen:api`, desde `frontend/`. Es un script de npm y no un `Makefile` porque `make` no viene instalado en Windows.

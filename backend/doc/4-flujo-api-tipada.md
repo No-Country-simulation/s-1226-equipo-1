@@ -21,7 +21,8 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
 | 12 | [Decidir cómo llegan los tipos al frontend](#12-decidir-cómo-llegan-los-tipos-al-frontend) | Hecho |
 | 13 | [Exportar el contrato y generar los tipos](#13-exportar-el-contrato-y-generar-los-tipos) | Hecho |
-| 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | En curso |
+| 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | Hecho |
+| 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -357,3 +358,34 @@ export const apiClient = createClient<paths>({
 - **`baseUrl` sin `/api`:** las rutas del contrato ya lo incluyen, por ejemplo `"/api/buildings/"`.
 
 **Verificación:** `npm run typecheck` y `npm run lint` pasan.
+
+## 15. Un solo comando para regenerar
+
+Exportar el contrato y generar los tipos eran dos comandos en dos carpetas distintas, fáciles de olvidar. Ahora son uno, desde `frontend/`:
+
+```bash
+npm run gen:api
+```
+
+Se definió en `frontend/package.json` como tres scripts:
+
+```json
+"gen:api": "npm run gen:api:schema && npm run gen:api:types",
+"gen:api:schema": "uv run --directory ../backend python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn",
+"gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts"
+```
+
+| Script | Qué hace |
+|--------|----------|
+| `gen:api:schema` | `uv run --directory ../backend` entra a `backend/` antes de correr Django. Por eso la ruta del archivo es `../frontend/openapi.yaml`: es relativa a `backend/` |
+| `gen:api:types` | Lee el YAML y escribe los tipos. Corre en `frontend/` |
+| `gen:api` | Corre los dos en orden. `&&` frena el segundo si el primero falla, así nunca se generan tipos de un contrato inválido |
+
+**Cuándo correrlo:** después de cambiar un serializer, una URL o una validación, es decir, todo lo que la API muestra hacia afuera. Después hay que commitear `openapi.yaml` y `schema.d.ts` junto con el cambio de Django.
+
+**Por qué un script de npm y no un `Makefile`:** `make` no viene instalado en Windows. npm sí está en la máquina de cualquiera que trabaje en el frontend, y `&&` funciona igual en bash y en la terminal de Windows.
+
+**Requisito:** se necesita `uv` instalado, porque el primer paso corre Django.
+
+**Verificación:** con el contrato sin cambios, `npm run gen:api` termina sin errores y `git status` no muestra diferencias en los archivos generados.
+

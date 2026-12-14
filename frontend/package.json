@@ -7,7 +7,10 @@
     "dev": "react-router dev",
     "lint": "eslint .",
     "start": "react-router-serve ./build/server/index.js",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc",
+    "gen:api": "npm run gen:api:schema && npm run gen:api:types",
+    "gen:api:schema": "uv run --directory ../backend python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn",
+    "gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts"
   },
   "dependencies": {
     "@react-router/node": "^8.5.4",
