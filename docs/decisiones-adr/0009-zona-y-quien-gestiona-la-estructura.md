@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Propuesta |
+| **Estado** | Aceptada |
 | **Fecha** | 2026-12-16 |
 | **Afecta** | Backend: app `structure`, roles y permisos. Frontend: pantallas de estructura y administración |
 | **Autor** | alelex10 |
@@ -62,11 +62,11 @@ Si la respuesta es que la Zona no existe en el negocio (opción C), se abre un A
 
 ## Decisión
 
-Completar cuando el cliente responda.
+El cliente confirmó que la Zona existe y es visible en la operación (opción A de existencia), y que **tanto el Administrador como el Superadmin gestionan el CRUD de zonas, edificios y unidades** (opción C de gestión). El acceso se controla por permisos asignados —`manage_zones`, `manage_buildings` y `manage_units`—, no por rol: las vistas declaran el permiso y no preguntan si el usuario es Administrador o Superadmin, coherente con el ADR 0008.
 
 | | |
 |---|---|
-| **Resultado** | — |
-| **Fecha** | — |
-| **Quién decidió** | — |
-| **Motivo** | — |
+| **Resultado** | Zona visible con pantalla propia; ambos roles editan la estructura completa según permisos asignados |
+| **Fecha** | 2026-12-15 |
+| **Quién decidió** | alelex10 (con respuesta del cliente) |
+| **Motivo** | El cliente opera con ambos perfiles administrando la estructura; la diferenciación real entre roles queda para el alcance de datos (qué zonas/edificios/unidades puede tocar cada usuario), no para quién puede crear o editar |
