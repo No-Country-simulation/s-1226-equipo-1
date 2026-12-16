@@ -79,7 +79,6 @@ Modelos definidos en `structure/models.py`:
 | `Zone` | `name` | `CharField(max_length=100)` | Máximo 100 caracteres |
 | `Building` | `name` | `CharField(max_length=120)` | Máximo 120 caracteres |
 | `Building` | `address` | `CharField(max_length=200)` | Máximo 200 caracteres |
-| `Building` | `floors` | `PositiveSmallIntegerField()` | Entero de 0 a 32767 (`CHECK >= 0`) |
 | `Building` | `zone` | `ForeignKey(Zone, on_delete=PROTECT, related_name="buildings")` | Debe apuntar a una zona existente. Una zona con edificios no se puede borrar |
 
 `related_name="buildings"` permite recorrer la relación al revés: `zone.buildings.all()` devuelve los edificios de una zona.
@@ -112,7 +111,7 @@ uv run python manage.py migrate
 | `sqlmigrate structure 0001` | Muestra el SQL que ejecutaría esa migración. No toca la base: sirve para revisar qué se va a crear |
 | `migrate` | Ejecuta en la base todas las migraciones pendientes: las de Django (usuarios, sesiones, admin) y las de `structure` |
 
-Resultado de `sqlmigrate`: crea `structure_zone` y `structure_building`, con la columna `zone_id`, su índice, la clave foránea y el `CHECK ("floors" >= 0)`. Qué significa cada parte: ver [Qué traduce Django al crear las tablas](5-conceptos-de-django.md#qué-traduce-django-al-crear-las-tablas).
+Resultado de `sqlmigrate`: crea `structure_zone` y `structure_building`, con la columna `zone_id`, su índice y la clave foránea. Qué significa cada parte: ver [Qué traduce Django al crear las tablas](5-conceptos-de-django.md#qué-traduce-django-al-crear-las-tablas).
 
 `migrate` aplicó también las migraciones propias de Django (`admin`, `auth`, `contenttypes`, `sessions`).
 
@@ -127,7 +126,7 @@ uv run python manage.py shell
 
 ```python
 zone = Zone.objects.create(name="Zone 1")
-Building.objects.create(name="Building 1", address="Address 1", floors=10, zone=zone)
+Building.objects.create(name="Building 1", address="Address 1", zone=zone)
 zone.buildings.all()
 zone.delete()
 ```
@@ -159,7 +158,7 @@ Serializers definidos en `structure/serializers.py`:
 | Serializer | Modelo | Campos expuestos |
 |------------|--------|------------------|
 | `ZoneSerializer` | `Zone` | `id`, `name` |
-| `BuildingSerializer` | `Building` | `id`, `name`, `address`, `floors`, `zone` |
+| `BuildingSerializer` | `Building` | `id`, `name`, `address`, `zone` |
 
 `id` es de solo lectura: sale en las respuestas y no se acepta al crear. `zone` viaja como el `id` de la zona.
 
@@ -169,12 +168,12 @@ Prueba en la consola:
 from structure.serializers import BuildingSerializer
 
 BuildingSerializer()   # shows the fields and validators derived from the model
-s = BuildingSerializer(data={"name": "Torre", "address": "Calle 1", "floors": -3, "zone": 999})
+s = BuildingSerializer(data={"name": "Torre", "address": "Calle 1", "zone": 999})
 s.is_valid()           # False
-s.errors               # floors below 0 and nonexistent zone
+s.errors               # nonexistent zone
 ```
 
-Las reglas de validación (`max_length`, `min_value=0`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
+Las reglas de validación (`max_length`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
 
 ## 8. Endpoints de edificios y zonas escritos a mano
 
@@ -195,7 +194,7 @@ Levanta el servidor de desarrollo en `http://127.0.0.1:8000`. Se reinicia solo c
 | Prueba | Resultado |
 |--------|-----------|
 | `GET /api/buildings/` | `200` con la lista en JSON |
-| `POST` con `floors: -1` y `zone: 999` | `400` con un error por campo: las validaciones salen del modelo |
+| `POST` con `zone: 999` | `400` con un error por campo: las validaciones salen del modelo |
 | `PUT /api/buildings/` | `405`: el método no está definido en la vista |
 | `POST /api/zones/` con `name` vacío o de más de 100 caracteres | `400`: el serializer aplica `blank` y `max_length` del modelo |
 | `GET /api/zones/999/` | `404`: lo resuelve `get_object_or_404` |

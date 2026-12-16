@@ -82,7 +82,7 @@ class ZoneEndpointTests(APITestCase):
     def test_delete_returns_409_for_a_zone_with_buildings(self):
         # ADR 0001: a zone that still has buildings cannot be deleted.
         building = Building.objects.create(
-            name="Tower", address="Main St 1", floors=5, zone=self.zone
+            name="Tower", address="Main St 1", zone=self.zone
         )
 
         response = self.client.delete(self.detail_url(self.zone.pk))
@@ -105,7 +105,7 @@ class BuildingEndpointTests(APITestCase):
     def setUpTestData(cls):
         cls.zone = Zone.objects.create(name="North")
         cls.building = Building.objects.create(
-            name="Tower", address="Main St 1", floors=5, zone=cls.zone
+            name="Tower", address="Main St 1", zone=cls.zone
         )
 
     def detail_url(self, pk):
@@ -115,7 +115,6 @@ class BuildingEndpointTests(APITestCase):
         payload = {
             "name": "Annex",
             "address": "Main St 2",
-            "floors": 3,
             "zone": self.zone.pk,
         }
         payload.update(overrides)
@@ -132,7 +131,6 @@ class BuildingEndpointTests(APITestCase):
                     "id": self.building.pk,
                     "name": "Tower",
                     "address": "Main St 1",
-                    "floors": 5,
                     "zone": self.zone.pk,
                 }
             ],
@@ -147,15 +145,6 @@ class BuildingEndpointTests(APITestCase):
         created = Building.objects.get(pk=response.json()["id"])
         self.assertEqual(created.name, "Annex")
         self.assertEqual(created.zone, self.zone)
-
-    def test_create_rejects_negative_floors(self):
-        response = self.client.post(
-            reverse("building-list"), self.valid_payload(floors=-1), format="json"
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("floors", response.json())
-        self.assertEqual(Building.objects.count(), 1)
 
     def test_create_rejects_a_missing_zone(self):
         response = self.client.post(
@@ -173,12 +162,12 @@ class BuildingEndpointTests(APITestCase):
 
     def test_patch_updates_only_the_sent_fields(self):
         response = self.client.patch(
-            self.detail_url(self.building.pk), {"floors": 8}, format="json"
+            self.detail_url(self.building.pk), {"address": "Main St 9"}, format="json"
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.building.refresh_from_db()
-        self.assertEqual(self.building.floors, 8)
+        self.assertEqual(self.building.address, "Main St 9")
         self.assertEqual(self.building.name, "Tower")
 
     def test_delete_removes_the_building(self):
