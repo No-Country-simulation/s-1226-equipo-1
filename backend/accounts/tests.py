@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
 
+from structure.models import Building, Zone
+
 from .models import User
 from .permissions import ROLE_PERMISSIONS, has_app_permission
 
@@ -80,3 +82,34 @@ class HasAppPermissionTests(TestCase):
             set(ROLE_PERMISSIONS),
             {User.Role.ADMIN, User.Role.RESIDENT, User.Role.SECURITY},
         )
+
+
+class UserBuildingAssignmentTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="Centro")
+        cls.tower_a = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=cls.zone
+        )
+        cls.tower_b = Building.objects.create(
+            name="Torre B", address="Calle 2", floors=8, zone=cls.zone
+        )
+        cls.resident = User.objects.create_user(
+            username="maria", role=User.Role.RESIDENT
+        )
+
+    def test_user_without_assignment_has_no_buildings(self):
+        self.assertEqual(self.resident.buildings.count(), 0)
+
+    def test_user_can_be_assigned_to_multiple_buildings(self):
+        self.resident.buildings.add(self.tower_a, self.tower_b)
+
+        self.assertEqual(
+            set(self.resident.buildings.all()), {self.tower_a, self.tower_b}
+        )
+
+    def test_building_sees_its_assigned_users_via_related_name(self):
+        self.resident.buildings.add(self.tower_a)
+
+        self.assertEqual(set(self.tower_a.users.all()), {self.resident})
+        self.assertEqual(self.tower_b.users.count(), 0)

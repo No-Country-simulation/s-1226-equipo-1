@@ -10,3 +10,9 @@ class User(AbstractUser):
 
     # Blank for technical accounts created with createsuperuser.
     role = models.CharField(max_length=20, choices=Role.choices, blank=True)
+
+    buildings = models.ManyToManyField(
+        "structure.Building",
+        blank=True,
+        related_name="users",
+    )
