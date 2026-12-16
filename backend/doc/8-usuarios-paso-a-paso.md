@@ -69,6 +69,47 @@ O sea: el modelo arrancó idéntico al de Django (`pass` no agrega nada), pero y
 
 > **Importante:** `AUTH_USER_MODEL` se define antes del primer `migrate`. Cambiarlo con migraciones y datos ya creados obliga a reescribir claves foráneas a mano. Si una base local ya se migró con el usuario por defecto, se borra con `docker compose down -v` y se vuelve a migrar.
 
+### Una sola clase de usuario: los roles son datos, no clases
+
+`AbstractUser` no se hereda una vez por tipo de usuario. La herencia se usa una sola vez, para reusar la implementación de autenticación que Django ya trae:
+
+```text
+AbstractBaseUser   →  la base mínima de Django (id, password, last_login)
+        ↓
+AbstractUser       →  la versión completa (username, email, permisos, fechas, manager)
+        ↓
+accounts.User      →  el modelo propio, el concreto, el que tiene tabla
+```
+
+Por qué no crear `AdminUser(AbstractUser)`, `ResidentUser(AbstractUser)`, etc.:
+
+- Cada subclase concreta de un modelo crea **su propia tabla** (herencia multi-tabla). Habría tres tablas de usuarios.
+- Django asume **un único modelo de usuario por proyecto**: `AUTH_USER_MODEL` apunta a uno solo, y login, sesiones, permisos, grupos y cualquier `ForeignKey` hacia “el usuario” resuelven contra ese modelo. Con varias tablas, nada de eso funciona sin uniones manuales.
+- Modelos de usuarios separados solo tienen sentido cuando hay **universos de autenticación totalmente separados** (por ejemplo, clientes de un portal público y empleados de un panel interno, con logins distintos). Acá hay una sola aplicación con roles.
+
+Entonces, en los dos niveles hay **una sola entidad**:
+
+- **En código:** una clase, `User`. Un administrador, un residente y un guardia son instancias de la misma clase, diferenciados por el valor de sus campos.
+- **En la base:** una sola tabla, `accounts_user`, con las mismas columnas para todas las filas. Lo que cambia es el valor de cada fila:
+
+| username | `role` | `is_staff` | `is_superuser` |
+|----------|--------|-----------|----------------|
+| cuenta técnica | `''` (vacío) | `true` | `true` |
+| usuario administrador | `admin` | `false` | `false` |
+| usuario de seguridad | `security` | `false` | `false` |
+| usuario residente | `resident` | `false` | `false` |
+
+El campo `role` llega en el paso 6; los grupos y permisos de Django viven en tablas relacionadas y también son datos (filas que se asignan), no clases.
+
+**Dónde vive la lógica por rol, si no hay clases por rol:**
+
+- El rol en sí: un campo con `TextChoices` del modelo (paso 6).
+- Qué puede hacer cada rol: el mapa `ROLE_PERMISSIONS` y `has_app_permission` (paso 7), sin tocar la entidad.
+- Filtros frecuentes: consultas como `User.objects.filter(role=User.Role.ADMIN)` devuelven el mismo `User`, no tipos distintos.
+- Datos extra propios de un rol, cuando aparezcan: modelos aparte relacionados con `User` (por ejemplo, las asignaciones a edificio o unidad), nunca subclases del usuario.
+
+Regla para recordar: **la identidad es una clase y una tabla; los tipos de usuario son datos** (rol, flags, grupos, permisos).
+
 ## Paso 3: la migración
 
 ```bash
