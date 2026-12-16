@@ -211,7 +211,7 @@ Decisiones del equipo. Las marcadas ya están tomadas; el resto sigue abierto.
 
 - [x] **Opción A o B** de la sección 4: se eligió la opción A (2026-12-12).
 - [x] **Seguridad y Recepción:** son un solo rol, `security` (2026-12-12).
-- [ ] **Rol de las cuentas técnicas:** confirmar que quedan con `role` vacío y definir si pueden usar la API o solo `/admin`.
+- [x] **Rol de las cuentas técnicas:** quedan con `role` vacío y sin permisos de la aplicación. Sigue pendiente definir si pueden usar la API o solo `/admin` (se resuelve con la protección de endpoints, #13).
 - [ ] **Alcance por edificio y unidad:** definir cómo se relaciona cada usuario con sus edificios o unidades, y cómo se filtran las consultas.
 - [ ] **Superadmin:** definir en qué etapa se suma y qué permisos tiene además de los del administrador.
 - [ ] **Permisos editables desde la aplicación:** en consulta con el cliente. Ver [ADR 0003](../../docs/decisiones-adr/0003-permisos-editables-por-superadmin.md).

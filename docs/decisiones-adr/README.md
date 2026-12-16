@@ -14,6 +14,8 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | [0004](0004-urls-por-recurso-no-por-app.md) | Las URLs de la API nombran recursos, no apps | Aceptada |
 | [0005](0005-contrato-openapi-fuente-unica-de-tipos.md) | El contrato OpenAPI es la fuente única de los tipos del frontend | Aceptada |
 | [0006](0006-esquemas-zod-generados-desde-el-contrato.md) | Los esquemas de validación del frontend se generan desde el contrato | Aceptada |
+| [0007](0007-modelo-de-usuario-propio.md) | Modelo de usuario propio desde el principio | Aceptada |
+| [0008](0008-rol-en-el-usuario-y-permisos-por-rol-en-codigo.md) | Rol en el usuario y permisos por rol definidos en código | Aceptada |
 
 ## Reglas
 
