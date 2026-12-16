@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-12 |
 | **Afecta** | Backend: modelos Zona y Edificio, y el endpoint que borra zonas |
+| **Autor** | alelex10 |
 
 ## Contexto
 
