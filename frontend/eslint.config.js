@@ -8,7 +8,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig([
   // Generated output and agent skill files are not project source.
-  globalIgnores(["build/", ".react-router/", ".agents/"]),
+  globalIgnores(["build/", ".react-router/", ".agents/", "storybook-static/"]),
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     extends: [
