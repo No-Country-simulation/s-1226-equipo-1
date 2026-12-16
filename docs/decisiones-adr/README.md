@@ -16,7 +16,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | [0006](0006-esquemas-zod-generados-desde-el-contrato.md) | Los esquemas de validación del frontend se generan desde el contrato | Aceptada |
 | [0007](0007-modelo-de-usuario-propio.md) | Modelo de usuario propio desde el principio | Aceptada |
 | [0008](0008-rol-en-el-usuario-y-permisos-por-rol-en-codigo.md) | Rol en el usuario y permisos por rol definidos en código | Aceptada |
-| [0009](0009-zona-y-quien-gestiona-la-estructura.md) | Si existe la entidad Zona y quién gestiona zonas y edificios | Propuesta |
+| [0009](0009-zona-y-quien-gestiona-la-estructura.md) | Si existe la entidad Zona y quién gestiona zonas y edificios | Aceptada |
 
 ## Reglas
 
