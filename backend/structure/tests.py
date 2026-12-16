@@ -1,8 +1,10 @@
+from django.db.models.deletion import ProtectedError
+from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Building, Zone
+from .models import Building, Unit, Zone
 
 
 class ZoneEndpointTests(APITestCase):
@@ -186,3 +188,22 @@ class BuildingEndpointTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Building.objects.filter(pk=self.building.pk).exists())
+
+
+class UnitModelTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="North")
+        cls.building = Building.objects.create(
+            name="Tower", address="Main St 1", floors=5, zone=cls.zone
+        )
+        cls.unit = Unit.objects.create(name="101", building=cls.building)
+
+    def test_unit_belongs_to_its_building(self):
+        self.assertEqual(self.unit.building, self.building)
+        self.assertEqual(list(self.building.units.all()), [self.unit])
+
+    def test_building_with_units_cannot_be_deleted(self):
+        with self.assertRaises(ProtectedError):
+            self.building.delete()
+        self.assertTrue(Building.objects.filter(pk=self.building.pk).exists())

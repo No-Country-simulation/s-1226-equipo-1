@@ -15,3 +15,11 @@ class Building(models.Model):
     
     def __str__(self):
         return self.name
+
+
+class Unit(models.Model):
+    name = models.CharField(max_length=20)
+    building = models.ForeignKey(Building, on_delete=models.PROTECT, related_name="units")
+
+    def __str__(self):
+        return self.name
