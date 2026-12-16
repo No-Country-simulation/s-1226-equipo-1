@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-15 |
 | **Afecta** | Backend: app `accounts`, configuración de autenticación, única tabla de usuarios |
+| **Autor** | alelex10 |
 
 ## Contexto
 

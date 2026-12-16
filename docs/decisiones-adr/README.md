@@ -16,6 +16,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | [0006](0006-esquemas-zod-generados-desde-el-contrato.md) | Los esquemas de validación del frontend se generan desde el contrato | Aceptada |
 | [0007](0007-modelo-de-usuario-propio.md) | Modelo de usuario propio desde el principio | Aceptada |
 | [0008](0008-rol-en-el-usuario-y-permisos-por-rol-en-codigo.md) | Rol en el usuario y permisos por rol definidos en código | Aceptada |
+| [0009](0009-zona-y-quien-gestiona-la-estructura.md) | Si existe la entidad Zona y quién gestiona zonas y edificios | Propuesta |
 
 ## Reglas
 
@@ -30,6 +31,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | Consecuencias completas | Se registran las positivas y las negativas. Una decisión sin costos casi nunca es real |
 | Autoexplicativo | Se entiende leyendo solo el ADR. El contexto explica todo lo necesario para entender la decisión |
 | Sin enlaces a otros archivos | No enlaza documentos ni código fuera de esta carpeta, para que mover o editar esos archivos no deje referencias rotas. Puede mencionar otro ADR por su número, por ejemplo "ADR 0001" |
+| Autor | La tabla de encabezado incluye **Autor**: quién redactó el ADR. Si la decisión la toma otra persona, se registra en la sección "Decisión" |
 | Sin comparaciones con otros frameworks | Los conceptos se explican en sus propios términos, sin equivalencias con otras tecnologías |
 
 ## Estados
@@ -58,6 +60,7 @@ Cada decisión de diseño que ya se tomó queda escrita en un archivo corto: qu�
 | **Estado** | Propuesta / Aceptada / Rechazada / Reemplazada por NNNN |
 | **Fecha** | AAAA-MM-DD |
 | **Afecta** | Partes del sistema que toca |
+| **Autor** | Quién crea el ADR |
 
 ## Contexto
 

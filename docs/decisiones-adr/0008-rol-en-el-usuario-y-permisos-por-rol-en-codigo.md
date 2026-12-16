@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-15 |
 | **Afecta** | Backend: modelo `User`, mapa de permisos por rol, criterio con el que las vistas autorizan |
+| **Autor** | alelex10 |
 
 ## Contexto
 
