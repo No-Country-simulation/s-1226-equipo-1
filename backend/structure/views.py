@@ -1,6 +1,9 @@
 from django.db.models import ProtectedError
 from rest_framework import generics, status
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
+
+from accounts.permissions import HasAppPermission, Permission
 
 from .models import Building, Unit, Zone
 from .serializers import BuildingSerializer, UnitSerializer, ZoneSerializer
@@ -26,8 +29,18 @@ class ZoneDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class BuildingListView(generics.ListCreateAPIView):
+    view_permission = Permission.VIEW_BUILDINGS
+    manage_permission = Permission.MANAGE_BUILDINGS
     queryset = Building.objects.all()
     serializer_class = BuildingSerializer
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [HasAppPermission(self.view_permission)]
+        return [HasAppPermission(self.manage_permission)]
+
+    def get_queryset(self):
+        return Building.objects.filter(users=self.request.user)
 
 
 class BuildingDetailView(generics.RetrieveUpdateDestroyAPIView):

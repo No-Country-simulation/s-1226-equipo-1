@@ -2,9 +2,13 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.test import APIRequestFactory, APITestCase
+
+from accounts.models import User
+from accounts.permissions import Permission
 
 from .models import Building, Unit, Zone
+from .views import BuildingListView
 
 
 class ZoneEndpointTests(APITestCase):
@@ -109,6 +113,13 @@ class BuildingEndpointTests(APITestCase):
         cls.building = Building.objects.create(
             name="Tower", address="Main St 1", floors=5, zone=cls.zone
         )
+        cls.admin = User.objects.create_user(
+            username="building-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.building)
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.admin)
 
     def detail_url(self, pk):
         return reverse("building-detail", kwargs={"pk": pk})
@@ -123,7 +134,7 @@ class BuildingEndpointTests(APITestCase):
         payload.update(overrides)
         return payload
 
-    def test_list_returns_all_buildings(self):
+    def test_list_returns_the_assigned_building(self):
         response = self.client.get(reverse("building-list"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -200,6 +211,94 @@ class BuildingEndpointTests(APITestCase):
         )
         self.assertTrue(Building.objects.filter(pk=self.building.pk).exists())
         self.assertTrue(Unit.objects.filter(pk=unit.pk).exists())
+
+
+class BuildingListPermissionTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="North")
+        cls.tower_a = Building.objects.create(
+            name="Tower A", address="Main St 1", floors=5, zone=cls.zone
+        )
+        cls.tower_b = Building.objects.create(
+            name="Tower B", address="Main St 2", floors=8, zone=cls.zone
+        )
+        cls.admin = User.objects.create_user(
+            username="list-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.tower_a)
+        cls.resident = User.objects.create_user(
+            username="list-resident", role=User.Role.RESIDENT
+        )
+        cls.resident.buildings.add(cls.tower_a)
+
+    def valid_payload(self):
+        return {
+            "name": "Annex",
+            "address": "Main St 3",
+            "floors": 3,
+            "zone": self.zone.pk,
+        }
+
+    def test_anonymous_cannot_list_buildings(self):
+        response = self.client.get(reverse("building-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_without_permission_cannot_list_buildings(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(reverse("building-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_lists_only_assigned_buildings(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(reverse("building-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in response.json()], [self.tower_a.pk])
+
+    def test_admin_can_create_a_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            reverse("building-list"), self.valid_payload(), format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Building.objects.filter(name="Annex").exists())
+
+    def test_resident_cannot_create_a_building(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.post(
+            reverse("building-list"), self.valid_payload(), format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Building.objects.count(), 2)
+
+    def test_get_permissions_asks_view_permission_for_safe_methods(self):
+        view = BuildingListView()
+        view.request = APIRequestFactory().get("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.VIEW_BUILDINGS
+        )
+
+    def test_get_permissions_asks_manage_permission_for_writes(self):
+        view = BuildingListView()
+        view.request = APIRequestFactory().post("/", {}, format="json")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.MANAGE_BUILDINGS
+        )
 
 
 class UnitModelTests(TestCase):

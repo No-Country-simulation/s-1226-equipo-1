@@ -54,6 +54,8 @@ class HasAppPermissionTests(TestCase):
         cls.technical = User.objects.create_superuser(username="tech")
 
     def test_admin_can_manage_residents_and_edit_logbook(self):
+        self.assertTrue(has_app_permission(self.admin, "view_buildings"))
+        self.assertTrue(has_app_permission(self.admin, "manage_buildings"))
         self.assertTrue(has_app_permission(self.admin, "manage_residents"))
         self.assertTrue(has_app_permission(self.admin, "view_logbook"))
         self.assertTrue(has_app_permission(self.admin, "edit_logbook"))
