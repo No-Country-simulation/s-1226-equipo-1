@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "structure",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -154,3 +155,5 @@ SPECTACULAR_SETTINGS = {
     # `id` are not required in the generated types for POST/PUT bodies.
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+AUTH_USER_MODEL = "accounts.User"

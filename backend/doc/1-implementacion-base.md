@@ -148,7 +148,7 @@ Detalle de la configuración y de cómo inicializar la base: [PostgreSQL en el b
 
 Orden recomendado. Son recomendaciones técnicas, no decisiones aprobadas por el equipo.
 
-- [ ] **Modelo de usuario propio** (`AUTH_USER_MODEL`) con el campo de rol que define la especificación. Conviene hacerlo antes del primer `migrate` de cada entorno: la documentación de Django recomienda definirlo al iniciar el proyecto, porque cambiarlo cuando ya hay migraciones y datos es costoso. Hoy el repositorio no tiene migraciones propias, así que el cambio todavía es limpio.
+- [ ] **Modelo de usuario propio** (`AUTH_USER_MODEL`) con el campo de rol que define la especificación. Conviene hacerlo antes del primer `migrate` de cada entorno: la documentación de Django recomienda definirlo al iniciar el proyecto, porque cambiarlo cuando ya hay migraciones y datos es costoso. La app `structure` ya tiene migraciones, pero no apuntan al usuario: el cambio sigue siendo limpio en una base nueva. En una base local ya migrada hay que recrearla (`docker compose down -v`). Diseño en definición: [Usuarios y roles](3-usuarios-y-roles.md).
 - [ ] **Configuración por variables de entorno**: los datos de la base ya se leen de `.env`; faltan `SECRET_KEY`, `DEBUG` y `ALLOWED_HOSTS`.
 - [x] **PostgreSQL** como base de datos (ver [PostgreSQL en el backend](2-postgresql.md)).
 - [ ] **API**: registrar DRF, SimpleJWT, drf-spectacular, django-filter y corsheaders; agregar `CorsMiddleware`; definir `REST_FRAMEWORK`; exponer `/api/` y `/api/schema/`.

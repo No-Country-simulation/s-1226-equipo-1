@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-14 |
 | **Afecta** | Frontend: validación de formularios. Flujo de regeneración del contrato |
+| **Autor** | alelex10 |
 
 ## Contexto
 
