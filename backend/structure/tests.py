@@ -8,7 +8,7 @@ from accounts.models import User
 from accounts.permissions import Permission
 
 from .models import Building, Unit, Zone
-from .views import BuildingListView
+from .views import BuildingDetailView, BuildingListView
 
 
 class ZoneEndpointTests(APITestCase):
@@ -293,6 +293,110 @@ class BuildingListPermissionTests(APITestCase):
     def test_get_permissions_asks_manage_permission_for_writes(self):
         view = BuildingListView()
         view.request = APIRequestFactory().post("/", {}, format="json")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.MANAGE_BUILDINGS
+        )
+
+
+class BuildingDetailPermissionTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="North")
+        cls.tower_a = Building.objects.create(
+            name="Tower A", address="Main St 1", floors=5, zone=cls.zone
+        )
+        cls.tower_b = Building.objects.create(
+            name="Tower B", address="Main St 2", floors=8, zone=cls.zone
+        )
+        cls.admin = User.objects.create_user(
+            username="detail-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.tower_a)
+        cls.resident = User.objects.create_user(
+            username="detail-resident", role=User.Role.RESIDENT
+        )
+        cls.resident.buildings.add(cls.tower_a)
+
+    def detail_url(self, pk):
+        return reverse("building-detail", kwargs={"pk": pk})
+
+    def test_admin_can_retrieve_assigned_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(self.detail_url(self.tower_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["id"], self.tower_a.pk)
+
+    def test_admin_gets_404_for_unassigned_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(self.detail_url(self.tower_b.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_resident_without_permission_cannot_retrieve(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(self.detail_url(self.tower_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_anonymous_cannot_retrieve(self):
+        response = self.client.get(self.detail_url(self.tower_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_without_permission_cannot_patch(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.patch(
+            self.detail_url(self.tower_a.pk), {"floors": 9}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.tower_a.refresh_from_db()
+        self.assertEqual(self.tower_a.floors, 5)
+
+    def test_admin_can_patch_assigned_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.tower_a.pk), {"floors": 9}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.tower_a.refresh_from_db()
+        self.assertEqual(self.tower_a.floors, 9)
+
+    def test_delete_with_units_returns_409(self):
+        Unit.objects.create(name="101", building=self.tower_a)
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.delete(self.detail_url(self.tower_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(
+            response.json(), {"detail": "Cannot delete a building that has units."}
+        )
+        self.assertTrue(Building.objects.filter(pk=self.tower_a.pk).exists())
+
+    def test_get_permissions_asks_view_permission_for_safe_methods(self):
+        view = BuildingDetailView()
+        view.request = APIRequestFactory().get("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.VIEW_BUILDINGS
+        )
+
+    def test_get_permissions_asks_manage_permission_for_writes(self):
+        view = BuildingDetailView()
+        view.request = APIRequestFactory().patch("/", {}, format="json")
 
         permission = view.get_permissions()[0]
 
