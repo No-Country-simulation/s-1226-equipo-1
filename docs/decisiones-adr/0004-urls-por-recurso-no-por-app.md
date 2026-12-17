@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-12 |
 | **Afecta** | Backend: rutas de la API REST; frontend: cliente HTTP |
+| **Autor** | alelex10 |
 
 ## Contexto
 
