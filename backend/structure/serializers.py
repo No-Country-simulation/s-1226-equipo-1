@@ -14,4 +14,4 @@ class ZoneSerializer(serializers.ModelSerializer):
 class BuildingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Building
-        fields: ClassVar = ["id", "name", "address", "zone"]
+        fields: ClassVar = ["id", "name", "address", "floors", "zone"]

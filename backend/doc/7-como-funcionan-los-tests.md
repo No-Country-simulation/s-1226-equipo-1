@@ -87,7 +87,7 @@ Todos los tests siguen tres pasos: **preparar**, **actuar** y **verificar**. En 
 def test_delete_returns_409_for_a_zone_with_buildings(self):
     # 1. Prepare: a zone with one building
     building = Building.objects.create(
-        name="Tower", address="Main St 1", zone=self.zone
+        name="Tower", address="Main St 1", floors=5, zone=self.zone
     )
 
     # 2. Act: send the request, as the frontend would
