@@ -5,6 +5,7 @@
 | **Estado** | Propuesta |
 | **Fecha** | 2026-12-12 |
 | **Afecta** | Backend (permisos) y frontend (pantalla de administración) |
+| **Autor** | alelex10 |
 | **Relacionado** | [Usuarios y roles](../../backend/doc/3-usuarios-y-roles.md) |
 
 ## Pregunta

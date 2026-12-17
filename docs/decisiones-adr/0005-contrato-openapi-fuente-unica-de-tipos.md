@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-13 |
 | **Afecta** | Backend: generación del contrato. Frontend: tipos y cliente HTTP. Flujo de trabajo de todo el equipo |
+| **Autor** | alelex10 |
 
 ## Contexto
 

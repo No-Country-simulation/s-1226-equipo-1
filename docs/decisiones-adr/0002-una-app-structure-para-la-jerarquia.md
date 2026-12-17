@@ -5,6 +5,7 @@
 | **Estado** | Aceptada |
 | **Fecha** | 2026-12-12 |
 | **Afecta** | Backend: organización en apps de Django |
+| **Autor** | alelex10 |
 
 ## Contexto
 
