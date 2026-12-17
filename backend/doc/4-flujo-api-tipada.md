@@ -19,6 +19,10 @@ Cada paso indica los comandos ejecutados y qué hacen. Las decisiones de diseño
 | 9 | [Vistas genéricas](#9-vistas-genéricas) | Hecho |
 | 10 | [Contrato OpenAPI y Swagger](#10-contrato-openapi-y-swagger) | Hecho |
 | 11 | [Tests de los endpoints](#11-tests-de-los-endpoints) | Hecho |
+| 12 | [Decidir cómo llegan los tipos al frontend](#12-decidir-cómo-llegan-los-tipos-al-frontend) | Hecho |
+| 13 | [Exportar el contrato y generar los tipos](#13-exportar-el-contrato-y-generar-los-tipos) | Hecho |
+| 14 | [Cliente HTTP tipado](#14-cliente-http-tipado) | Hecho |
+| 15 | [Un solo comando para regenerar](#15-un-solo-comando-para-regenerar) | Hecho |
 
 ## 1. Preparar la rama
 
@@ -262,4 +266,149 @@ Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y l
 Cada test verifica el código de estado y también el efecto en la base: que el registro exista, haya cambiado o ya no esté.
 
 **Comprobación de los tests:** se quitó a propósito el `destroy` reescrito de `ZoneDetailView` y se volvieron a correr. El test del `409` falló, así que una regresión de la regla del [ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md) no pasaría desapercibida.
+
+## 12. Decidir cómo llegan los tipos al frontend
+
+Antes de escribir código del flujo tipado se fijaron sus reglas en el [ADR 0005](../../docs/decisiones-adr/0005-contrato-openapi-fuente-unica-de-tipos.md). Sigue la prueba de concepto del PR #5 y el issue #24.
+
+| Decisión | Elegido |
+|----------|---------|
+| De dónde lee el frontend el contrato | De un archivo versionado en git, no del servidor en vivo |
+| Dónde vive el contrato | `frontend/openapi.yaml` |
+| Formato | YAML: genera los mismos tipos que JSON, con un 40 % menos de líneas en el diff |
+| Tipos generados | `frontend/app/api/schema.d.ts`, versionado y nunca editado a mano |
+| Cliente HTTP | `openapi-fetch`, con un único cliente en `frontend/app/api/client.ts` |
+| Regeneración | Un solo comando para el contrato y los tipos. La exportación falla si hay *warnings* |
+
+```bash
+uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn
+```
+
+Exporta el contrato en YAML, el formato por defecto de `drf-spectacular`. `--fail-on-warn` corta con error si alguna vista no se puede describir. Probado sobre los endpoints actuales: pasa sin *warnings*.
+
+**Por qué YAML y no JSON:** se exportó el mismo contrato en los dos formatos. JSON ocupa 633 líneas y YAML 377. `openapi-typescript` lee los dos, así que los tipos salen iguales. El archivo solo lo lee una persona al revisar un PR, y ahí YAML es más corto y más claro.
+
+## 13. Exportar el contrato y generar los tipos
+
+Primero se exporta el contrato desde `backend/`:
+
+```bash
+uv run python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn
+```
+
+Después se instalan las dos librerías desde `frontend/`:
+
+```bash
+npm install openapi-fetch
+npm install -D openapi-typescript
+```
+
+| Paquete | Tipo de dependencia | Para qué |
+|---------|---------------------|----------|
+| `openapi-fetch` 0.17 | De producción (`dependencies`) | Hace las llamadas HTTP desde la app, así que viaja en el bundle |
+| `openapi-typescript` 7.13 | De desarrollo (`devDependencies`) | Genera los tipos una vez, en la máquina del desarrollador. No llega al navegador |
+
+Por último se generan los tipos, también desde `frontend/`:
+
+```bash
+npx openapi-typescript openapi.yaml -o app/api/schema.d.ts
+```
+
+`schema.d.ts` es un archivo de solo tipos: no tiene código que se ejecute. Exporta tres interfaces:
+
+| Interfaz | Contenido |
+|----------|-----------|
+| `paths` | Cada URL con sus métodos, por ejemplo `"/api/buildings/"` con `get` y `post` |
+| `components` | Los esquemas de datos, `components["schemas"]["Building"]`, que salen del serializer |
+| `operations` | El detalle de cada operación: parámetros, cuerpo y respuestas por código de estado |
+
+Así quedó `Building`, generado a partir de `BuildingSerializer`:
+
+```ts
+Building: {
+    readonly id: number;   // read-only: Django lo asigna, el frontend no lo envía
+    name: string;
+    address: string;
+    floors: number;
+    zone: number;          // el id de la zona (PrimaryKeyRelatedField)
+};
+```
+
+`PatchedBuilding` es la misma forma con todos los campos opcionales: es el cuerpo de un `PATCH`, que manda solo lo que cambia.
+
+**Verificación:** `npm run typecheck` y `npm run lint` pasan sin errores.
+
+### Tipos de entrada y de salida separados
+
+Con la configuración por defecto, `drf-spectacular` usa `Building` para todo. El cuerpo de un `POST /api/buildings/` quedaba tipado con `readonly id: number` **obligatorio**: para crear un edificio había que inventarle un `id`.
+
+Se agregó una opción en `backend/config/settings.py`:
+
+```python
+SPECTACULAR_SETTINGS = {
+    # ...
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+```
+
+Después de correr `npm run gen:api` aparecen esquemas separados:
+
+| Esquema | Se usa en | `id` |
+|---------|-----------|------|
+| `Building` | Respuestas (`GET`, y lo que devuelve un `POST`) | Sí, de solo lectura |
+| `BuildingRequest` | Cuerpo de `POST` y `PUT` | No |
+| `PatchedBuildingRequest` | Cuerpo de `PATCH`, con todo opcional | No |
+
+Zona tiene los mismos tres. La decisión quedó como punto 5 del [ADR 0005](../../docs/decisiones-adr/0005-contrato-openapi-fuente-unica-de-tipos.md).
+
+
+## 14. Cliente HTTP tipado
+
+Un único cliente para toda la app, en `frontend/app/api/client.ts`:
+
+```ts
+import createClient from "openapi-fetch";
+import type { paths } from "./schema";
+
+export const apiClient = createClient<paths>({
+  baseUrl: "http://localhost:8000",
+});
+```
+
+- **Uno solo, no uno por app de Django:** un cliente representa un servidor. Todas las apps se sirven desde el mismo Django y `drf-spectacular` genera un único contrato para todo el proyecto. Las funciones por recurso, si hacen falta, van una capa más arriba y usan este cliente.
+- **`import type`:** `schema.d.ts` solo tiene tipos. Con `verbatimModuleSyntax` activo, importarlo sin `type` es un error.
+- **`<paths>`:** conecta el cliente con los tipos generados. Una URL que no está en el contrato no compila.
+- **`baseUrl` sin `/api`:** las rutas del contrato ya lo incluyen, por ejemplo `"/api/buildings/"`.
+
+**Verificación:** `npm run typecheck` y `npm run lint` pasan.
+
+## 15. Un solo comando para regenerar
+
+Exportar el contrato y generar los tipos eran dos comandos en dos carpetas distintas, fáciles de olvidar. Ahora son uno, desde `frontend/`:
+
+```bash
+npm run gen:api
+```
+
+Se definió en `frontend/package.json` como tres scripts:
+
+```json
+"gen:api": "npm run gen:api:schema && npm run gen:api:types",
+"gen:api:schema": "uv run --directory ../backend python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn",
+"gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts"
+```
+
+| Script | Qué hace |
+|--------|----------|
+| `gen:api:schema` | `uv run --directory ../backend` entra a `backend/` antes de correr Django. Por eso la ruta del archivo es `../frontend/openapi.yaml`: es relativa a `backend/` |
+| `gen:api:types` | Lee el YAML y escribe los tipos. Corre en `frontend/` |
+| `gen:api` | Corre los dos en orden. `&&` frena el segundo si el primero falla, así nunca se generan tipos de un contrato inválido |
+
+**Cuándo correrlo:** después de cambiar un serializer, una URL o una validación, es decir, todo lo que la API muestra hacia afuera. Después hay que commitear `openapi.yaml` y `schema.d.ts` junto con el cambio de Django.
+
+**Por qué un script de npm y no un `Makefile`:** `make` no viene instalado en Windows. npm sí está en la máquina de cualquiera que trabaje en el frontend, y `&&` funciona igual en bash y en la terminal de Windows.
+
+**Requisito:** se necesita `uv` instalado, porque el primer paso corre Django.
+
+**Verificación:** con el contrato sin cambios, `npm run gen:api` termina sin errores y `git status` no muestra diferencias en los archivos generados.
 
