@@ -8,9 +8,10 @@
     "lint": "eslint .",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
-    "gen:api": "npm run gen:api:schema && npm run gen:api:types",
+    "gen:api": "npm run gen:api:schema && npm run gen:api:types && npm run gen:api:zod",
     "gen:api:schema": "uv run --directory ../backend python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn",
-    "gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts"
+    "gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts",
+    "gen:api:zod": "openapi-ts -i openapi.yaml -o app/api/zod -p zod"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@react-router/dev": "^8.5.4",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^22",
@@ -39,5 +41,13 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.0.3"
+  },
+  "overrides": {
+    "@hey-api/json-schema-ref-parser": {
+      "js-yaml": "^4.3.3"
+    },
+    "@hey-api/shared": {
+      "cross-spawn": "^7.1.2"
+    }
   }
 }

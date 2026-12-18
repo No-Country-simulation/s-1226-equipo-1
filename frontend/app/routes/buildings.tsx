@@ -2,30 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { data, useNavigation, useSubmit } from "react-router";
-import { z } from "zod";
 import { apiClient } from "~/api/client";
-import type { components } from "~/api/schema";
 import type { Route } from "./+types/buildings";
-
-type BuildingRequest = components["schemas"]["BuildingRequest"];
-
-const buildingSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Name is required")
-    .max(120, "Max 120 characters"),
-  address: z
-    .string()
-    .trim()
-    .min(1, "Address is required")
-    .max(200, "Max 200 characters"),
-  floors: z
-    .number({ error: "Enter the number of floors" })
-    .int("Whole numbers only")
-    .min(0, "Cannot be negative"),
-  zone: z.number({ error: "Pick a zone" }).int().positive("Pick a zone"),
-}) satisfies z.ZodType<BuildingRequest>;
+import { zBuildingRequest } from "~/api/zod/zod.gen";
 
 export function meta(): Route.MetaDescriptors {
   return [{ title: "Buildings" }];
@@ -43,7 +22,7 @@ export async function loader() {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const parsed = buildingSchema.safeParse(await request.json());
+  const parsed = zBuildingRequest.safeParse(await request.json());
   if (!parsed.success) {
     return data({ error: "Invalid building data" }, { status: 400 });
   }
@@ -71,7 +50,7 @@ export default function Buildings({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm({ resolver: zodResolver(buildingSchema) });
+  } = useForm({ resolver: zodResolver(zBuildingRequest) });
 
   useEffect(() => {
     if (navigation.state === "idle" && actionData?.error === null) {
