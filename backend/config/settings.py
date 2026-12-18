@@ -153,7 +153,7 @@ REST_FRAMEWORK = {
 
 # SimpleJWT defaults apply except for refresh-token rotation: every refresh
 # issues a new refresh token and blacklists the submitted one, which is what
-# makes logout (`/api/token/blacklist/`) effective.
+# makes logout (`/api/auth/logout/`) effective.
 SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,

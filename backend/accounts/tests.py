@@ -120,7 +120,7 @@ class UserBuildingAssignmentTests(TestCase):
 
 
 class JwtAuthenticationTests(TestCase):
-    """Standard SimpleJWT token endpoints under `/api/token/`."""
+    """Standard SimpleJWT endpoints under `/api/auth/` (login, refresh, verify, logout)."""
 
     PASSWORD = "secret123"
 
@@ -146,7 +146,7 @@ class JwtAuthenticationTests(TestCase):
 
     def obtain_tokens(self, email, password=None):
         return self.client.post(
-            "/api/token/",
+            "/api/auth/login/",
             {"email": email, "password": password or self.PASSWORD},
             format="json",
         )
@@ -182,7 +182,7 @@ class JwtAuthenticationTests(TestCase):
         tokens = self.obtain_tokens("admin@example.com").json()
 
         response = self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -193,11 +193,11 @@ class JwtAuthenticationTests(TestCase):
     def test_rotated_refresh_token_cannot_be_reused(self):
         tokens = self.obtain_tokens("admin@example.com").json()
         self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
         )
 
         response = self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -206,10 +206,10 @@ class JwtAuthenticationTests(TestCase):
         tokens = self.obtain_tokens("admin@example.com").json()
 
         valid = self.client.post(
-            "/api/token/verify/", {"token": tokens["access"]}, format="json"
+            "/api/auth/verify/", {"token": tokens["access"]}, format="json"
         )
         invalid = self.client.post(
-            "/api/token/verify/", {"token": "invalid"}, format="json"
+            "/api/auth/verify/", {"token": "invalid"}, format="json"
         )
 
         self.assertEqual(valid.status_code, status.HTTP_200_OK)
@@ -219,10 +219,10 @@ class JwtAuthenticationTests(TestCase):
         tokens = self.obtain_tokens("admin@example.com").json()
 
         logout = self.client.post(
-            "/api/token/blacklist/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/logout/", {"refresh": tokens["refresh"]}, format="json"
         )
         response = self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
         )
 
         self.assertEqual(logout.status_code, status.HTTP_200_OK)
@@ -253,7 +253,7 @@ class JwtAuthenticationTests(TestCase):
             status.HTTP_401_UNAUTHORIZED,
         )
         refresh = self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
         )
         self.assertEqual(refresh.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -270,7 +270,7 @@ class JwtAuthenticationTests(TestCase):
         tokens = self.obtain_tokens("admin@example.com").json()
 
         as_refresh = self.client.post(
-            "/api/token/refresh/", {"refresh": tokens["access"]}, format="json"
+            "/api/auth/refresh/", {"refresh": tokens["access"]}, format="json"
         )
         self.assertEqual(as_refresh.status_code, status.HTTP_401_UNAUTHORIZED)
 
