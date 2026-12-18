@@ -42,6 +42,10 @@ class BuildingListView(generics.ListCreateAPIView):
     def get_queryset(self):
         return Building.objects.filter(users=self.request.user)
 
+    def perform_create(self, serializer):
+        building = serializer.save()
+        building.users.add(self.request.user)
+
 
 class BuildingDetailView(generics.RetrieveUpdateDestroyAPIView):
     view_permission = Permission.VIEW_BUILDINGS

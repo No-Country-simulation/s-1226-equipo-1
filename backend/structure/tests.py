@@ -272,6 +272,17 @@ class BuildingListPermissionTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(Building.objects.filter(name="Annex").exists())
 
+    def test_admin_is_assigned_to_building_they_create(self):
+        self.client.force_authenticate(user=self.admin)
+
+        self.client.post(
+            reverse("building-list"), self.valid_payload(), format="json"
+        )
+
+        created = Building.objects.get(name="Annex")
+        self.assertIn(self.admin, created.users.all())
+        self.assertIn(created, self.admin.buildings.all())
+
     def test_resident_cannot_create_a_building(self):
         self.client.force_authenticate(user=self.resident)
 
