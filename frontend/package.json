@@ -9,13 +9,18 @@
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "gen:api": "npm run gen:api:schema && npm run gen:api:types && npm run gen:api:zod",
+    "gen:api:schema": "uv run --directory ../backend python manage.py spectacular --file ../frontend/openapi.yaml --validate --fail-on-warn",
+    "gen:api:types": "openapi-typescript openapi.yaml -o app/api/schema.d.ts",
+    "gen:api:zod": "openapi-ts -i openapi.yaml -o app/api/zod -p zod"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
     "@react-router/node": "^8.5.4",
     "@react-router/serve": "^8.5.4",
     "isbot": "^5.1.36",
+    "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
@@ -24,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@react-router/dev": "^8.5.4",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^22",
@@ -32,6 +38,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
@@ -45,5 +52,13 @@
     "@vitest/browser-playwright": "latest",
     "@vitest/coverage-v8": "latest",
     "playwright": "latest"
+  },
+  "overrides": {
+    "@hey-api/json-schema-ref-parser": {
+      "js-yaml": "^4.3.3"
+    },
+    "@hey-api/shared": {
+      "cross-spawn": "^7.1.2"
+    }
   }
 }

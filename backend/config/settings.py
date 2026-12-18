@@ -45,6 +45,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
+    "structure",
 ]
 
 MIDDLEWARE = [
@@ -134,4 +137,20 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
+}
+
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Ediflow API",
+    "DESCRIPTION": "Building management API",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Separate request schemas (e.g. BuildingRequest) so read-only fields like
+    # `id` are not required in the generated types for POST/PUT bodies.
+    "COMPONENT_SPLIT_REQUEST": True,
 }
