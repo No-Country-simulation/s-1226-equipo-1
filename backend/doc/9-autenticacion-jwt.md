@@ -61,12 +61,14 @@ urlpatterns = [
 
 | Endpoint | Qué hace |
 |----------|----------|
-| `POST /api/token/` | Login con `username` y `password`. Devuelve `{"access": ..., "refresh": ...}`. |
+| `POST /api/token/` | Login con `email` y `password`. Devuelve `{"access": ..., "refresh": ...}`. |
 | `POST /api/token/refresh/` | Canjea un refresh válido por un access nuevo (y un refresh nuevo, ver Paso 4). |
 | `POST /api/token/verify/` | Valida un token: 200 si es válido; si no, 401 (un refresh en blacklist responde 400, comportamiento de SimpleJWT). |
 | `POST /api/token/blacklist/` | Logout: mete el refresh en la blacklist (200). Ese refresh ya no sirve más. |
 
 Cualquier usuario activo puede iniciar sesión, tenga el rol que tenga (`admin`, `resident`, `security`). Credenciales inválidas o cuenta inactiva responden 401, por la regla de autenticación por defecto de SimpleJWT. Los endpoints aparecen solos en el schema de OpenAPI (`/api/schema/`) vía drf-spectacular.
+
+El login es **por email**: `SIMPLE_JWT["TOKEN_OBTAIN_SERIALIZER"]` apunta a `EmailTokenObtainPairSerializer` (`username_field = "email"`), y `AUTHENTICATION_BACKENDS` declara primero `accounts.backends.EmailBackend` (busca por `email__iexact`), con el `ModelBackend` de Django segundo para que el `/admin/` siga aceptando el `username` clásico. Ojo: el backend por email asume emails únicos — dos cuentas con el mismo email resuelven a la primera que devuelve la consulta.
 
 ## Paso 4: rotación de refresh tokens
 
@@ -84,7 +86,7 @@ SIMPLE_JWT = {
 1. El cliente hace login en `POST /api/token/` y guarda `access` y `refresh`.
 2. Llama a la API con `Authorization: Bearer <access>`.
 3. `JWTAuthentication` valida la firma y la expiración, y deja al usuario en `request.user`.
-4. El permiso de la vista (`HasAppPermission`) decide según el `role` de ese usuario: sin permiso → 403.
+4. El permiso de la vista (`HasAppPermission`) decide según el `role` de ese usuario: sin permiso → 403. Al crear un building (`POST`), el creador queda asignado al edificio (`perform_create` en `BuildingListView`), así le aparece en su lista filtrada por usuario.
 5. Cuando el access vence, el cliente pide otro a `/api/token/refresh/` con el refresh. Al cerrar sesión, lo manda a `/api/token/blacklist/`; el access en curso sigue válido hasta que vence (5 minutos por defecto), porque el JWT es stateless — lo que se revoca al instante es el refresh.
 
 Sin token, una ruta protegida responde **401** (no autenticado): como `JWTAuthentication` es la primera clase y anuncia `WWW-Authenticate: Bearer`, DRF distingue "no sé quién sos" (401) de "sé quién sos pero no tenés permiso" (403).
@@ -97,7 +99,7 @@ cd backend
 # Login: devuelve {"access": "...", "refresh": "..."}
 curl -s -X POST http://localhost:8000/api/token/ \
   -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "..."}'
+  -d '{"email": "admin@example.com", "password": "..."}'
 
 # Ruta protegida con el access
 curl -s http://localhost:8000/api/buildings/ \
