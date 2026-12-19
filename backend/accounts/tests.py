@@ -3,7 +3,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from structure.models import Building, Zone
+from structure.models import Building, Unit, Zone
 
 from .models import User
 from .permissions import ROLE_PERMISSIONS, has_app_permission
@@ -55,25 +55,25 @@ class HasAppPermissionTests(TestCase):
         )
         cls.technical = User.objects.create_superuser(username="tech")
 
-    def test_admin_can_manage_residents_and_edit_logbook(self):
+    def test_admin_can_manage_users_and_edit_logbook(self):
         self.assertTrue(has_app_permission(self.admin, "view_buildings"))
         self.assertTrue(has_app_permission(self.admin, "manage_buildings"))
-        self.assertTrue(has_app_permission(self.admin, "manage_residents"))
+        self.assertTrue(has_app_permission(self.admin, "manage_users"))
         self.assertTrue(has_app_permission(self.admin, "view_logbook"))
         self.assertTrue(has_app_permission(self.admin, "edit_logbook"))
         self.assertFalse(has_app_permission(self.admin, "view_own_unit"))
 
-    def test_security_can_work_on_logbook_but_not_manage_residents(self):
+    def test_security_can_work_on_logbook_but_not_manage_users(self):
         self.assertTrue(has_app_permission(self.security, "view_logbook"))
         self.assertTrue(has_app_permission(self.security, "edit_logbook"))
-        self.assertFalse(has_app_permission(self.security, "manage_residents"))
+        self.assertFalse(has_app_permission(self.security, "manage_users"))
 
     def test_resident_can_only_view_own_unit(self):
         self.assertTrue(has_app_permission(self.resident, "view_own_unit"))
         self.assertFalse(has_app_permission(self.resident, "view_logbook"))
 
     def test_account_without_role_has_no_permissions(self):
-        self.assertFalse(has_app_permission(self.technical, "manage_residents"))
+        self.assertFalse(has_app_permission(self.technical, "manage_users"))
         self.assertFalse(has_app_permission(self.technical, "view_logbook"))
         self.assertFalse(has_app_permission(self.technical, "view_own_unit"))
 
@@ -117,6 +117,36 @@ class UserBuildingAssignmentTests(TestCase):
 
         self.assertEqual(set(self.tower_a.users.all()), {self.resident})
         self.assertEqual(self.tower_b.users.count(), 0)
+
+
+class UserUnitAssignmentTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="Centro")
+        cls.tower = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=cls.zone
+        )
+        cls.unit_a = Unit.objects.create(name="101", building=cls.tower)
+        cls.unit_b = Unit.objects.create(name="102", building=cls.tower)
+        cls.resident = User.objects.create_user(
+            username="maria", role=User.Role.RESIDENT
+        )
+
+    def test_user_without_assignment_has_no_units(self):
+        self.assertEqual(self.resident.units.count(), 0)
+
+    def test_user_can_be_assigned_to_multiple_units(self):
+        self.resident.units.add(self.unit_a, self.unit_b)
+
+        self.assertEqual(
+            set(self.resident.units.all()), {self.unit_a, self.unit_b}
+        )
+
+    def test_unit_sees_its_assigned_users_via_related_name(self):
+        self.resident.units.add(self.unit_a)
+
+        self.assertEqual(set(self.unit_a.users.all()), {self.resident})
+        self.assertEqual(self.unit_b.users.count(), 0)
 
 
 class JwtAuthenticationTests(TestCase):

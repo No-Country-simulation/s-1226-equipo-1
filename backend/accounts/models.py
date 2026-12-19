@@ -16,3 +16,9 @@ class User(AbstractUser):
         blank=True,
         related_name="users",
     )
+
+    units = models.ManyToManyField(
+        "structure.Unit",
+        blank=True,
+        related_name="users",
+    )
