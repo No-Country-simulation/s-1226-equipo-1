@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
+from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -309,3 +310,184 @@ class JwtAuthenticationTests(TestCase):
             self.client.get("/api/buildings/").status_code,
             status.HTTP_401_UNAUTHORIZED,
         )
+
+
+class UserAdminEndpointTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="Centro")
+        cls.tower_a = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=cls.zone
+        )
+        cls.tower_b = Building.objects.create(
+            name="Torre B", address="Calle 2", floors=8, zone=cls.zone
+        )
+        cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.admin = User.objects.create_user(
+            username="boss", email="boss@example.com", role=User.Role.ADMIN
+        )
+        cls.resident = User.objects.create_user(
+            username="vecina", email="vecina@example.com", role=User.Role.RESIDENT
+        )
+        cls.security = User.objects.create_user(
+            username="guardia",
+            email="guardia@example.com",
+            role=User.Role.SECURITY,
+        )
+        cls.target = User.objects.create_user(
+            username="maria",
+            email="maria@example.com",
+            role=User.Role.RESIDENT,
+        )
+        cls.target.buildings.add(cls.tower_a)
+        cls.target.units.add(cls.unit_a)
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def detail_url(self, pk):
+        return reverse("user-detail", kwargs={"pk": pk})
+
+    def test_anonymous_cannot_list_users(self):
+        response = self.client.get(reverse("user-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_anonymous_cannot_retrieve_a_user(self):
+        response = self.client.get(self.detail_url(self.target.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_resident_without_manage_users_cannot_list_users(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(reverse("user-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_security_without_manage_users_cannot_update_a_user(self):
+        self.client.force_authenticate(user=self.security)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": "security"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.RESIDENT)
+
+    def test_admin_lists_users_without_password(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(reverse("user-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.json()]
+        self.assertIn(self.target.pk, ids)
+        for item in response.json():
+            self.assertNotIn("password", item)
+
+    def test_admin_retrieves_a_user_detail(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(self.detail_url(self.target.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        payload = response.json()
+        self.assertEqual(payload["username"], "maria")
+        self.assertEqual(payload["email"], "maria@example.com")
+        self.assertEqual(payload["role"], "resident")
+        self.assertEqual(payload["buildings"], [self.tower_a.pk])
+        self.assertEqual(payload["units"], [self.unit_a.pk])
+        self.assertNotIn("password", payload)
+
+    def test_admin_gets_404_for_a_missing_user(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(self.detail_url(999))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_admin_can_change_role(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": "security"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.SECURITY)
+
+    def test_admin_can_assign_buildings_and_units(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {
+                "buildings": [self.tower_a.pk, self.tower_b.pk],
+                "units": [self.unit_a.pk],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            set(self.target.buildings.all()), {self.tower_a, self.tower_b}
+        )
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_admin_can_clear_assignments(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"buildings": [], "units": []},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.target.buildings.count(), 0)
+        self.assertEqual(self.target.units.count(), 0)
+
+    def test_patch_with_unknown_building_id_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"buildings": [999]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+
+    def test_patch_with_unknown_unit_id_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [999]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_admin_cannot_change_username_or_email(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"username": "otra", "email": "otra@example.com"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.username, "maria")
+        self.assertEqual(self.target.email, "maria@example.com")
