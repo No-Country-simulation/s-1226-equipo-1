@@ -8,7 +8,12 @@ from accounts.models import User
 from accounts.permissions import Permission
 
 from .models import Building, Unit, Zone
-from .views import BuildingDetailView, BuildingListView
+from .views import (
+    BuildingDetailView,
+    BuildingListView,
+    UnitDetailView,
+    UnitListView,
+)
 
 
 class ZoneEndpointTests(APITestCase):
@@ -445,6 +450,17 @@ class UnitEndpointTests(APITestCase):
             name="Tower", address="Main St 1", floors=5, zone=cls.zone
         )
         cls.unit = Unit.objects.create(name="101", building=cls.building)
+        cls.other_building = Building.objects.create(
+            name="Other Tower", address="Main St 2", floors=3, zone=cls.zone
+        )
+        cls.other_unit = Unit.objects.create(name="201", building=cls.other_building)
+        cls.admin = User.objects.create_user(
+            username="unit-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.building)
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.admin)
 
     def detail_url(self, pk):
         return reverse("unit-detail", kwargs={"pk": pk})
@@ -454,7 +470,7 @@ class UnitEndpointTests(APITestCase):
         payload.update(overrides)
         return payload
 
-    def test_list_returns_all_units(self):
+    def test_list_returns_only_units_of_assigned_buildings(self):
         response = self.client.get(reverse("unit-list"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -480,7 +496,7 @@ class UnitEndpointTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("building", response.json())
-        self.assertEqual(Unit.objects.count(), 1)
+        self.assertEqual(Unit.objects.count(), 2)
 
     def test_retrieve_returns_the_unit(self):
         response = self.client.get(self.detail_url(self.unit.pk))
@@ -509,3 +525,172 @@ class UnitEndpointTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Unit.objects.filter(pk=self.unit.pk).exists())
+
+
+class UnitPermissionTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="North")
+        cls.tower_a = Building.objects.create(
+            name="Tower A", address="Main St 1", floors=5, zone=cls.zone
+        )
+        cls.tower_b = Building.objects.create(
+            name="Tower B", address="Main St 2", floors=8, zone=cls.zone
+        )
+        cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.unit_b = Unit.objects.create(name="102", building=cls.tower_a)
+        cls.unit_other = Unit.objects.create(name="201", building=cls.tower_b)
+        cls.admin = User.objects.create_user(
+            username="unit-perm-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.tower_a)
+        cls.resident = User.objects.create_user(
+            username="unit-perm-resident", role=User.Role.RESIDENT
+        )
+        cls.resident.buildings.add(cls.tower_a)
+        cls.resident.units.add(cls.unit_a)
+        cls.security = User.objects.create_user(
+            username="unit-perm-security", role=User.Role.SECURITY
+        )
+
+    def detail_url(self, pk):
+        return reverse("unit-detail", kwargs={"pk": pk})
+
+    def valid_payload(self, **overrides):
+        payload = {"name": "103", "building": self.tower_a.pk}
+        payload.update(overrides)
+        return payload
+
+    def test_anonymous_cannot_list_units(self):
+        response = self.client.get(reverse("unit-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_anonymous_cannot_create_units(self):
+        response = self.client.post(
+            reverse("unit-list"), self.valid_payload(), format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_user_without_view_units_cannot_list_units(self):
+        self.client.force_authenticate(user=self.security)
+
+        response = self.client.get(reverse("unit-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_user_without_view_units_cannot_retrieve_a_unit(self):
+        self.client.force_authenticate(user=self.security)
+
+        response = self.client.get(self.detail_url(self.unit_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_lists_only_units_of_assigned_buildings(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(reverse("unit-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item["id"] for item in response.json()],
+            [self.unit_a.pk, self.unit_b.pk],
+        )
+
+    def test_admin_gets_404_for_a_unit_outside_their_buildings(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(self.detail_url(self.unit_other.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_admin_cannot_create_a_unit_in_an_unassigned_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            reverse("unit-list"),
+            self.valid_payload(building=self.tower_b.pk),
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Unit.objects.count(), 3)
+
+    def test_admin_cannot_move_a_unit_to_an_unassigned_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.unit_a.pk),
+            {"building": self.tower_b.pk},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.unit_a.refresh_from_db()
+        self.assertEqual(self.unit_a.building, self.tower_a)
+
+    def test_resident_lists_only_assigned_units(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(reverse("unit-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in response.json()], [self.unit_a.pk])
+
+    def test_resident_retrieves_an_assigned_unit(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(self.detail_url(self.unit_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["name"], "101")
+
+    def test_resident_gets_404_for_an_unassigned_unit_in_their_building(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(self.detail_url(self.unit_b.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_resident_cannot_create_units(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.post(
+            reverse("unit-list"), self.valid_payload(), format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Unit.objects.count(), 3)
+
+    def test_resident_cannot_edit_an_assigned_unit(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.patch(
+            self.detail_url(self.unit_a.pk), {"name": "X"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_cannot_delete_an_assigned_unit(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.delete(self.detail_url(self.unit_a.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_get_permissions_asks_view_permission_for_safe_methods(self):
+        view = UnitListView()
+        view.request = APIRequestFactory().get("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(permission.required_permission, Permission.VIEW_UNITS)
+
+    def test_get_permissions_asks_manage_permission_for_writes(self):
+        view = UnitDetailView()
+        view.request = APIRequestFactory().patch("/", {}, format="json")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(permission.required_permission, Permission.MANAGE_UNITS)

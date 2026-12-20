@@ -148,7 +148,7 @@ from accounts.models import User
 ROLE_PERMISSIONS = {
     User.Role.ADMIN: {"manage_residents", "view_logbook", "edit_logbook"},
     User.Role.SECURITY: {"view_logbook", "edit_logbook"},
-    User.Role.RESIDENT: {"view_own_unit"},
+    User.Role.RESIDENT: {"view_units"},
 }
 
 
