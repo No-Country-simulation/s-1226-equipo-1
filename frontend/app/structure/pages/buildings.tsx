@@ -2,9 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { data, useNavigation, useSubmit } from "react-router";
-import { apiClient } from "~/api/client";
+import { apiClient } from "~/shared/api/client";
+import { zBuildingRequest } from "~/shared/api/zod/zod.gen";
 import type { Route } from "./+types/buildings";
-import { zBuildingRequest } from "~/api/zod/zod.gen";
 
 export function meta(): Route.MetaDescriptors {
   return [{ title: "Buildings" }];
