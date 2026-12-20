@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { buildClassName } from '../utils/build-class-name.js';
 
 export interface CheckboxProps
     extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
@@ -18,7 +19,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             indeterminate = false,
             required = false,
             disabled = false,
-            className = '',
+            className,
             ...rest
         },
         forwardedRef
@@ -50,7 +51,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         const showRequiredAsterisk = Boolean(required && label);
 
         return (
-            <div className={`flex flex-col gap-1 ${className}`.trim()}>
+            <div className={buildClassName('flex flex-col gap-1', className)}>
                 <div className="flex items-start gap-2.5">
                     <input
                         ref={setRefs}
@@ -68,8 +69,12 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                     {label && (
                         <label
                             htmlFor={inputId}
-                            className={`text-sm font-medium leading-5 select-none ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                                }`}
+                            className={buildClassName(
+                                'text-sm font-medium leading-5 select-none',
+                                disabled
+                                    ? 'cursor-not-allowed opacity-60'
+                                    : 'cursor-pointer'
+                            )}
                         >
                             {label}
                             {showRequiredAsterisk && (
@@ -85,8 +90,10 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                     <p
                         id={messageId}
                         role={hasError ? 'alert' : undefined}
-                        className={`text-xs leading-4 ${hasError ? 'text-red-600' : 'text-slate-500'
-                            }`}
+                        className={buildClassName(
+                            'text-xs leading-4',
+                            hasError ? 'text-red-600' : 'text-slate-500'
+                        )}
                     >
                         {helperText}
                     </p>
