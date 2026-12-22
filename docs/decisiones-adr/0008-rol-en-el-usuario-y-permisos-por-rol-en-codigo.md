@@ -22,7 +22,9 @@ Además, los permisos de Django son por tipo de modelo, no por registro: pueden 
 
 ## Decisión
 
-Se decide la opción A. Cada usuario guarda su rol en un campo propio con valores `admin`, `resident` y `security`. La relación entre roles y permisos se define en un único mapa en código, y las vistas consultan si el usuario tiene un permiso concreto, nunca si tiene un rol concreto. Un usuario sin rol válido —incluidas las cuentas técnicas— no tiene ningún permiso de la aplicación: denegado por defecto.
+Se decide la opción A. Cada usuario guarda su rol en un campo propio con valores `admin`, `resident` y `security`. La relación entre roles y permisos se define en un único mapa en código, y las vistas consultan si el usuario tiene un permiso concreto, nunca si tiene un rol concreto. El rol es obligatorio para todas las cuentas, incluidas las técnicas, y la base rechaza cualquier valor fuera de esos tres. Un rol ausente o desconocido (por ejemplo, un usuario anónimo) no tiene ningún permiso de la aplicación: denegado por defecto.
+
+Para una cuenta técnica, `is_superuser` y `role` no se mezclan: en el panel de administración ve todo sin importar su rol, y en la API tiene solo los permisos de su rol, limitados a su alcance.
 
 El superadmin del negocio, cuando se implemente, va a ser un valor más del campo `role` con los permisos que se le asignen en el mapa, no un `is_superuser`: ese campo es un permiso técnico de desarrollo que saltea todos los controles y da acceso completo al panel de administración.
 
@@ -42,7 +44,7 @@ El superadmin del negocio, cuando se implemente, va a ser un valor más del camp
 
 ## Implementación
 
-- Campo: `role` con `TextChoices` en el modelo `User` (`admin`, `resident`, `security`); vacío para las cuentas técnicas.
+- Campo: `role` con `TextChoices` en el modelo `User` (`admin`, `resident`, `security`), obligatorio y con un `CheckConstraint` en la base. `createsuperuser` lo pide a través de `REQUIRED_FIELDS`.
 - Mapa: `ROLE_PERMISSIONS` en `accounts/permissions.py`, con conjuntos inmutables de permisos por rol.
 - Consulta: `has_app_permission(user, permission)` devuelve `False` ante rol ausente o desconocido.
 - Aplicar estos permisos en las vistas y filtrar por alcance queda para el issue de protección de endpoints (#13).
