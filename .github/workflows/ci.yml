@@ -1,0 +1,134 @@
+name: Ediflow CI
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/ci.yml"
+      - "!backend/**/*.md"
+      - "!frontend/**/*.md"
+
+jobs:
+  detect-changes:
+    name: Detect changed apps (backend and/or frontend)
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      - name: Check out repository with full history (needed to diff against the PR base)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set backend/frontend outputs from the files changed by this PR
+        id: detect
+        run: |
+          backend=false
+          frontend=false
+          while IFS= read -r file; do
+            case "$file" in
+              *.md) ;;
+              backend/*) backend=true ;;
+              frontend/*) frontend=true ;;
+            esac
+          done < <(git diff --name-only \
+            "${{ github.event.pull_request.base.sha }}" \
+            "${{ github.event.pull_request.head.sha }}")
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+
+  backend-ci:
+    name: Backend CI
+    needs: detect-changes
+    if: needs['detect-changes'].outputs.backend == 'true'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      SECRET_KEY: ci-secret-key-not-for-production-1234567890
+      DATABASE_URL: "sqlite:///:memory:"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up uv (also installs Python 3.12 when syncing dependencies)
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install backend dependencies
+        run: uv sync --locked
+
+      - name: Check Python formatting with Ruff
+        run: uv run ruff format --check .
+
+      - name: Lint Python with Ruff
+        run: uv run ruff check .
+
+      - name: Run Django tests (Django auto-creates and migrates an in-memory SQLite test database)
+        run: uv run python manage.py test
+
+  frontend-ci:
+    name: Frontend CI
+    needs: detect-changes
+    if: needs['detect-changes'].outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      SECRET_KEY: ci-secret-key-not-for-production-1234567890
+      DATABASE_URL: "sqlite:///:memory:"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 24 with npm cache (version from frontend/Dockerfile)
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24.x"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up uv (required by gen:api:schema, which runs Django spectacular from ../backend)
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Generate API client from the Django schema (gen:api; Django only parses settings, it never queries the database)
+        run: npm run gen:api
+
+      - name: Check types (react-router typegen + tsc)
+        run: npm run typecheck
+
+      - name: Lint frontend with ESLint
+        run: npm run lint
+
+  ci-summary:
+    name: CI summary (fails if a job that ran failed or was cancelled)
+    needs: [backend-ci, frontend-ci]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if Backend CI or Frontend CI failed or was cancelled
+        env:
+          BACKEND_RESULT: "${{ needs['backend-ci'].result }}"
+          FRONTEND_RESULT: "${{ needs['frontend-ci'].result }}"
+        run: |
+          echo "backend-ci: $BACKEND_RESULT"
+          echo "frontend-ci: $FRONTEND_RESULT"
+          case "$BACKEND_RESULT:$FRONTEND_RESULT" in
+            failure:*|*:failure|cancelled:*|*:cancelled)
+              echo "Some job failed or was cancelled"
+              exit 1
+              ;;
+          esac
