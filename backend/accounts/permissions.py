@@ -1,5 +1,5 @@
 from django.db import models
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .models import User
 
@@ -53,3 +53,19 @@ class HasAppPermission(BasePermission):
         if not user.is_authenticated:
             return False
         return has_app_permission(user, self.required_permission)
+
+
+class ViewManagePermissionMixin:
+    """Views declare ``view_permission`` and ``manage_permission``.
+
+    Safe methods require ``view_permission``; every other method requires
+    ``manage_permission``.
+    """
+
+    view_permission = None
+    manage_permission = None
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [HasAppPermission(self.view_permission)]
+        return [HasAppPermission(self.manage_permission)]
