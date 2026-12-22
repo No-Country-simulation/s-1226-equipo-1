@@ -288,9 +288,7 @@ class ViewManagePermissionMixinTests(TestCase):
     def test_safe_methods_require_view_permission(self):
         for method in ("GET", "HEAD", "OPTIONS"):
             with self.subTest(method=method):
-                self.assertEqual(
-                    self.permission_for(method), Permission.VIEW_BUILDINGS
-                )
+                self.assertEqual(self.permission_for(method), Permission.VIEW_BUILDINGS)
 
     def test_other_methods_require_manage_permission(self):
         for method in ("POST", "PUT", "PATCH", "DELETE"):

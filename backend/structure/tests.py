@@ -138,19 +138,19 @@ class ZonePermissionTests(APITestCase):
         cls.admin = User.objects.create_user(
             username="zone-perm-admin",
             email="zone-perm-admin@example.com",
-            role=User.Role.ADMIN
+            role=User.Role.ADMIN,
         )
         cls.admin.buildings.add(cls.tower_n1, cls.tower_n2)
         cls.other_admin = User.objects.create_user(
             username="zone-perm-other",
             email="zone-perm-other@example.com",
-            role=User.Role.ADMIN
+            role=User.Role.ADMIN,
         )
         cls.other_admin.buildings.add(cls.tower_s)
         cls.resident = User.objects.create_user(
             username="zone-perm-resident",
             email="zone-perm-resident@example.com",
-            role=User.Role.RESIDENT
+            role=User.Role.RESIDENT,
         )
         cls.resident.buildings.add(cls.tower_n1)
         cls.technical = User.objects.create_superuser(
@@ -166,7 +166,9 @@ class ZonePermissionTests(APITestCase):
     def test_anonymous_gets_403_on_every_method(self):
         requests = [
             lambda: self.client.get(reverse("zone-list")),
-            lambda: self.client.post(reverse("zone-list"), {"name": "X"}, format="json"),
+            lambda: self.client.post(
+                reverse("zone-list"), {"name": "X"}, format="json"
+            ),
             lambda: self.client.get(self.detail_url(self.north.pk)),
             lambda: self.client.patch(
                 self.detail_url(self.north.pk), {"name": "X"}, format="json"
@@ -259,14 +261,18 @@ class ZonePermissionTests(APITestCase):
     def test_admin_can_create_zone(self):
         self.client.force_authenticate(user=self.admin)
 
-        response = self.client.post(reverse("zone-list"), {"name": "East"}, format="json")
+        response = self.client.post(
+            reverse("zone-list"), {"name": "East"}, format="json"
+        )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(Zone.objects.filter(name="East").exists())
 
     def test_zone_created_without_buildings_is_outside_its_creator_scope(self):
         self.client.force_authenticate(user=self.admin)
-        created = self.client.post(reverse("zone-list"), {"name": "East"}, format="json")
+        created = self.client.post(
+            reverse("zone-list"), {"name": "East"}, format="json"
+        )
         new_pk = created.json()["id"]
 
         self.assertEqual(
@@ -299,9 +305,7 @@ class ZonePermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_ZONES
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_ZONES)
 
     def test_list_view_asks_manage_permission_for_writes(self):
         view = ZoneListView()
@@ -309,9 +313,7 @@ class ZonePermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_ZONES
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_ZONES)
 
     def test_detail_view_asks_view_permission_for_safe_methods(self):
         view = ZoneDetailView()
@@ -319,9 +321,7 @@ class ZonePermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_ZONES
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_ZONES)
 
     def test_detail_view_asks_manage_permission_for_writes(self):
         view = ZoneDetailView()
@@ -329,9 +329,7 @@ class ZonePermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_ZONES
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_ZONES)
 
 
 class BuildingEndpointTests(APITestCase):
@@ -520,9 +518,7 @@ class BuildingListPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_BUILDINGS)
 
     def test_get_permissions_asks_manage_permission_for_writes(self):
         view = BuildingListView()
@@ -530,9 +526,7 @@ class BuildingListPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_BUILDINGS)
 
 
 class BuildingDetailPermissionTests(APITestCase):
@@ -628,9 +622,7 @@ class BuildingDetailPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_BUILDINGS)
 
     def test_get_permissions_asks_manage_permission_for_writes(self):
         view = BuildingDetailView()
@@ -638,9 +630,7 @@ class BuildingDetailPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_BUILDINGS)
 
 
 class UnitModelTests(TestCase):
