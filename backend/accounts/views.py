@@ -1,15 +1,20 @@
-import hashlib
 import secrets
 from datetime import timedelta
+from typing import ClassVar
 
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
 from rest_framework import generics
+from rest_framework.permissions import AllowAny
 
-from .models import User
+from .models import Invitation, User
 from .permissions import HasAppPermission, Permission
-from .serializers import InvitationCreateSerializer, UserAdminSerializer
+from .serializers import (
+    InvitationActivateSerializer,
+    InvitationCreateSerializer,
+    UserAdminSerializer,
+)
 
 
 class UserListView(generics.ListAPIView):
@@ -37,7 +42,7 @@ class InvitationCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         raw_token = secrets.token_urlsafe(32)
         invitation = serializer.save(
-            token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+            token_hash=Invitation.hash_token(raw_token),
             expires_at=timezone.now() + timedelta(hours=72),
             created_by=self.request.user,
         )
@@ -54,3 +59,9 @@ class InvitationCreateView(generics.CreateAPIView):
             from_email=None,
             recipient_list=[invitation.email],
         )
+
+
+class InvitationActivateView(generics.CreateAPIView):
+    serializer_class = InvitationActivateSerializer
+    authentication_classes: ClassVar = []
+    permission_classes: ClassVar = [AllowAny]
