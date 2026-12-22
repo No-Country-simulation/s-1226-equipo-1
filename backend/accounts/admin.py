@@ -6,7 +6,9 @@ from .models import User
 
 class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + ((None, {"fields": ("role",)}),)
-    add_fieldsets = UserAdmin.add_fieldsets + ((None, {"fields": ("role",)}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        (None, {"fields": ("first_name", "last_name", "email", "role")}),
+    )
 
 
 admin.site.register(User, CustomUserAdmin)

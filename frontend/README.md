@@ -44,6 +44,34 @@ npm run lint
 
 Add `-- --fix` to apply the automatic fixes.
 
+## Estructura
+
+El código de `app/` se organiza por dominio. Cada módulo del backend tiene su carpeta espejo en el frontend: `backend/structure/` se corresponde con `app/structure/`. Hoy existe solo `structure/` (zonas, edificios y unidades); los posibles futuros módulos (`users/`, `visits/`, `history/`) seguirán el mismo criterio.
+
+```
+app/
+├── shared/            # Código general, usado por más de un feature
+│   ├── api/           # Cliente de la API y tipos/zod generados desde openapi.yaml
+│   └── components/, hooks/, utils/, types/   # solo cuando haya contenido
+├── structure/         # Feature: espejo de backend/structure
+│   ├── pages/         # Pantallas; cada una está asociada a una ruta
+│   ├── components/    # Componentes usados solo por este feature
+│   ├── hooks/         # Hooks usados solo por este feature
+│   ├── utils/         # Funciones auxiliares de este feature
+│   └── types/         # Tipos propios de este feature
+├── lib/               # Configuración global de librerías (zod-config.ts)
+├── routes.ts          # Tabla de rutas: apunta a los pages de cada feature
+├── root.tsx
+└── app.css
+```
+
+Reglas:
+
+- **Dentro de cada feature**, las carpetas `pages/`, `components/`, `hooks/`, `utils/` y `types/` son opcionales. Se crean cuando hacen falta, no antes.
+- **Lo compartido va a `shared/`.** Si algo se necesita en un segundo feature, se mueve a `shared/` en lugar de importarlo desde otro feature.
+- **Los archivos de `shared/api/` se generan, no se editan a mano.** Para regenerarlos con los cambios del backend: `npm run gen:api` (requiere el backend en `../backend`).
+- **Las rutas se declaran en `app/routes.ts`**, apuntando al archivo de `pages/` del feature correspondiente.
+
 ## Building for Production
 
 Create a production build:

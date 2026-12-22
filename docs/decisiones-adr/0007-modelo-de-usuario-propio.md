@@ -23,7 +23,7 @@ Django trae un modelo de usuario por defecto. La decisión es si usarlo tal cual
 
 ## Decisión
 
-Se decide crear un modelo `User` propio en la app `accounts`, que hereda de `AbstractUser`, y apuntar `AUTH_USER_MODEL` a ese modelo antes de crear las migraciones. Hay una sola tabla de usuarios: las cuentas técnicas se distinguen por `is_staff` e `is_superuser` y no llevan rol de la aplicación; las cuentas de la aplicación llevan su rol en un campo propio. El usuario por defecto de Django no se usa.
+Se decide crear un modelo `User` propio en la app `accounts`, que hereda de `AbstractUser`, y apuntar `AUTH_USER_MODEL` a ese modelo antes de crear las migraciones. Hay una sola tabla de usuarios: las cuentas técnicas se distinguen por `is_staff` e `is_superuser`, y todas las cuentas llevan su rol en un campo propio (ver ADR 0008). El usuario por defecto de Django no se usa.
 
 ## Consecuencias
 
@@ -42,4 +42,4 @@ Se decide crear un modelo `User` propio en la app `accounts`, que hereda de `Abs
 
 - Modelo: `accounts.User(AbstractUser)` en la app `accounts`, registrada en `INSTALLED_APPS`.
 - Configuración: `AUTH_USER_MODEL = "accounts.User"` en `settings.py`, definida antes de la primera migración.
-- Cuentas técnicas: se crean con `createsuperuser`, que fuerza `is_staff=True` e `is_superuser=True`, y quedan sin rol de la aplicación.
+- Cuentas técnicas: se crean con `createsuperuser`, que fuerza `is_staff=True` e `is_superuser=True`, y pide un rol explícito.

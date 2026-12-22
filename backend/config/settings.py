@@ -133,16 +133,6 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
-
-
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -153,7 +143,7 @@ REST_FRAMEWORK = {
 
 # SimpleJWT defaults apply except for refresh-token rotation: every refresh
 # issues a new refresh token and blacklists the submitted one, which is what
-# makes logout (`/api/token/blacklist/`) effective.
+# makes logout (`/api/auth/logout/`) effective.
 SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
@@ -177,3 +167,42 @@ AUTHENTICATION_BACKENDS = [
     "accounts.backends.EmailBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+_email_backend = get_env_var(
+    "EMAIL_BACKEND",
+    default=(
+        "django.core.mail.backends.console.EmailBackend"
+        if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend"
+    ),
+)
+
+MAILERS = {
+    "default": {
+        "BACKEND": _email_backend,
+        "OPTIONS": (
+            {
+                "host": get_env_var("EMAIL_HOST", default="localhost"),
+                "port": int(get_env_var("EMAIL_PORT", default="587")),
+                "username": get_env_var("EMAIL_HOST_USER", default=""),
+                "password": get_env_var("EMAIL_HOST_PASSWORD", default=""),
+                "use_tls": get_env_var("EMAIL_USE_TLS", default="true").lower()
+                == "true",
+                "timeout": int(get_env_var("EMAIL_TIMEOUT", default="10")),
+            }
+            if _email_backend.endswith("smtp.EmailBackend")
+            else {}
+        ),
+    },
+}
+
+DEFAULT_FROM_EMAIL = get_env_var(
+    "DEFAULT_FROM_EMAIL", default="Ediflow <no-reply@localhost>"
+)
+
+# Frontend: URL pública para armar links en mails (activación de invitados).
+FRONTEND_URL = get_env_var(
+    "FRONTEND_URL",
+    default="http://localhost:5173" if DEBUG else None,
+    required=not DEBUG,
+)

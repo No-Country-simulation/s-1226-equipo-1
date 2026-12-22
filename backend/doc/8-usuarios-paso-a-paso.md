@@ -71,7 +71,7 @@ Hay **una sola clase**, `User`: un administrador, un residente y un guardia son 
 
 | username | `role` | `is_staff` | `is_superuser` |
 |----------|--------|-----------|----------------|
-| cuenta técnica | `''` (vacío) | `true` | `true` |
+| cuenta técnica | `admin` (o el rol que se elija) | `true` | `true` |
 | usuario administrador | `admin` | `false` | `false` |
 | usuario de seguridad | `security` | `false` | `false` |
 | usuario residente | `resident` | `false` | `false` |
@@ -141,7 +141,7 @@ Sirve para tres cosas:
 - Cargar datos de prueba sin construir pantallas.
 - Crear los primeros usuarios de la aplicación a mano, hasta que exista el flujo de invitaciones (fuera de este PR).
 
-Es una cuenta técnica, no un usuario de la aplicación: no tiene `role` asignado (queda vacío, ver paso 6) y no representa a un residente ni a un administrador de edificio.
+El comando pide también el `role` (ver `REQUIRED_FIELDS` en el paso 6): no hay cuentas sin rol. En `/admin` la cuenta ve todo por ser superusuario; en la API tiene solo los permisos de su rol, sobre los edificios que tenga asignados.
 
 ## Paso 6: el campo `role`
 
@@ -149,28 +149,58 @@ El modelo deja de estar vacío. El `role` es el primer atributo de negocio: dist
 
 ```python
 # accounts/models.py
+from typing import ClassVar
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
-class User(AbstractUser):
-    class Role(models.TextChoices):
-        ADMIN = "admin", "Administrator"
-        RESIDENT = "resident", "Resident"
-        SECURITY = "security", "Security / Reception"
+class Role(models.TextChoices):
+    ADMIN = "admin", "Administrator"
+    RESIDENT = "resident", "Resident"
+    SECURITY = "security", "Security / Reception"
 
-    # Blank for technical accounts created with createsuperuser.
-    role = models.CharField(max_length=20, choices=Role.choices, blank=True)
+
+class User(AbstractUser):
+    # Defined at module level so Meta can build the constraint from it.
+    Role = Role
+
+    first_name = models.CharField("first name", max_length=150)
+    last_name = models.CharField("last name", max_length=150)
+    email = models.EmailField(
+        "email address",
+        unique=True,
+        error_messages={"unique": "Ya existe un usuario con ese email."},
+    )
+    role = models.CharField(max_length=20, choices=Role.choices)
+
+    # Asked by createsuperuser: technical accounts also need an explicit role.
+    REQUIRED_FIELDS: ClassVar[list[str]] = ["email", "role"]
+
+    class Meta(AbstractUser.Meta):
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=Role.values),
+                name="accounts_user_role_valid",
+            ),
+        ]
 ```
 
 **Para qué cada pieza:**
 
-- **`TextChoices` adentro del modelo:** los valores que se guardan en la base son strings cortos (`"admin"`), las etiquetas son las legibles, y en el código se usa `User.Role.ADMIN` en vez de strings sueltos repartidos. Un typo en un string suelto es un bug silencioso; con el enum no compila.
+- **`first_name`, `last_name` y `email` redefinidos:** `AbstractUser` los declara con `blank=True`. Sin ese `blank`, los formularios y los serializers exigen un valor. Es validación, no restricción de la base: el ORM directo todavía puede guardar un nombre vacío.
+- **`unique=True` en `email`:** la base rechaza dos usuarios con el mismo email. La comparación distingue mayúsculas.
+- **`Role` a nivel de módulo:** así `Meta` arma la restricción con `Role.values` en vez de repetir los strings. El alias `Role = Role` mantiene `User.Role` disponible.
+- **`TextChoices`:** los valores que se guardan en la base son strings cortos (`"admin"`), las etiquetas son las legibles, y en el código se usa `User.Role.ADMIN` en vez de strings sueltos repartidos. Un typo en un string suelto es un bug silencioso; con el enum no compila.
 - **`choices=Role.choices`:** Django ofrece esos valores en formularios y en el admin, y valida contra ellos en formularios.
-- **`blank=True`:** permite el campo vacío. Es para las cuentas técnicas de `createsuperuser`, que no tienen rol de la aplicación. Ojo: `blank` es validación de formularios, no hace la columna nullable —en la base se guarda `''`, que es lo correcto para un `CharField`—.
+- **Sin `blank=True`:** todo usuario tiene uno de los tres roles.
+- **`CheckConstraint`:** `choices` es solo validación de Python. La restricción hace que la base también rechace `'banana'` o `''`, aunque se guarde por ORM o por SQL. Crear un usuario sin rol falla con `IntegrityError`.
+- **`REQUIRED_FIELDS`:** son los campos que `createsuperuser` pide además de `username` y contraseña.
 - **`max_length=20`:** sobra para el valor más largo (`"security"`, 8), pero deja lugar a roles futuros sin otra migración.
 
-Sumar el campo lleva su migración (`0002`), igual que en el paso 3. Como ya existía un usuario creado, `makemigrations` pide un valor por defecto para esa fila: se eligió `''`, porque esa cuenta es técnica. Es un default de una sola vez para la migración, por eso no va en el modelo.
+Sumar el campo lleva su migración (`0002`), igual que en el paso 3. Como `role` es obligatorio, `makemigrations` pide un valor por defecto para las filas existentes: se eligió `'resident'`, el rol con menos permisos. Es un default de una sola vez para la migración, por eso no va en el modelo.
+
+> **Importante:** `0001` y `0002` se regeneraron durante la revisión del PR, antes de llegar a `main`. Si una base local ya las tenía aplicadas, hay que [borrarla y volver a migrar](2-postgresql.md#cuándo-conviene-borrar-la-base).
 
 Para que el campo se vea en el admin hay que crear una subclase de `UserAdmin`: el formulario de edición se arma desde `fieldsets` y el de alta desde `add_fieldsets`; un campo que no está en ninguno de los dos no aparece, aunque exista en el modelo.
 
@@ -184,11 +214,15 @@ from .models import User
 
 class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + ((None, {"fields": ("role",)}),)
-    add_fieldsets = UserAdmin.add_fieldsets + ((None, {"fields": ("role",)}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        (None, {"fields": ("first_name", "last_name", "email", "role")}),
+    )
 
 
 admin.site.register(User, CustomUserAdmin)
 ```
+
+El alta suma también nombre, apellido y email porque el formulario de Django no los incluye. Sin el email, cada usuario creado desde `/admin` quedaría con `''` y el segundo chocaría contra `unique=True`.
 
 ## Paso 7: permisos por rol en código
 
@@ -250,7 +284,7 @@ def has_app_permission(user, permission):
 - `Permission` es un `TextChoices` de Django, igual que `Role`. Cada miembro es una tupla `(value, label)`: el valor es el string corto que se compara, la etiqueta es la legible. Como los miembros *son* strings, el lookup contra el `role` que viene de la base sigue funcionando.
 - Los valores del mapa son `frozenset`, no `set`: los permisos son constantes y así ningún código puede mutar el mapa global durante la vida del servidor.
 - `getattr(user, "role", None)`: un `AnonymousUser` no tiene atributo `role`; con acceso directo explotaría con `AttributeError`. Acá devuelve `None`, que no está en el mapa, y el resultado es `False`.
-- **Deny by default:** rol desconocido, vacío (cuentas técnicas) o ausente → conjunto vacío → sin permisos.
+- **Deny by default:** rol desconocido o ausente → conjunto vacío → sin permisos.
 - Este mapa vive en memoria del proceso: no hay tabla de permisos de aplicación en la base. Cambiar un permiso requiere deploy (opción A del diseño). No confundir con los permisos automáticos de Django (`add_*`, `change_*`, `view_*` por modelo), que son otra cosa.
 
 ## Paso 8: asignaciones usuario ↔ edificio
@@ -269,7 +303,7 @@ La relación vive en `accounts` — la app de usuarios — y apunta a `structure
 ```
 
 - **`"structure.Building"`** — el modelo al que apunta, como string `"app.Modelo"`. Es la referencia *lazy* de Django: no importa nada, resuelve cuando carga todo. Así se evitan imports circulares entre apps.
-- **`blank=True`** — permite cero edificios. Sin esto el admin obligaría a asignar al menos uno, y la cuenta técnica no tiene ninguno. Ojo: `blank` es validación de formularios, no de base.
+- **`blank=True`** — permite cero edificios. Sin esto el admin obligaría a asignar al menos uno, y una cuenta técnica puede no tener ninguno. Ojo: `blank` es validación de formularios, no de base.
 - **`related_name="users"`** — el nombre del camino inverso. Desde el usuario: `user.buildings.all()`. Desde el edificio: `building.users.all()` (sin esto, el default feo sería `building.user_set`).
 
 Sumar el campo lleva su migración (`0003`), igual que en el paso 3.
