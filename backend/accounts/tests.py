@@ -63,6 +63,17 @@ class UserModelTests(TestCase):
                 username="other", email=self.admin.email, role=User.Role.RESIDENT
             )
 
+    def test_email_differing_only_in_case_is_rejected_by_the_database(self):
+        with (
+            self.assertRaisesMessage(IntegrityError, "accounts_user_email_ci_unique"),
+            transaction.atomic(),
+        ):
+            User.objects.create_user(
+                username="other",
+                email=self.admin.email.capitalize(),
+                role=User.Role.RESIDENT,
+            )
+
     def test_invalid_role_is_rejected_by_the_database(self):
         for role in ("banana", ""):
             with (
@@ -150,6 +161,16 @@ class UserAdminAddFormTests(TestCase):
         self.assertFormError(
             response.context["adminform"].form,
             "email",
+            "Ya existe un usuario con ese email.",
+        )
+
+    def test_add_form_reports_email_differing_only_in_case(self):
+        response = self.add_user(email=self.technical.email.capitalize())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["adminform"].form,
+            None,
             "Ya existe un usuario con ese email.",
         )
 
