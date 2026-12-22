@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 // Friendly default messages for every zod schema in the app, including the
-// ones generated from the OpenAPI contract (app/api/zod/zod.gen.ts).
+// ones generated from the OpenAPI contract (app/shared/api/zod/zod.gen.ts).
 z.config({
   customError: (issue) => {
     if (issue.code === "invalid_type") {
