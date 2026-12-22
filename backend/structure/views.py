@@ -3,20 +3,30 @@ from rest_framework import generics, status
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
-from accounts.permissions import HasAppPermission, Permission
+from accounts.permissions import Permission, ViewManagePermissionMixin
 
 from .models import Building, Unit, Zone
 from .serializers import BuildingSerializer, UnitSerializer, ZoneSerializer
 
 
-class ZoneListView(generics.ListCreateAPIView):
+class ZoneListView(ViewManagePermissionMixin, generics.ListCreateAPIView):
+    view_permission = Permission.VIEW_ZONES
+    manage_permission = Permission.MANAGE_ZONES
     queryset = Zone.objects.all()
     serializer_class = ZoneSerializer
 
+    def get_queryset(self):
+        return Zone.objects.filter(buildings__users=self.request.user).distinct()
 
-class ZoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+
+class ZoneDetailView(ViewManagePermissionMixin, generics.RetrieveUpdateDestroyAPIView):
+    view_permission = Permission.VIEW_ZONES
+    manage_permission = Permission.MANAGE_ZONES
     queryset = Zone.objects.all()
     serializer_class = ZoneSerializer
+
+    def get_queryset(self):
+        return Zone.objects.filter(buildings__users=self.request.user).distinct()
 
     def destroy(self, request, *args, **kwargs):
         try:

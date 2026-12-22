@@ -5,6 +5,8 @@ from .models import User
 
 
 class Permission(models.TextChoices):
+    VIEW_ZONES = "view_zones", "View zones"
+    MANAGE_ZONES = "manage_zones", "Manage zones"
     VIEW_BUILDINGS = "view_buildings", "View buildings"
     MANAGE_BUILDINGS = "manage_buildings", "Manage buildings"
     MANAGE_RESIDENTS = "manage_residents", "Manage residents"
@@ -17,6 +19,8 @@ class Permission(models.TextChoices):
 ROLE_PERMISSIONS = {
     User.Role.ADMIN: frozenset(
         {
+            Permission.VIEW_ZONES,
+            Permission.MANAGE_ZONES,
             Permission.VIEW_BUILDINGS,
             Permission.MANAGE_BUILDINGS,
             Permission.MANAGE_RESIDENTS,

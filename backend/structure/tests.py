@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
@@ -5,16 +7,31 @@ from rest_framework import status
 from rest_framework.test import APIRequestFactory, APITestCase
 
 from accounts.models import User
-from accounts.permissions import Permission
+from accounts.permissions import ROLE_PERMISSIONS, Permission
 
 from .models import Building, Unit, Zone
-from .views import BuildingDetailView, BuildingListView
+from .views import (
+    BuildingDetailView,
+    BuildingListView,
+    ZoneDetailView,
+    ZoneListView,
+)
 
 
 class ZoneEndpointTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.zone = Zone.objects.create(name="North")
+        cls.building = Building.objects.create(
+            name="Tower", address="Main St 1", floors=5, zone=cls.zone
+        )
+        cls.admin = User.objects.create_user(
+            username="zone-admin", role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.building)
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.admin)
 
     def detail_url(self, pk):
         return reverse("zone-detail", kwargs={"pk": pk})
@@ -79,18 +96,16 @@ class ZoneEndpointTests(APITestCase):
         self.zone.refresh_from_db()
         self.assertEqual(self.zone.name, "East")
 
-    def test_delete_removes_a_zone_without_buildings(self):
-        response = self.client.delete(self.detail_url(self.zone.pk))
+    def test_delete_returns_404_for_a_zone_without_buildings(self):
+        empty_zone = Zone.objects.create(name="Empty")
 
-        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(Zone.objects.filter(pk=self.zone.pk).exists())
+        response = self.client.delete(self.detail_url(empty_zone.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Zone.objects.filter(pk=empty_zone.pk).exists())
 
     def test_delete_returns_409_for_a_zone_with_buildings(self):
         # ADR 0001: a zone that still has buildings cannot be deleted.
-        building = Building.objects.create(
-            name="Tower", address="Main St 1", floors=5, zone=self.zone
-        )
-
         response = self.client.delete(self.detail_url(self.zone.pk))
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
@@ -98,12 +113,225 @@ class ZoneEndpointTests(APITestCase):
             response.json(), {"detail": "Cannot delete a zone that has buildings."}
         )
         self.assertTrue(Zone.objects.filter(pk=self.zone.pk).exists())
-        self.assertTrue(Building.objects.filter(pk=building.pk).exists())
+        self.assertTrue(Building.objects.filter(pk=self.building.pk).exists())
 
     def test_delete_returns_404_for_a_missing_zone(self):
         response = self.client.delete(self.detail_url(999))
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class ZonePermissionTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.north = Zone.objects.create(name="North")
+        cls.south = Zone.objects.create(name="South")
+        cls.tower_n1 = Building.objects.create(
+            name="Tower N1", address="Main St 1", floors=5, zone=cls.north
+        )
+        cls.tower_n2 = Building.objects.create(
+            name="Tower N2", address="Main St 2", floors=5, zone=cls.north
+        )
+        cls.tower_s = Building.objects.create(
+            name="Tower S", address="Side St 1", floors=3, zone=cls.south
+        )
+        cls.admin = User.objects.create_user(
+            username="zone-perm-admin",
+            email="zone-perm-admin@example.com",
+            role=User.Role.ADMIN
+        )
+        cls.admin.buildings.add(cls.tower_n1, cls.tower_n2)
+        cls.other_admin = User.objects.create_user(
+            username="zone-perm-other",
+            email="zone-perm-other@example.com",
+            role=User.Role.ADMIN
+        )
+        cls.other_admin.buildings.add(cls.tower_s)
+        cls.resident = User.objects.create_user(
+            username="zone-perm-resident",
+            email="zone-perm-resident@example.com",
+            role=User.Role.RESIDENT
+        )
+        cls.resident.buildings.add(cls.tower_n1)
+        cls.technical = User.objects.create_superuser(
+            username="zone-perm-technical",
+            email="tech@example.com",
+            password="x",
+            role=User.Role.ADMIN,
+        )
+
+    def detail_url(self, pk):
+        return reverse("zone-detail", kwargs={"pk": pk})
+
+    def test_anonymous_gets_403_on_every_method(self):
+        requests = [
+            lambda: self.client.get(reverse("zone-list")),
+            lambda: self.client.post(reverse("zone-list"), {"name": "X"}, format="json"),
+            lambda: self.client.get(self.detail_url(self.north.pk)),
+            lambda: self.client.patch(
+                self.detail_url(self.north.pk), {"name": "X"}, format="json"
+            ),
+            lambda: self.client.delete(self.detail_url(self.north.pk)),
+        ]
+        for request in requests:
+            self.assertEqual(request().status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Zone.objects.count(), 2)
+
+    def test_authenticated_user_without_view_permission_cannot_list(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(reverse("zone-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_authenticated_user_without_view_permission_cannot_retrieve(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(self.detail_url(self.north.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_user_without_manage_permission_cannot_create_edit_or_delete(self):
+        self.client.force_authenticate(user=self.resident)
+
+        created = self.client.post(reverse("zone-list"), {"name": "X"}, format="json")
+        edited = self.client.patch(
+            self.detail_url(self.north.pk), {"name": "X"}, format="json"
+        )
+        deleted = self.client.delete(self.detail_url(self.north.pk))
+
+        self.assertEqual(created.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(edited.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(deleted.status_code, status.HTTP_403_FORBIDDEN)
+        self.north.refresh_from_db()
+        self.assertEqual(self.north.name, "North")
+        self.assertEqual(Zone.objects.count(), 2)
+
+    def test_superuser_only_lists_zones_in_scope(self):
+        # On main a superuser must have an explicit role; being superuser
+        # does not bypass the buildings__users scope.
+        self.client.force_authenticate(user=self.technical)
+
+        response = self.client.get(reverse("zone-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), [])
+
+    def test_admin_lists_only_zones_in_scope_without_duplicates(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(reverse("zone-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in response.json()], [self.north.pk])
+
+    def test_admin_gets_404_for_zone_out_of_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        self.assertEqual(
+            self.client.get(self.detail_url(self.south.pk)).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.patch(
+                self.detail_url(self.south.pk), {"name": "X"}, format="json"
+            ).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.delete(self.detail_url(self.south.pk)).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.south.refresh_from_db()
+        self.assertEqual(self.south.name, "South")
+
+    def test_admin_can_edit_zone_in_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.north.pk), {"name": "Center"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.north.refresh_from_db()
+        self.assertEqual(self.north.name, "Center")
+
+    def test_admin_can_create_zone(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(reverse("zone-list"), {"name": "East"}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Zone.objects.filter(name="East").exists())
+
+    def test_zone_created_without_buildings_is_outside_its_creator_scope(self):
+        self.client.force_authenticate(user=self.admin)
+        created = self.client.post(reverse("zone-list"), {"name": "East"}, format="json")
+        new_pk = created.json()["id"]
+
+        self.assertEqual(
+            self.client.get(self.detail_url(new_pk)).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_admin_cannot_delete_zone_in_scope_with_buildings(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.delete(self.detail_url(self.north.pk))
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Zone.objects.filter(pk=self.north.pk).exists())
+
+    def test_read_and_write_permissions_are_checked_separately(self):
+        read_only = frozenset({Permission.VIEW_ZONES})
+        self.client.force_authenticate(user=self.resident)
+
+        with patch.dict(ROLE_PERMISSIONS, {User.Role.RESIDENT: read_only}):
+            read = self.client.get(reverse("zone-list"))
+            write = self.client.post(reverse("zone-list"), {"name": "X"}, format="json")
+
+        self.assertEqual(read.status_code, status.HTTP_200_OK)
+        self.assertEqual(write.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_list_view_asks_view_permission_for_safe_methods(self):
+        view = ZoneListView()
+        view.request = APIRequestFactory().get("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.VIEW_ZONES
+        )
+
+    def test_list_view_asks_manage_permission_for_writes(self):
+        view = ZoneListView()
+        view.request = APIRequestFactory().post("/", {}, format="json")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.MANAGE_ZONES
+        )
+
+    def test_detail_view_asks_view_permission_for_safe_methods(self):
+        view = ZoneDetailView()
+        view.request = APIRequestFactory().get("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.VIEW_ZONES
+        )
+
+    def test_detail_view_asks_manage_permission_for_writes(self):
+        view = ZoneDetailView()
+        view.request = APIRequestFactory().delete("/")
+
+        permission = view.get_permissions()[0]
+
+        self.assertEqual(
+            permission.required_permission, Permission.MANAGE_ZONES
+        )
 
 
 class BuildingEndpointTests(APITestCase):
