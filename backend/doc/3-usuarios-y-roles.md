@@ -135,6 +135,9 @@ from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.functions import Lower
+
+EMAIL_TAKEN_MESSAGE = "Ya existe un usuario con ese email."
 
 
 class Role(models.TextChoices):
@@ -152,7 +155,7 @@ class User(AbstractUser):
     email = models.EmailField(
         "email address",
         unique=True,
-        error_messages={"unique": "Ya existe un usuario con ese email."},
+        error_messages={"unique": EMAIL_TAKEN_MESSAGE},
     )
     role = models.CharField(max_length=20, choices=Role.choices)
 
@@ -164,6 +167,13 @@ class User(AbstractUser):
             models.CheckConstraint(
                 condition=models.Q(role__in=Role.values),
                 name="accounts_user_role_valid",
+            ),
+            # unique=True alone would accept "Ana@x.com" next to "ana@x.com",
+            # but login looks up the email ignoring case.
+            models.UniqueConstraint(
+                Lower("email"),
+                name="accounts_user_email_ci_unique",
+                violation_error_message=EMAIL_TAKEN_MESSAGE,
             ),
         ]
 ```
