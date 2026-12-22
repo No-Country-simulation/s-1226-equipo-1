@@ -114,7 +114,9 @@ class BuildingEndpointTests(APITestCase):
             name="Tower", address="Main St 1", floors=5, zone=cls.zone
         )
         cls.admin = User.objects.create_user(
-            username="building-admin", role=User.Role.ADMIN
+            username="building-admin",
+            email="building-admin@example.com",
+            role=User.Role.ADMIN,
         )
         cls.admin.buildings.add(cls.building)
 
@@ -224,11 +226,15 @@ class BuildingListPermissionTests(APITestCase):
             name="Tower B", address="Main St 2", floors=8, zone=cls.zone
         )
         cls.admin = User.objects.create_user(
-            username="list-admin", role=User.Role.ADMIN
+            username="list-admin",
+            email="list-admin@example.com",
+            role=User.Role.ADMIN,
         )
         cls.admin.buildings.add(cls.tower_a)
         cls.resident = User.objects.create_user(
-            username="list-resident", role=User.Role.RESIDENT
+            username="list-resident",
+            email="list-resident@example.com",
+            role=User.Role.RESIDENT,
         )
         cls.resident.buildings.add(cls.tower_a)
 
@@ -312,11 +318,15 @@ class BuildingDetailPermissionTests(APITestCase):
             name="Tower B", address="Main St 2", floors=8, zone=cls.zone
         )
         cls.admin = User.objects.create_user(
-            username="detail-admin", role=User.Role.ADMIN
+            username="detail-admin",
+            email="detail-admin@example.com",
+            role=User.Role.ADMIN,
         )
         cls.admin.buildings.add(cls.tower_a)
         cls.resident = User.objects.create_user(
-            username="detail-resident", role=User.Role.RESIDENT
+            username="detail-resident",
+            email="detail-resident@example.com",
+            role=User.Role.RESIDENT,
         )
         cls.resident.buildings.add(cls.tower_a)
 
