@@ -153,6 +153,9 @@ from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models.functions import Lower
+
+EMAIL_TAKEN_MESSAGE = "Ya existe un usuario con ese email."
 
 
 class Role(models.TextChoices):
@@ -170,7 +173,7 @@ class User(AbstractUser):
     email = models.EmailField(
         "email address",
         unique=True,
-        error_messages={"unique": "Ya existe un usuario con ese email."},
+        error_messages={"unique": EMAIL_TAKEN_MESSAGE},
     )
     role = models.CharField(max_length=20, choices=Role.choices)
 
@@ -183,13 +186,21 @@ class User(AbstractUser):
                 condition=models.Q(role__in=Role.values),
                 name="accounts_user_role_valid",
             ),
+            # unique=True alone would accept "Ana@x.com" next to "ana@x.com",
+            # but login looks up the email ignoring case.
+            models.UniqueConstraint(
+                Lower("email"),
+                name="accounts_user_email_ci_unique",
+                violation_error_message=EMAIL_TAKEN_MESSAGE,
+            ),
         ]
 ```
 
 **Para qué cada pieza:**
 
 - **`first_name`, `last_name` y `email` redefinidos:** `AbstractUser` los declara con `blank=True`. Sin ese `blank`, los formularios y los serializers exigen un valor. Es validación, no restricción de la base: el ORM directo todavía puede guardar un nombre vacío.
-- **`unique=True` en `email`:** la base rechaza dos usuarios con el mismo email. La comparación distingue mayúsculas.
+- **`unique=True` en `email`:** la base rechaza dos usuarios con el mismo email, y el formulario muestra el error en el campo.
+- **`UniqueConstraint(Lower("email"))`:** `unique=True` distingue mayúsculas, así que aceptaría `Ana@x.com` junto a `ana@x.com`. Esta restricción compara en minúsculas y rechaza el segundo. Se agregó después, en la migración `0004_user_email_ci_unique`.
 - **`Role` a nivel de módulo:** así `Meta` arma la restricción con `Role.values` en vez de repetir los strings. El alias `Role = Role` mantiene `User.Role` disponible.
 - **`TextChoices`:** los valores que se guardan en la base son strings cortos (`"admin"`), las etiquetas son las legibles, y en el código se usa `User.Role.ADMIN` en vez de strings sueltos repartidos. Un typo en un string suelto es un bug silencioso; con el enum no compila.
 - **`choices=Role.choices`:** Django ofrece esos valores en formularios y en el admin, y valida contra ellos en formularios.
