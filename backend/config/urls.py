@@ -27,10 +27,10 @@ from rest_framework_simplejwt.views import (
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
-    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
-    path("api/token/verify/", TokenVerifyView.as_view(), name="token_verify"),
-    path("api/token/blacklist/", TokenBlacklistView.as_view(), name="token_blacklist"),
+    path("api/auth/login/", TokenObtainPairView.as_view(), name="auth_login"),
+    path("api/auth/refresh/", TokenRefreshView.as_view(), name="auth_refresh"),
+    path("api/auth/verify/", TokenVerifyView.as_view(), name="auth_verify"),
+    path("api/auth/logout/", TokenBlacklistView.as_view(), name="auth_logout"),
     path("api/", include("structure.urls")),
     path("api/", include("accounts.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

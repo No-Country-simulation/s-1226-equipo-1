@@ -7,7 +7,7 @@ Este documento define cómo se modelan los usuarios del backend. Se completa a m
 | Tema | Estado |
 |------|--------|
 | Tabla de usuarios | Una sola tabla, con un modelo `User` propio que hereda de `AbstractUser`. Pendiente de implementar |
-| Usuarios de desarrollo | Cuentas técnicas con `is_staff` e `is_superuser`. Entran a `/admin`, no tienen rol de la aplicación |
+| Usuarios de desarrollo | Cuentas técnicas con `is_staff` e `is_superuser`. Entran a `/admin` y llevan un rol explícito, como cualquier usuario |
 | Roles del MVP | Administrador, Residente y Seguridad/Recepción (un solo rol). Superadmin queda para una etapa posterior |
 | Cómo se definen los permisos de cada rol | **Decidido (2026-12-12):** rol en el usuario + permisos por rol en código, la opción A de la [sección 4](#4-administrador-y-superadmin-comparten-vistas) |
 
@@ -44,7 +44,9 @@ AUTH_USER_MODEL = "accounts.User"
 | `is_active` | Si es `False`, la cuenta no puede autenticarse | `True` | `True` (`False` = cuenta desactivada) |
 | `is_staff` | Permite entrar al panel `/admin` | `True` | `False` |
 | `is_superuser` | Tiene **todos** los permisos sin que se le asignen | `True` | `False` |
-| `role` (propio) | Rol de negocio dentro de la aplicación | Vacío (ver [Pendientes](#pendientes)) | Administrador, Residente o Seguridad/Recepción |
+| `role` (propio) | Rol de negocio dentro de la aplicación. Obligatorio | Uno de los tres roles, elegido al crearla | Administrador, Residente o Seguridad/Recepción |
+| `email` | Obligatorio y único | Obligatorio | Obligatorio |
+| `first_name`, `last_name` | Obligatorios en formularios y en la API | `createsuperuser` no los pide | Obligatorios |
 
 ### Para qué sirve la cuenta de desarrollo
 
@@ -54,11 +56,16 @@ Es una cuenta técnica para el equipo, no para los clientes. Se crea con:
 uv run python manage.py createsuperuser
 ```
 
-Ese comando crea el usuario con `is_staff=True` e `is_superuser=True`. Con esa cuenta se entra a `http://127.0.0.1:8000/admin/`, un panel que Django genera solo a partir de los modelos. Sirve para:
+Ese comando pide `username`, `email`, `role` y contraseña, y crea el usuario con `is_staff=True` e `is_superuser=True`. Con esa cuenta se entra a `http://127.0.0.1:8000/admin/`, un panel que Django genera solo a partir de los modelos. Sirve para:
 
 - Ver qué datos guardó la API mientras se desarrolla.
 - Cargar o corregir datos de prueba sin construir pantallas.
 - Crear los primeros administradores mientras no exista el flujo de invitaciones.
+
+El rol y `is_superuser` actúan en lugares distintos:
+
+- **En `/admin`**, un superusuario ve y edita todo, sin importar su rol.
+- **En la API**, los permisos salen solo de `role`. Una cuenta técnica con rol `admin` tiene los permisos de administrador, limitados a los edificios que tenga asignados.
 
 `/admin` no es parte del producto. Los usuarios de la aplicación usan el frontend en React, que consume la API.
 
@@ -124,18 +131,41 @@ Boceto ilustrativo, no implementado:
 
 ```python
 # accounts/models.py
+from typing import ClassVar
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
-class User(AbstractUser):
-    class Role(models.TextChoices):
-        ADMIN = "admin", "Administrator"
-        RESIDENT = "resident", "Resident"
-        SECURITY = "security", "Security / Reception"
+class Role(models.TextChoices):
+    ADMIN = "admin", "Administrator"
+    RESIDENT = "resident", "Resident"
+    SECURITY = "security", "Security / Reception"
 
-    # Blank for technical accounts created with createsuperuser.
-    role = models.CharField(max_length=20, choices=Role.choices, blank=True)
+
+class User(AbstractUser):
+    # Defined at module level so Meta can build the constraint from it.
+    Role = Role
+
+    first_name = models.CharField("first name", max_length=150)
+    last_name = models.CharField("last name", max_length=150)
+    email = models.EmailField(
+        "email address",
+        unique=True,
+        error_messages={"unique": "Ya existe un usuario con ese email."},
+    )
+    role = models.CharField(max_length=20, choices=Role.choices)
+
+    # Asked by createsuperuser: technical accounts also need an explicit role.
+    REQUIRED_FIELDS: ClassVar[list[str]] = ["email", "role"]
+
+    class Meta(AbstractUser.Meta):
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=Role.values),
+                name="accounts_user_role_valid",
+            ),
+        ]
 ```
 
 ```python
@@ -211,7 +241,7 @@ Decisiones del equipo. Las marcadas ya están tomadas; el resto sigue abierto.
 
 - [x] **Opción A o B** de la sección 4: se eligió la opción A (2026-12-12).
 - [x] **Seguridad y Recepción:** son un solo rol, `security` (2026-12-12).
-- [x] **Rol de las cuentas técnicas:** quedan con `role` vacío y sin permisos de la aplicación. Sigue pendiente definir si pueden usar la API o solo `/admin` (se resuelve con la protección de endpoints, #13).
+- [x] **Rol de las cuentas técnicas:** llevan un rol explícito, igual que el resto (2026-12-22). En la API tienen los permisos de ese rol; `is_superuser` solo cuenta en `/admin`.
 - [ ] **Alcance por edificio y unidad:** definir cómo se relaciona cada usuario con sus edificios o unidades, y cómo se filtran las consultas.
 - [ ] **Superadmin:** definir en qué etapa se suma y qué permisos tiene además de los del administrador.
 - [ ] **Permisos editables desde la aplicación:** en consulta con el cliente. Ver [ADR 0003](../../docs/decisiones-adr/0003-permisos-editables-por-superadmin.md).
