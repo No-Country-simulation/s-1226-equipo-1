@@ -209,15 +209,19 @@ class HasAppPermissionTests(TestCase):
         self.assertTrue(has_app_permission(self.admin, "manage_users"))
         self.assertTrue(has_app_permission(self.admin, "view_logbook"))
         self.assertTrue(has_app_permission(self.admin, "edit_logbook"))
-        self.assertFalse(has_app_permission(self.admin, "view_own_unit"))
+        self.assertTrue(has_app_permission(self.admin, "view_units"))
+        self.assertTrue(has_app_permission(self.admin, "manage_units"))
 
     def test_security_can_work_on_logbook_but_not_manage_users(self):
         self.assertTrue(has_app_permission(self.security, "view_logbook"))
         self.assertTrue(has_app_permission(self.security, "edit_logbook"))
         self.assertFalse(has_app_permission(self.security, "manage_users"))
+        self.assertFalse(has_app_permission(self.security, "view_units"))
+        self.assertFalse(has_app_permission(self.security, "manage_units"))
 
-    def test_resident_can_only_view_own_unit(self):
-        self.assertTrue(has_app_permission(self.resident, "view_own_unit"))
+    def test_resident_can_only_view_units(self):
+        self.assertTrue(has_app_permission(self.resident, "view_units"))
+        self.assertFalse(has_app_permission(self.resident, "manage_units"))
         self.assertFalse(has_app_permission(self.resident, "view_logbook"))
 
     def test_superuser_only_gets_the_permissions_of_its_role(self):
@@ -227,6 +231,8 @@ class HasAppPermissionTests(TestCase):
 
         self.assertTrue(has_app_permission(technical, "view_logbook"))
         self.assertFalse(has_app_permission(technical, "manage_users"))
+        self.assertFalse(has_app_permission(technical, "view_units"))
+        self.assertFalse(has_app_permission(technical, "manage_units"))
 
     def test_unknown_role_has_no_permissions(self):
         self.assertFalse(has_app_permission(User(role="banana"), "view_logbook"))

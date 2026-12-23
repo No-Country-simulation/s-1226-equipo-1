@@ -10,7 +10,8 @@ class Permission(models.TextChoices):
     MANAGE_USERS = "manage_users", "Manage users"
     VIEW_LOGBOOK = "view_logbook", "View logbook"
     EDIT_LOGBOOK = "edit_logbook", "Edit logbook"
-    VIEW_OWN_UNIT = "view_own_unit", "View own unit"
+    VIEW_UNITS = "view_units", "View units"
+    MANAGE_UNITS = "manage_units", "Manage units"
 
 
 # Single place that maps each role to what it can do.
@@ -22,6 +23,8 @@ ROLE_PERMISSIONS = {
             Permission.MANAGE_USERS,
             Permission.VIEW_LOGBOOK,
             Permission.EDIT_LOGBOOK,
+            Permission.VIEW_UNITS,
+            Permission.MANAGE_UNITS,
         }
     ),
     User.Role.SECURITY: frozenset(
@@ -32,7 +35,7 @@ ROLE_PERMISSIONS = {
     ),
     User.Role.RESIDENT: frozenset(
         {
-            Permission.VIEW_OWN_UNIT,
+            Permission.VIEW_UNITS,
         }
     ),
 }

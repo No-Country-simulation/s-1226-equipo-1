@@ -3,6 +3,7 @@ from rest_framework import generics, status
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
+from accounts.models import User
 from accounts.permissions import HasAppPermission, Permission
 
 from .models import Building, Unit, Zone
@@ -71,11 +72,37 @@ class BuildingDetailView(generics.RetrieveUpdateDestroyAPIView):
             )
 
 
-class UnitListView(generics.ListCreateAPIView):
+class ScopedUnitMixin:
+    view_permission = Permission.VIEW_UNITS
+    manage_permission = Permission.MANAGE_UNITS
     queryset = Unit.objects.all()
     serializer_class = UnitSerializer
 
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [HasAppPermission(self.view_permission)]
+        return [HasAppPermission(self.manage_permission)]
 
-class UnitDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Unit.objects.all()
-    serializer_class = UnitSerializer
+    def get_queryset(self):
+        if getattr(self.request.user, "role", None) == User.Role.RESIDENT:
+            return Unit.objects.filter(users=self.request.user)
+        return Unit.objects.filter(building__users=self.request.user)
+
+    def get_serializer(self, *args, **kwargs):
+        serializer = super().get_serializer(*args, **kwargs)
+        # The API docs are generated without a logged-in user.
+        if getattr(self, "swagger_fake_view", False):
+            return serializer
+        target = getattr(serializer, "child", serializer)
+        target.fields["building"].queryset = Building.objects.filter(
+            users=self.request.user
+        )
+        return serializer
+
+
+class UnitListView(ScopedUnitMixin, generics.ListCreateAPIView):
+    pass
+
+
+class UnitDetailView(ScopedUnitMixin, generics.RetrieveUpdateDestroyAPIView):
+    pass
