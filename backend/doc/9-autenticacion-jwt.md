@@ -111,5 +111,5 @@ uv run python manage.py test accounts.tests.JwtAuthenticationTests
 
 ## Fuera de alcance
 
-- Invitaciones, enlaces de activación y registro: resto de #12.
+- Invitaciones y enlaces de activación: se implementaron después; ver [10-usuarios-e-invitaciones.md](./10-usuarios-e-invitaciones.md).
 - Permisos en el resto de las vistas (`Zone*`, `Unit*`): #13.

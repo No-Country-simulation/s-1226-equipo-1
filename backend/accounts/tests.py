@@ -536,6 +536,29 @@ class UserAdminEndpointTests(TestCase):
         self.target.refresh_from_db()
         self.assertEqual(self.target.role, User.Role.RESIDENT)
 
+    def test_anonymous_cannot_update_a_user(self):
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"role": "admin"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.RESIDENT)
+
+    def test_users_cannot_promote_themselves(self):
+        for user in (self.resident, self.security):
+            with self.subTest(role=user.role):
+                original_role = user.role
+                self.client.force_authenticate(user=user)
+
+                response = self.client.patch(
+                    self.detail_url(user.pk), {"role": "admin"}, format="json"
+                )
+
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                user.refresh_from_db()
+                self.assertEqual(user.role, original_role)
+
     def test_admin_lists_users_without_password(self):
         self.client.force_authenticate(user=self.admin)
 
@@ -580,6 +603,28 @@ class UserAdminEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.target.refresh_from_db()
         self.assertEqual(self.target.role, User.Role.SECURITY)
+
+    def test_unknown_role_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"role": "superadmin"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(set(response.json()), {"role"})
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.RESIDENT)
+
+    def test_accounts_are_not_created_or_deleted_here(self):
+        self.client.force_authenticate(user=self.admin)
+
+        created = self.client.post(reverse("user-list"), {}, format="json")
+        deleted = self.client.delete(self.detail_url(self.target.pk))
+
+        self.assertEqual(created.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(deleted.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertTrue(User.objects.filter(pk=self.target.pk).exists())
 
     def test_admin_can_assign_buildings_and_units(self):
         self.client.force_authenticate(user=self.admin)
