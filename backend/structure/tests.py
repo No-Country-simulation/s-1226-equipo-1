@@ -286,9 +286,7 @@ class BuildingListPermissionTests(APITestCase):
     def test_admin_is_assigned_to_building_they_create(self):
         self.client.force_authenticate(user=self.admin)
 
-        self.client.post(
-            reverse("building-list"), self.valid_payload(), format="json"
-        )
+        self.client.post(reverse("building-list"), self.valid_payload(), format="json")
 
         created = Building.objects.get(name="Annex")
         self.assertIn(self.admin, created.users.all())
@@ -310,9 +308,7 @@ class BuildingListPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_BUILDINGS)
 
     def test_get_permissions_asks_manage_permission_for_writes(self):
         view = BuildingListView()
@@ -320,9 +316,7 @@ class BuildingListPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_BUILDINGS)
 
 
 class BuildingDetailPermissionTests(APITestCase):
@@ -418,9 +412,7 @@ class BuildingDetailPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.VIEW_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.VIEW_BUILDINGS)
 
     def test_get_permissions_asks_manage_permission_for_writes(self):
         view = BuildingDetailView()
@@ -428,9 +420,7 @@ class BuildingDetailPermissionTests(APITestCase):
 
         permission = view.get_permissions()[0]
 
-        self.assertEqual(
-            permission.required_permission, Permission.MANAGE_BUILDINGS
-        )
+        self.assertEqual(permission.required_permission, Permission.MANAGE_BUILDINGS)
 
 
 class UnitModelTests(TestCase):
