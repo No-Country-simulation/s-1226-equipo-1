@@ -4,11 +4,9 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0004_user_email_ci_unique'),
-        ('accounts', '0005_invitation'),
+        ("accounts", "0004_user_email_ci_unique"),
+        ("accounts", "0005_invitation"),
     ]
 
-    operations = [
-    ]
+    operations = []

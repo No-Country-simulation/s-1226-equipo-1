@@ -175,9 +175,7 @@ Antes de esta lista, cada campo comprueba su formato: obligatorio, largo máximo
 **Por qué una invitación nueva reemplaza a la anterior:** si se invita a alguien como `admin` por error y se lo vuelve a invitar como `resident`, el primer link no puede seguir dando acceso de admin. No se marca nada en la fila vieja: se comprueba si hay otra más nueva para el mismo email.
 
 ```python
-Invitation.objects.filter(
-    email__iexact=invitation.email, pk__gt=invitation.pk
-).exists()
+Invitation.objects.filter(email__iexact=invitation.email, pk__gt=invitation.pk).exists()
 ```
 
 ### Crear la cuenta una sola vez
@@ -186,9 +184,9 @@ Invitation.objects.filter(
 @transaction.atomic
 def create(self, validated_data):
     invitation = validated_data.pop("invitation")
-    claimed = Invitation.objects.filter(
-        pk=invitation.pk, used_at__isnull=True
-    ).update(used_at=timezone.now())
+    claimed = Invitation.objects.filter(pk=invitation.pk, used_at__isnull=True).update(
+        used_at=timezone.now()
+    )
     if not claimed:
         raise serializers.ValidationError(...)
     ...
