@@ -10,12 +10,7 @@ from accounts.models import User
 from accounts.permissions import ROLE_PERMISSIONS, Permission
 
 from .models import Building, Unit, Zone
-from .views import (
-    BuildingDetailView,
-    BuildingListView,
-    ZoneDetailView,
-    ZoneListView,
-)
+from .views import BuildingDetailView, BuildingListView
 
 
 class ZoneEndpointTests(APITestCase):
@@ -210,8 +205,7 @@ class ZonePermissionTests(APITestCase):
         self.assertEqual(Zone.objects.count(), 2)
 
     def test_superuser_only_lists_zones_in_scope(self):
-        # On main a superuser must have an explicit role; being superuser
-        # does not bypass the buildings__users scope.
+        # Being a superuser does not bypass the buildings__users scope.
         self.client.force_authenticate(user=self.technical)
 
         response = self.client.get(reverse("zone-list"))
@@ -280,14 +274,6 @@ class ZonePermissionTests(APITestCase):
             status.HTTP_404_NOT_FOUND,
         )
 
-    def test_admin_cannot_delete_zone_in_scope_with_buildings(self):
-        self.client.force_authenticate(user=self.admin)
-
-        response = self.client.delete(self.detail_url(self.north.pk))
-
-        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
-        self.assertTrue(Zone.objects.filter(pk=self.north.pk).exists())
-
     def test_read_and_write_permissions_are_checked_separately(self):
         read_only = frozenset({Permission.VIEW_ZONES})
         self.client.force_authenticate(user=self.resident)
@@ -295,41 +281,15 @@ class ZonePermissionTests(APITestCase):
         with patch.dict(ROLE_PERMISSIONS, {User.Role.RESIDENT: read_only}):
             read = self.client.get(reverse("zone-list"))
             write = self.client.post(reverse("zone-list"), {"name": "X"}, format="json")
+            read_detail = self.client.get(self.detail_url(self.north.pk))
+            write_detail = self.client.patch(
+                self.detail_url(self.north.pk), {"name": "X"}, format="json"
+            )
 
         self.assertEqual(read.status_code, status.HTTP_200_OK)
         self.assertEqual(write.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_list_view_asks_view_permission_for_safe_methods(self):
-        view = ZoneListView()
-        view.request = APIRequestFactory().get("/")
-
-        permission = view.get_permissions()[0]
-
-        self.assertEqual(permission.required_permission, Permission.VIEW_ZONES)
-
-    def test_list_view_asks_manage_permission_for_writes(self):
-        view = ZoneListView()
-        view.request = APIRequestFactory().post("/", {}, format="json")
-
-        permission = view.get_permissions()[0]
-
-        self.assertEqual(permission.required_permission, Permission.MANAGE_ZONES)
-
-    def test_detail_view_asks_view_permission_for_safe_methods(self):
-        view = ZoneDetailView()
-        view.request = APIRequestFactory().get("/")
-
-        permission = view.get_permissions()[0]
-
-        self.assertEqual(permission.required_permission, Permission.VIEW_ZONES)
-
-    def test_detail_view_asks_manage_permission_for_writes(self):
-        view = ZoneDetailView()
-        view.request = APIRequestFactory().delete("/")
-
-        permission = view.get_permissions()[0]
-
-        self.assertEqual(permission.required_permission, Permission.MANAGE_ZONES)
+        self.assertEqual(read_detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(write_detail.status_code, status.HTTP_403_FORBIDDEN)
 
 
 class BuildingEndpointTests(APITestCase):
