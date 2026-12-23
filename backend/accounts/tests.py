@@ -6,6 +6,8 @@ from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
 
 from structure.models import Building, Zone
 
@@ -263,3 +265,165 @@ class UserBuildingAssignmentTests(TestCase):
 
         self.assertEqual(set(self.tower_a.users.all()), {self.resident})
         self.assertEqual(self.tower_b.users.count(), 0)
+
+
+class JwtAuthenticationTests(TestCase):
+    """Standard SimpleJWT endpoints under `/api/auth/` (login, refresh, verify, logout)."""
+
+    PASSWORD = "secret123"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.users = {
+            role: User.objects.create_user(
+                username=f"user-{role}",
+                email=f"{role}@example.com",
+                password=cls.PASSWORD,
+                role=role,
+            )
+            for role in (User.Role.ADMIN, User.Role.RESIDENT, User.Role.SECURITY)
+        }
+        cls.zone = Zone.objects.create(name="Centro")
+        cls.tower = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=cls.zone
+        )
+        cls.users[User.Role.ADMIN].buildings.add(cls.tower)
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def obtain_tokens(self, email, password=None):
+        return self.client.post(
+            "/api/auth/login/",
+            {"email": email, "password": password or self.PASSWORD},
+            format="json",
+        )
+
+    def test_login_returns_token_pair_for_every_role(self):
+        for role, user in self.users.items():
+            with self.subTest(role=role):
+                response = self.obtain_tokens(user.email)
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertIn("access", response.json())
+                self.assertIn("refresh", response.json())
+
+    def test_login_with_wrong_password_is_unauthorized(self):
+        response = self.obtain_tokens("admin@example.com", password="wrong-password")
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_inactive_user_cannot_login(self):
+        User.objects.create_user(
+            username="inactive",
+            email="inactive@example.com",
+            password=self.PASSWORD,
+            role=User.Role.RESIDENT,
+            is_active=False,
+        )
+
+        response = self.obtain_tokens("inactive@example.com")
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_returns_new_access_and_rotates_refresh(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+
+        response = self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.json())
+        self.assertIn("refresh", response.json())
+        self.assertNotEqual(response.json()["refresh"], tokens["refresh"])
+
+    def test_rotated_refresh_token_cannot_be_reused(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+        self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+
+        response = self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_verify_accepts_valid_and_rejects_invalid_token(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+
+        valid = self.client.post(
+            "/api/auth/verify/", {"token": tokens["access"]}, format="json"
+        )
+        invalid = self.client.post(
+            "/api/auth/verify/", {"token": "invalid"}, format="json"
+        )
+
+        self.assertEqual(valid.status_code, status.HTTP_200_OK)
+        self.assertEqual(invalid.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_blacklisted_refresh_token_cannot_be_used_again(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+
+        logout = self.client.post(
+            "/api/auth/logout/", {"refresh": tokens["refresh"]}, format="json"
+        )
+        response = self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+
+        self.assertEqual(logout.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_access_token_authenticates_protected_building_list(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+
+        response = self.client.get("/api/buildings/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in response.json()], [self.tower.pk])
+
+    def test_protected_building_list_without_token_is_unauthorized(self):
+        response = self.client.get("/api/buildings/")
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_user_deactivated_after_token_issue_is_rejected(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+        self.users[User.Role.ADMIN].is_active = False
+        self.users[User.Role.ADMIN].save()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+
+        self.assertEqual(
+            self.client.get("/api/buildings/").status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+        refresh = self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+        self.assertEqual(refresh.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_resident_token_without_permission_is_forbidden(self):
+        tokens = self.obtain_tokens("resident@example.com").json()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+
+        self.assertEqual(
+            self.client.get("/api/buildings/").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_token_types_are_not_interchangeable(self):
+        tokens = self.obtain_tokens("admin@example.com").json()
+
+        as_refresh = self.client.post(
+            "/api/auth/refresh/", {"refresh": tokens["access"]}, format="json"
+        )
+        self.assertEqual(as_refresh.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['refresh']}")
+        self.assertEqual(
+            self.client.get("/api/buildings/").status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )

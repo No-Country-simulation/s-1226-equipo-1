@@ -18,9 +18,19 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework_simplejwt.views import (
+    TokenBlacklistView,
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/auth/login/", TokenObtainPairView.as_view(), name="auth_login"),
+    path("api/auth/refresh/", TokenRefreshView.as_view(), name="auth_refresh"),
+    path("api/auth/verify/", TokenVerifyView.as_view(), name="auth_verify"),
+    path("api/auth/logout/", TokenBlacklistView.as_view(), name="auth_logout"),
     path("api/", include("structure.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

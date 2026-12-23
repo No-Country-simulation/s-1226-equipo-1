@@ -400,4 +400,4 @@ Ejemplo que las separa: una residente asignada a la Torre A, sin `view_buildings
 ## Qué sigue (todavía no implementado)
 
 1. **Mismo patrón en el resto de las vistas** (#13): `ZoneListView`, `ZoneDetailView`, `UnitListView` y `UnitDetailView` todavía no tienen permisos.
-2. **Login, JWT e invitaciones** (#12): quedan fuera de este PR a propósito.
+2. **Login, JWT e invitaciones** (#12): quedan fuera de este PR a propósito. La parte de JWT se implementó después; ver [9-autenticacion-jwt.md](./9-autenticacion-jwt.md).
