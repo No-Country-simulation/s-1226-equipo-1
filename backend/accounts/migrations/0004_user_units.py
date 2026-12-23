@@ -4,16 +4,17 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0003_user_buildings'),
-        ('structure', '0002_unit'),
+        ("accounts", "0003_user_buildings"),
+        ("structure", "0002_unit"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='units',
-            field=models.ManyToManyField(blank=True, related_name='users', to='structure.unit'),
+            model_name="user",
+            name="units",
+            field=models.ManyToManyField(
+                blank=True, related_name="users", to="structure.unit"
+            ),
         ),
     ]

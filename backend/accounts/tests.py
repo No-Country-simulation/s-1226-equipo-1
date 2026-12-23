@@ -303,9 +303,7 @@ class UserUnitAssignmentTests(TestCase):
     def test_user_can_be_assigned_to_multiple_units(self):
         self.resident.units.add(self.unit_a, self.unit_b)
 
-        self.assertEqual(
-            set(self.resident.units.all()), {self.unit_a, self.unit_b}
-        )
+        self.assertEqual(set(self.resident.units.all()), {self.unit_a, self.unit_b})
 
     def test_unit_sees_its_assigned_users_via_related_name(self):
         self.resident.units.add(self.unit_a)
@@ -645,9 +643,7 @@ class UserAdminEndpointTests(TestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            set(self.target.buildings.all()), {self.tower_a, self.tower_b}
-        )
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a, self.tower_b})
         self.assertEqual(set(self.target.units.all()), {self.unit_a})
 
     def test_admin_can_clear_assignments(self):
@@ -734,9 +730,7 @@ class InvitationCreateEndpointTests(TestCase):
         return self.client.post(reverse("invitation-create"), data, format="json")
 
     def token_from_last_email(self):
-        match = re.search(
-            r"[?&]token=([A-Za-z0-9_\-]+)", mail.outbox[-1].body
-        )
+        match = re.search(r"[?&]token=([A-Za-z0-9_\-]+)", mail.outbox[-1].body)
         self.assertIsNotNone(match, "el mail no contiene el link con token")
         return match.group(1)
 
@@ -769,9 +763,7 @@ class InvitationCreateEndpointTests(TestCase):
         self.client.force_authenticate(user=self.admin)
         before = timezone.now()
 
-        response = self.invite(
-            buildings=[self.tower_a.pk], units=[self.unit_a.pk]
-        )
+        response = self.invite(buildings=[self.tower_a.pk], units=[self.unit_a.pk])
         after = timezone.now()
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -782,9 +774,7 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(list(invitation.units.all()), [self.unit_a])
         self.assertEqual(invitation.created_by, self.admin)
         self.assertIsNone(invitation.used_at)
-        self.assertGreaterEqual(
-            invitation.expires_at, before + timedelta(hours=72)
-        )
+        self.assertGreaterEqual(invitation.expires_at, before + timedelta(hours=72))
         self.assertLessEqual(invitation.expires_at, after + timedelta(hours=72))
 
         self.assertEqual(len(mail.outbox), 1)
@@ -798,9 +788,7 @@ class InvitationCreateEndpointTests(TestCase):
             invitation.token_hash,
             hashlib.sha256(token.encode("utf-8")).hexdigest(),
         )
-        self.assertIn(
-            f"{settings.FRONTEND_URL}/activate?token={token}", message.body
-        )
+        self.assertIn(f"{settings.FRONTEND_URL}/activate?token={token}", message.body)
 
     def test_response_does_not_expose_token_or_expiry(self):
         self.client.force_authenticate(user=self.admin)
@@ -808,9 +796,7 @@ class InvitationCreateEndpointTests(TestCase):
         response = self.invite()
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            set(response.json()), {"email", "role", "buildings", "units"}
-        )
+        self.assertEqual(set(response.json()), {"email", "role", "buildings", "units"})
 
     def test_each_invitation_gets_a_distinct_token(self):
         self.client.force_authenticate(user=self.admin)
@@ -822,16 +808,12 @@ class InvitationCreateEndpointTests(TestCase):
 
         self.assertNotEqual(first_token, second_token)
         self.assertEqual(Invitation.objects.count(), 2)
-        self.assertEqual(
-            Invitation.objects.values("token_hash").distinct().count(), 2
-        )
+        self.assertEqual(Invitation.objects.values("token_hash").distinct().count(), 2)
 
     def test_security_invitation_can_have_buildings_without_units(self):
         self.client.force_authenticate(user=self.admin)
 
-        response = self.invite(
-            role=User.Role.SECURITY, buildings=[self.tower_a.pk]
-        )
+        response = self.invite(role=User.Role.SECURITY, buildings=[self.tower_a.pk])
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         invitation = Invitation.objects.get()
@@ -912,9 +894,7 @@ class InvitationCreateEndpointTests(TestCase):
         response = self.invite()
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn(
-            "https://app.example.com/activate?token=", mail.outbox[0].body
-        )
+        self.assertIn("https://app.example.com/activate?token=", mail.outbox[0].body)
         self.assertNotIn("//activate", mail.outbox[0].body)
 
 
@@ -1150,9 +1130,7 @@ class InvitationActivateEndpointTests(TestCase):
             {"token": ["La invitación fue reemplazada por una más nueva."]},
         )
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            User.objects.get(username="nuevo").role, User.Role.RESIDENT
-        )
+        self.assertEqual(User.objects.get(username="nuevo").role, User.Role.RESIDENT)
 
     def test_inviting_someone_else_does_not_replace_the_invitation(self):
         token = self.invite()
