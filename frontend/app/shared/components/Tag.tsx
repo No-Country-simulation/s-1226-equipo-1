@@ -1,4 +1,5 @@
 import React from 'react';
+import { buildClassName } from '../utils/build-class-name.js';
 
 export type TagVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type TagSize = 'sm' | 'md' | 'lg';
@@ -36,7 +37,7 @@ export const Tag: React.FC<TagProps> = ({
     size = 'md',
     icon,
     iconPosition = 'start',
-    className = '',
+    className,
     children,
     ...rest
 }) => {
@@ -46,7 +47,10 @@ export const Tag: React.FC<TagProps> = ({
     const renderedIcon = icon ? (
         <span
             aria-hidden={!hasChildren ? undefined : true}
-            className={`inline-flex shrink-0 items-center justify-center ${iconSizeClasses[size]}`}
+            className={buildClassName(
+                'inline-flex shrink-0 items-center justify-center',
+                iconSizeClasses[size]
+            )}
         >
             {icon}
         </span>
@@ -54,7 +58,12 @@ export const Tag: React.FC<TagProps> = ({
 
     return (
         <span
-            className={`inline-flex items-center justify-center rounded-full border font-medium leading-snug break-words ${sizeClasses[size]} ${variantClasses[variant]} ${className}`.trim()}
+            className={buildClassName(
+                'inline-flex items-center justify-center rounded-full border font-medium leading-snug break-words',
+                sizeClasses[size],
+                variantClasses[variant],
+                className
+            )}
             {...rest}
         >
             {iconPosition === 'start' && renderedIcon}
