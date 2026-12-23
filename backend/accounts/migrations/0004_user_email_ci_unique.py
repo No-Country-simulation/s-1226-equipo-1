@@ -5,16 +5,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0003_user_buildings'),
-        ('auth', '0012_alter_user_first_name_max_length'),
-        ('structure', '0002_unit'),
+        ("accounts", "0003_user_buildings"),
+        ("auth", "0012_alter_user_first_name_max_length"),
+        ("structure", "0002_unit"),
     ]
 
     operations = [
         migrations.AddConstraint(
-            model_name='user',
-            constraint=models.UniqueConstraint(django.db.models.functions.text.Lower('email'), name='accounts_user_email_ci_unique', violation_error_message='Ya existe un usuario con ese email.'),
+            model_name="user",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Lower("email"),
+                name="accounts_user_email_ci_unique",
+                violation_error_message="Ya existe un usuario con ese email.",
+            ),
         ),
     ]
