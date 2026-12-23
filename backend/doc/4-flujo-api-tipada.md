@@ -209,7 +209,7 @@ Levanta el servidor de desarrollo en `http://127.0.0.1:8000`. Se reinicia solo c
 | `POST /api/zones/` con `name` vacío o de más de 100 caracteres | `400`: el serializer aplica `blank` y `max_length` del modelo |
 | `GET /api/zones/999/` | `404`: lo resuelve `get_object_or_404` |
 | `DELETE` de una zona con edificios | `409` con `{"detail": ...}`: la vista atrapa `ProtectedError` ([ADR 0001](../../docs/decisiones-adr/0001-zona-con-edificios-no-se-borra.md)) |
-| `DELETE` de una zona vacía | `204` sin cuerpo |
+| `DELETE` de una zona vacía | `404`: hoy una zona sin edificios no entra en el alcance por usuario (ver [Usuarios paso a paso](8-usuarios-paso-a-paso.md)), así que la vista ni la encuentra y la zona queda en la base. Antes de ese alcance respondía `204` sin cuerpo |
 
 Abrir la misma URL en el navegador muestra la *Browsable API* de DRF: una página HTML con la respuesta y un formulario para hacer `POST`. Viene activada por defecto.
 
@@ -230,7 +230,7 @@ Las vistas genéricas de DRF ya implementan los métodos de un CRUD. Solo hay qu
 
 Edificios ya usa vistas genéricas (`BuildingListView` y `BuildingDetailView`, ruta `buildings/<int:pk>/`). Como la vista declara su serializer, la *Browsable API* precarga el formulario con los datos actuales y ofrece la pestaña *HTML form*.
 
-Zonas también usa vistas genéricas. `ZoneDetailView` reescribe `destroy`: llama a `super().destroy()` y convierte `ProtectedError` en `409`. Las pruebas dan los mismos resultados que con `APIView` (`409`, `204`, `404`, `400`), más `PATCH`, que viene incluido.
+Zonas también usa vistas genéricas. `ZoneDetailView` reescribe `destroy`: llama a `super().destroy()` y convierte `ProtectedError` en `409`. Las pruebas dan los mismos resultados que con `APIView` (`409`, `404`, `400`), más `PATCH`, que viene incluido. El `404` incluye el borrado de una zona vacía: desde el alcance por usuario, esa zona queda fuera del queryset y nunca llega al `204` de `destroy()` (antes de ese alcance, borrarla respondía `204`).
 
 La comparativa completa entre los dos niveles está en [Conceptos de Django](5-conceptos-de-django.md#de-apiview-a-vistas-genéricas).
 
@@ -265,7 +265,7 @@ Crea una base de prueba aparte (`test_<nombre de la base>`), corre los tests y l
 
 | Grupo | Qué comprueban |
 |-------|----------------|
-| Zonas | Listar, crear, `400` por nombre vacío o de más de 100 caracteres, ver, `404`, `PUT`, `PATCH`, `204` al borrar una zona vacía, `409` al borrar una zona con edificios y `404` al borrar una zona inexistente |
+| Zonas | Listar, crear, `400` por nombre vacío o de más de 100 caracteres, ver, `404`, `PUT`, `PATCH`, `404` al borrar una zona vacía (queda fuera del alcance y no se borra), `409` al borrar una zona con edificios y `404` al borrar una zona inexistente |
 | Edificios | Listar, crear, `400` por pisos negativos o zona inexistente, `404`, `PATCH` y `204` al borrar |
 
 Cada test verifica el código de estado y también el efecto en la base: que el registro exista, haya cambiado o ya no esté.

@@ -7,12 +7,17 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory
 
 from structure.models import Building, Zone
 
 from .models import User
-from .permissions import ROLE_PERMISSIONS, has_app_permission
+from .permissions import (
+    ROLE_PERMISSIONS,
+    Permission,
+    ViewManagePermissionMixin,
+    has_app_permission,
+)
 
 
 class UserModelTests(TestCase):
@@ -265,6 +270,33 @@ class UserBuildingAssignmentTests(TestCase):
 
         self.assertEqual(set(self.tower_a.users.all()), {self.resident})
         self.assertEqual(self.tower_b.users.count(), 0)
+
+
+class ViewManagePermissionMixinTests(TestCase):
+    class DummyView(ViewManagePermissionMixin):
+        view_permission = Permission.VIEW_BUILDINGS
+        manage_permission = Permission.MANAGE_BUILDINGS
+
+    def permission_for(self, method):
+        view = self.DummyView()
+        view.request = APIRequestFactory().generic(method, "/")
+
+        permissions = view.get_permissions()
+        permission = permissions[0]
+
+        return permission.required_permission
+
+    def test_safe_methods_require_view_permission(self):
+        for method in ("GET", "HEAD", "OPTIONS"):
+            with self.subTest(method=method):
+                self.assertEqual(self.permission_for(method), Permission.VIEW_BUILDINGS)
+
+    def test_other_methods_require_manage_permission(self):
+        for method in ("POST", "PUT", "PATCH", "DELETE"):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    self.permission_for(method), Permission.MANAGE_BUILDINGS
+                )
 
 
 class JwtAuthenticationTests(TestCase):

@@ -2,7 +2,7 @@
 
 Este documento sigue el orden en que se construye la base de usuarios. El diseño completo —roles y permisos— está en [3-usuarios-y-roles.md](./3-usuarios-y-roles.md). Acá va solo lo implementado, paso por paso, con el porqué de cada pieza.
 
-Estado al escribir esto: la app `accounts`, el modelo `User` propio, el registro en `/admin`, la cuenta técnica, el campo `role`, la asignación usuario ↔ edificio, el mapa de permisos y su aplicación en las vistas de edificios están implementados.
+Estado al escribir esto: la app `accounts`, el modelo `User` propio, el registro en `/admin`, la cuenta técnica, el campo `role`, la asignación usuario ↔ edificio, el mapa de permisos y su aplicación en las vistas de edificios y de zonas están implementados.
 
 ## Paso 1: una app `accounts` para el usuario
 
@@ -250,6 +250,8 @@ from .models import User
 
 
 class Permission(models.TextChoices):
+    VIEW_ZONES = "view_zones", "View zones"
+    MANAGE_ZONES = "manage_zones", "Manage zones"
     VIEW_BUILDINGS = "view_buildings", "View buildings"
     MANAGE_BUILDINGS = "manage_buildings", "Manage buildings"
     MANAGE_RESIDENTS = "manage_residents", "Manage residents"
@@ -262,6 +264,8 @@ class Permission(models.TextChoices):
 ROLE_PERMISSIONS = {
     User.Role.ADMIN: frozenset(
         {
+            Permission.VIEW_ZONES,
+            Permission.MANAGE_ZONES,
             Permission.VIEW_BUILDINGS,
             Permission.MANAGE_BUILDINGS,
             Permission.MANAGE_RESIDENTS,
@@ -326,7 +330,7 @@ Reparto de responsabilidades de DRF:
 
 | Paso | Quién | Qué decide |
 |------|-------|-----------|
-| 1 | `get_permissions()` de la vista | **Qué** permiso corresponde a este método — no el sí/no, solo cuál preguntar |
+| 1 | `get_permissions()` del mixin | **Qué** permiso corresponde a este método — no el sí/no, solo cuál preguntar |
 | 2 | `HasAppPermission.has_permission()` | **Si** el rol del usuario tiene ese permiso en `ROLE_PERMISSIONS` |
 | 3 | `get_queryset()` de la vista | **Qué** filas ve ese usuario (el alcance por edificios asignados) |
 
@@ -347,23 +351,30 @@ class HasAppPermission(BasePermission):
 
 El permiso viaja **en la instancia**: la vista crea la instancia con el permiso que corresponde a cada método. La firma de `has_permission` sigue recibiendo `view` porque DRF lo exige, pero ya no se usa.
 
+Ese `get_permissions()` no se repite en cada vista: vive una sola vez en `ViewManagePermissionMixin`, y cada vista solo declara qué permiso pide para leer y cuál para escribir.
+
 ```python
-# structure/views.py
-from rest_framework.permissions import SAFE_METHODS
-
-from accounts.permissions import HasAppPermission, Permission
-
-
-class BuildingListView(generics.ListCreateAPIView):
-    view_permission = Permission.VIEW_BUILDINGS
-    manage_permission = Permission.MANAGE_BUILDINGS
-    queryset = Building.objects.all()
-    serializer_class = BuildingSerializer
+# accounts/permissions.py
+class ViewManagePermissionMixin:
+    view_permission = None
+    manage_permission = None
 
     def get_permissions(self):
         if self.request.method in SAFE_METHODS:
             return [HasAppPermission(self.view_permission)]
         return [HasAppPermission(self.manage_permission)]
+```
+
+```python
+# structure/views.py
+from accounts.permissions import Permission, ViewManagePermissionMixin
+
+
+class BuildingListView(ViewManagePermissionMixin, generics.ListCreateAPIView):
+    view_permission = Permission.VIEW_BUILDINGS
+    manage_permission = Permission.MANAGE_BUILDINGS
+    queryset = Building.objects.all()
+    serializer_class = BuildingSerializer
 
     def get_queryset(self):
         return Building.objects.filter(users=self.request.user)
@@ -371,11 +382,13 @@ class BuildingListView(generics.ListCreateAPIView):
 
 `BuildingDetailView` usa el mismo patrón (`view_buildings` para GET, `manage_buildings` para PUT/PATCH/DELETE) y filtra igual. La diferencia visible: en la de detalle, DRF usa ese mismo queryset para buscar el objeto por su `pk`, así que un edificio no asignado da **404**, no 403.
 
+`ZoneListView` y `ZoneDetailView` usan el mismo mixin, con `view_zones` para GET y `manage_zones` para POST/PUT/PATCH/DELETE. Su alcance es por los edificios asignados a la usuaria: solo ven las zonas que tienen al menos un edificio con esa usuaria asignada (`buildings__users`), con `distinct()` para no repetir una zona con varios de sus edificios.
+
 **El flujo completo de una petición, paso a paso:**
 
 ```text
 1. Llega un GET a /api/buildings/
-   → get_permissions() ve que GET está en SAFE_METHODS
+   → get_permissions() del mixin ve que GET está en SAFE_METHODS
    → devuelve [HasAppPermission(VIEW_BUILDINGS)]
 
 2. DRF llama has_permission() sobre esa instancia
@@ -399,5 +412,5 @@ Ejemplo que las separa: una residente asignada a la Torre A, sin `view_buildings
 
 ## Qué sigue (todavía no implementado)
 
-1. **Mismo patrón en el resto de las vistas** (#13): `ZoneListView`, `ZoneDetailView`, `UnitListView` y `UnitDetailView` todavía no tienen permisos.
+1. **Mismo patrón en el resto de las vistas** (#13): `UnitListView` y `UnitDetailView` todavía no tienen permisos. Las de zonas ya los tienen, igual que las de edificios.
 2. **Login, JWT e invitaciones** (#12): quedan fuera de este PR a propósito. La parte de JWT se implementó después; ver [9-autenticacion-jwt.md](./9-autenticacion-jwt.md).
