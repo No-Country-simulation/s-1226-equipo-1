@@ -60,11 +60,12 @@ class HasAppPermission(BasePermission):
 
 
 class ViewManagePermissionMixin:
-    """Views declare ``view_permission`` and ``manage_permission``.
-
-    Safe methods require ``view_permission``; every other method requires
-    ``manage_permission``.
-    """
+    # Views declare ``view_permission`` and ``manage_permission``.
+    # Safe methods require ``view_permission``; every other method requires
+    # ``manage_permission``.
+    # A plain comment, not a docstring: drf-spectacular would publish a
+    # docstring inherited from this mixin as the description of every
+    # operation of the views that use it.
 
     view_permission = None
     manage_permission = None
