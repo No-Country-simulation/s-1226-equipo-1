@@ -478,10 +478,17 @@ class UserAdminEndpointTests(TestCase):
         cls.tower_b = Building.objects.create(
             name="Torre B", address="Calle 2", floors=8, zone=cls.zone
         )
+        cls.tower_c = Building.objects.create(
+            name="Torre C", address="Calle 3", floors=6, zone=cls.zone
+        )
         cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.unit_a2 = Unit.objects.create(name="102", building=cls.tower_a)
+        cls.unit_b = Unit.objects.create(name="201", building=cls.tower_b)
+        cls.unit_c = Unit.objects.create(name="301", building=cls.tower_c)
         cls.admin = User.objects.create_user(
             username="boss", email="boss@example.com", role=User.Role.ADMIN
         )
+        cls.admin.buildings.add(cls.tower_a, cls.tower_b)
         cls.resident = User.objects.create_user(
             username="vecina", email="vecina@example.com", role=User.Role.RESIDENT
         )
@@ -677,6 +684,101 @@ class UserAdminEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(set(self.target.units.all()), {self.unit_a})
 
+    def test_admin_cannot_assign_a_building_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"buildings": [self.tower_a.pk, self.tower_c.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_admin_cannot_assign_a_unit_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [self.unit_c.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_unit_must_belong_to_a_building_assigned_to_the_user(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [self.unit_b.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_removing_a_building_with_its_unit_still_assigned_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"buildings": []}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_patching_units_from_an_already_assigned_building_succeeds(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"units": [self.unit_a2.pk]}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.units.all()), {self.unit_a2})
+
+    def test_invalid_assignment_does_not_partially_change_role_or_assignments(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": User.Role.SECURITY, "buildings": [], "units": [self.unit_a.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.RESIDENT)
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_role_only_patch_does_not_reject_existing_legacy_assignments(self):
+        self.target.units.set([self.unit_b])
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": User.Role.SECURITY},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.SECURITY)
+        self.assertEqual(set(self.target.units.all()), {self.unit_b})
+
     def test_admin_cannot_change_username_or_email(self):
         self.client.force_authenticate(user=self.admin)
 
@@ -702,10 +804,16 @@ class InvitationCreateEndpointTests(TestCase):
         cls.tower_b = Building.objects.create(
             name="Torre B", address="Calle 2", floors=8, zone=cls.zone
         )
+        cls.tower_c = Building.objects.create(
+            name="Torre C", address="Calle 3", floors=6, zone=cls.zone
+        )
         cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.unit_b = Unit.objects.create(name="201", building=cls.tower_b)
+        cls.unit_c = Unit.objects.create(name="301", building=cls.tower_c)
         cls.admin = User.objects.create_user(
             username="boss", email="boss@example.com", role=User.Role.ADMIN
         )
+        cls.admin.buildings.add(cls.tower_a, cls.tower_b)
         cls.resident = User.objects.create_user(
             username="vecina", email="vecina@example.com", role=User.Role.RESIDENT
         )
@@ -876,6 +984,42 @@ class InvitationCreateEndpointTests(TestCase):
         self.client.force_authenticate(user=self.admin)
 
         response = self.invite(units=[999])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_unit_without_assigned_building_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(units=[self.unit_a.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_invitation_unit_must_belong_to_an_included_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_b.pk], units=[self.unit_a.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_admin_cannot_invite_with_building_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_c.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_admin_cannot_invite_with_unit_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_c.pk], units=[self.unit_c.pk])
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(Invitation.objects.exists())
