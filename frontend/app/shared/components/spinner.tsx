@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { buildClassName } from "../utils/build-class-name.js";
 
 export type SpinnerSize = "sm" | "md" | "lg";
 
@@ -17,7 +18,7 @@ const sizeClasses: Record<SpinnerSize, string> = {
 export function Spinner({
   size = "md",
   label,
-  className = "",
+  className,
   ...props
 }: SpinnerProps) {
   return (
@@ -26,10 +27,11 @@ export function Spinner({
         aria-hidden="true"
         viewBox="0 0 24 24"
         fill="none"
-        //TODO: resolver con join-classes o una utilidad similar
-        className={["animate-spin text-current", sizeClasses[size], className]
-          .filter(Boolean)
-          .join(" ")}
+        className={buildClassName(
+          "animate-spin text-current",
+          sizeClasses[size],
+          className
+        )}
         {...props}
       >
         <circle
