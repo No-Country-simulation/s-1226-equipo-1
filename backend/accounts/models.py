@@ -1,3 +1,4 @@
+import hashlib
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -82,3 +83,7 @@ class Invitation(models.Model):
 
     def __str__(self):
         return self.email
+
+    @staticmethod
+    def hash_token(raw_token):
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
