@@ -175,10 +175,12 @@ Prueba en la consola:
 ```python
 from structure.serializers import BuildingSerializer
 
-BuildingSerializer()   # shows the fields and validators derived from the model
-s = BuildingSerializer(data={"name": "Torre", "address": "Calle 1", "floors": -3, "zone": 999})
-s.is_valid()           # False
-s.errors               # floors below 0 and nonexistent zone
+BuildingSerializer()  # shows the fields and validators derived from the model
+s = BuildingSerializer(
+    data={"name": "Torre", "address": "Calle 1", "floors": -3, "zone": 999}
+)
+s.is_valid()  # False
+s.errors  # floors below 0 and nonexistent zone
 ```
 
 Las reglas de validación (`max_length`, `min_value=0`, que la zona exista) no se escribieron en el serializer: las toma del modelo. **La fuente de verdad de los tipos es el modelo.**
