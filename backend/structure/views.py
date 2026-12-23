@@ -90,6 +90,9 @@ class ScopedUnitMixin:
 
     def get_serializer(self, *args, **kwargs):
         serializer = super().get_serializer(*args, **kwargs)
+        # The API docs are generated without a logged-in user.
+        if getattr(self, "swagger_fake_view", False):
+            return serializer
         target = getattr(serializer, "child", serializer)
         target.fields["building"].queryset = Building.objects.filter(
             users=self.request.user

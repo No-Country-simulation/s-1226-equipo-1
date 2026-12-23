@@ -2,7 +2,7 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APIRequestFactory, APITestCase
+from rest_framework.test import APIClient, APIRequestFactory, APITestCase
 
 from accounts.models import User
 from accounts.permissions import Permission
@@ -702,3 +702,36 @@ class UnitPermissionTests(APITestCase):
         permission = view.get_permissions()[0]
 
         self.assertEqual(permission.required_permission, Permission.MANAGE_UNITS)
+
+
+class UnitSchemaTests(APITestCase):
+    """The API docs are generated without a logged-in user."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.schema = (
+            APIClient().get(reverse("schema"), HTTP_ACCEPT="application/json").json()
+        )
+
+    def test_schema_describes_the_unit_fields(self):
+        self.assertIn("Unit", self.schema["components"]["schemas"])
+        self.assertEqual(
+            set(self.schema["components"]["schemas"]["Unit"]["properties"]),
+            {"id", "name", "building"},
+        )
+
+    def test_schema_describes_the_unit_list_as_an_array(self):
+        operation = self.schema["paths"][reverse("unit-list")]["get"]
+
+        content = operation["responses"]["200"].get("content")
+        self.assertIsNotNone(content)
+        self.assertEqual(content["application/json"]["schema"]["type"], "array")
+
+    def test_schema_describes_the_body_to_create_a_unit(self):
+        operation = self.schema["paths"][reverse("unit-list")]["post"]
+
+        self.assertIn("requestBody", operation)
+        self.assertEqual(
+            operation["requestBody"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/UnitRequest"},
+        )
