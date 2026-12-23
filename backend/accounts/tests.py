@@ -1037,12 +1037,12 @@ class InvitationActivateEndpointTests(TestCase):
     def setUp(self):
         self.client = APIClient()
 
-    def invite(self):
+    def invite(self, email="nuevo@example.com", role=User.Role.RESIDENT):
         admin_client = APIClient()
         admin_client.force_authenticate(user=self.admin)
         response = admin_client.post(
             reverse("invitation-create"),
-            {"email": "nuevo@example.com", "role": User.Role.RESIDENT},
+            {"email": email, "role": role},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -1085,6 +1085,31 @@ class InvitationActivateEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.json(), {"token": ["La invitación ya fue usada."]})
         self.assertFalse(User.objects.filter(username="otra").exists())
+
+    def test_a_new_invitation_replaces_the_previous_one(self):
+        old_token = self.invite(role=User.Role.ADMIN)
+        new_token = self.invite(email="Nuevo@Example.com", role=User.Role.RESIDENT)
+
+        rejected = self.activate(old_token)
+        accepted = self.activate(new_token)
+
+        self.assertEqual(rejected.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            rejected.json(),
+            {"token": ["La invitación fue reemplazada por una más nueva."]},
+        )
+        self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            User.objects.get(username="nuevo").role, User.Role.RESIDENT
+        )
+
+    def test_inviting_someone_else_does_not_replace_the_invitation(self):
+        token = self.invite()
+        self.invite(email="otra@example.com")
+
+        response = self.activate(token)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_invalid_data_does_not_use_up_the_invitation(self):
         token = self.invite()

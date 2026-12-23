@@ -90,6 +90,13 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
         if invitation.expires_at <= timezone.now():
             raise serializers.ValidationError({"token": "La invitación venció."})
 
+        if Invitation.objects.filter(
+            email__iexact=invitation.email, pk__gt=invitation.pk
+        ).exists():
+            raise serializers.ValidationError(
+                {"token": "La invitación fue reemplazada por una más nueva."}
+            )
+
         if User.objects.filter(email__iexact=invitation.email).exists():
             raise serializers.ValidationError({"email": EMAIL_TAKEN_MESSAGE})
         if User.objects.filter(username=attrs["username"]).exists():
