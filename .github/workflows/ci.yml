@@ -1,14 +1,11 @@
 name: Ediflow CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: ["main"]
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - ".github/workflows/ci.yml"
-      - "!backend/**/*.md"
-      - "!frontend/**/*.md"
 
 jobs:
   detect-changes:
@@ -25,18 +22,21 @@ jobs:
 
       - name: Set backend/frontend outputs from the files changed by this PR
         id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           backend=false
           frontend=false
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
           while IFS= read -r file; do
             case "$file" in
               *.md) ;;
+              .github/workflows/ci.yml) backend=true; frontend=true ;;
               backend/*) backend=true ;;
               frontend/*) frontend=true ;;
             esac
-          done < <(git diff --name-only \
-            "${{ github.event.pull_request.base.sha }}" \
-            "${{ github.event.pull_request.head.sha }}")
+          done <<< "$files"
           echo "backend=$backend" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
 
@@ -85,7 +85,7 @@ jobs:
 
     env:
       SECRET_KEY: ci-secret-key-not-for-production-1234567890
-      DATABASE_URL: "sqlite:///:memory:"
+      DATABASE_URL: "postgres://ci:ci@localhost:5432/ci"
 
     steps:
       - name: Check out repository
@@ -115,20 +115,19 @@ jobs:
 
   ci-summary:
     name: CI summary (fails if a job that ran failed or was cancelled)
-    needs: [backend-ci, frontend-ci]
+    needs: [detect-changes, backend-ci, frontend-ci]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fail if Backend CI or Frontend CI failed or was cancelled
+      - name: Fail if a job that ran failed or was cancelled
         env:
+          DETECT_RESULT: "${{ needs['detect-changes'].result }}"
           BACKEND_RESULT: "${{ needs['backend-ci'].result }}"
           FRONTEND_RESULT: "${{ needs['frontend-ci'].result }}"
         run: |
+          echo "detect-changes: $DETECT_RESULT"
           echo "backend-ci: $BACKEND_RESULT"
           echo "frontend-ci: $FRONTEND_RESULT"
-          case "$BACKEND_RESULT:$FRONTEND_RESULT" in
-            failure:*|*:failure|cancelled:*|*:cancelled)
-              echo "Some job failed or was cancelled"
-              exit 1
-              ;;
+          case "$DETECT_RESULT:$BACKEND_RESULT:$FRONTEND_RESULT" in
+            *failure*|*cancelled*) echo "Some job failed or was cancelled"; exit 1 ;;
           esac
