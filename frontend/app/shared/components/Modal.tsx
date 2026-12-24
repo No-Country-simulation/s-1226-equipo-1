@@ -103,7 +103,8 @@ export function Modal({
         };
     }, [open, phase, backgroundContainerId]);
 
-    // Focus inicial + Escape + Focus trap por teclado
+    // Initial focus. Kept apart from the keyboard effect: that one runs again whenever
+    // `onClose` changes, and it would steal the focus while the user is typing.
     useEffect(() => {
         if (!open) return;
 
@@ -113,6 +114,13 @@ export function Modal({
             const focusables = dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
             (focusables[0] ?? dialog).focus();
         }, 10);
+
+        return () => window.clearTimeout(focusTimer);
+    }, [open]);
+
+    // Escape + focus trap por teclado
+    useEffect(() => {
+        if (!open) return;
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape" && closeOnEscape) {
@@ -146,10 +154,7 @@ export function Modal({
         };
 
         document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            window.clearTimeout(focusTimer);
-            document.removeEventListener("keydown", handleKeyDown);
-        };
+        return () => document.removeEventListener("keydown", handleKeyDown);
     }, [open, closeOnEscape, onClose]);
 
     const isClosed = phase === "closed" && !open;
@@ -202,11 +207,10 @@ export function Modal({
                             <Button
                                 type="button"
                                 variant="ghost"
+                                icon="✕"
                                 aria-label={closeButtonLabel}
                                 onClick={onClose}
-                            >
-                                ✕
-                            </Button>
+                            />
                         )}
                     </header>
                 )}
