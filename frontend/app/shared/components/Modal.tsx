@@ -51,6 +51,11 @@ export function Modal({
 
     const [phase, setPhase] = useState<ModalPhase>(open ? "open" : "closed");
 
+    // Start closing while rendering, not in the effect, to avoid an extra render
+    if (!open && phase === "open") {
+        setPhase("closing");
+    }
+
     // Transiciones open -> closing -> closed manteniendo el componente montado
     useEffect(() => {
         if (open) {
@@ -59,7 +64,6 @@ export function Modal({
             return () => cancelAnimationFrame(frame);
         }
 
-        setPhase((prev) => (prev === "closed" ? "closed" : "closing"));
         const timer = window.setTimeout(() => {
             setPhase("closed");
             openerRef.current?.focus?.();
