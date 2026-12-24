@@ -1,6 +1,11 @@
 # Instrucciones para agentes
 
-Reglas para todo el repositorio. Cada aplicación suma las suyas: [`frontend/AGENTS.md`](frontend/AGENTS.md) y [`backend/AGENTS.md`](backend/AGENTS.md). Para levantar el proyecto, ver el [README](README.md).
+Reglas para todo el repositorio. Cada aplicación suma las suyas: [`frontend/AGENTS.md`](frontend/AGENTS.md) y [`backend/AGENTS.md`](backend/AGENTS.md).
+
+## Cómo escribir estas reglas
+
+- Cada regla se entiende sin abrir otro archivo. Si necesita un motivo, va en la misma línea.
+- Nombrar un archivo o una función solo si hay que usarlo o no hay que tocarlo. Para mostrar un patrón, escribir un ejemplo corto acá.
 
 ## Idioma
 
@@ -9,9 +14,9 @@ Reglas para todo el repositorio. Cada aplicación suma las suyas: [`frontend/AGE
 
 ## Arquitectura
 
-- Leer [`docs/decisiones-adr/`](docs/decisiones-adr/README.md) antes de cambiar una decisión de diseño.
-- No reescribir un ADR aceptado: crear uno nuevo que lo reemplace.
-- El contrato OpenAPI es la fuente única de los tipos del frontend (ADR 0005). Si cambia la API, regenerarlo desde `frontend/` con `npm run gen:api` e incluir los archivos generados en el mismo PR.
+- Las decisiones de diseño y sus motivos están en `docs/decisiones-adr/`. Consultarlas solo antes de cambiar una.
+- No reescribir una decisión aceptada: crear un archivo nuevo que la reemplace.
+- Los tipos y las validaciones del frontend se generan desde la API, para que no se desactualicen. Si cambia la API, ejecutar `npm run gen:api` desde `frontend/` e incluir los archivos generados en el mismo PR.
 
 ## Commits y PR
 
