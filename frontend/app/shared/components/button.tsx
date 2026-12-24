@@ -28,7 +28,14 @@ type ButtonAsAnchorProps = ButtonBaseProps &
     disabled?: boolean;
   };
 
-export type ButtonProps = ButtonAsButtonProps | ButtonAsAnchorProps;
+// An icon alone says nothing to a screen reader, so it needs a name.
+type AccessibleNameProps =
+  | { children: NonNullable<React.ReactNode> }
+  | { children?: never; "aria-label": string }
+  | { children?: never; "aria-labelledby": string };
+
+export type ButtonProps = (ButtonAsButtonProps | ButtonAsAnchorProps) &
+  AccessibleNameProps;
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-primary text-white hover:bg-primary/90 active:bg-primary/80",
