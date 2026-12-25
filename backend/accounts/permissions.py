@@ -9,7 +9,7 @@ class Permission(models.TextChoices):
     MANAGE_ZONES = "manage_zones", "Manage zones"
     VIEW_BUILDINGS = "view_buildings", "View buildings"
     MANAGE_BUILDINGS = "manage_buildings", "Manage buildings"
-    MANAGE_RESIDENTS = "manage_residents", "Manage residents"
+    MANAGE_USERS = "manage_users", "Manage users"
     VIEW_LOGBOOK = "view_logbook", "View logbook"
     EDIT_LOGBOOK = "edit_logbook", "Edit logbook"
     VIEW_OWN_UNIT = "view_own_unit", "View own unit"
@@ -23,7 +23,7 @@ ROLE_PERMISSIONS = {
             Permission.MANAGE_ZONES,
             Permission.VIEW_BUILDINGS,
             Permission.MANAGE_BUILDINGS,
-            Permission.MANAGE_RESIDENTS,
+            Permission.MANAGE_USERS,
             Permission.VIEW_LOGBOOK,
             Permission.EDIT_LOGBOOK,
         }

@@ -32,6 +32,7 @@ urlpatterns = [
     path("api/auth/verify/", TokenVerifyView.as_view(), name="auth_verify"),
     path("api/auth/logout/", TokenBlacklistView.as_view(), name="auth_logout"),
     path("api/", include("structure.urls")),
+    path("api/", include("accounts.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/schema/swagger-ui/",

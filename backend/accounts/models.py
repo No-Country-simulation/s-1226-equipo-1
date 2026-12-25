@@ -1,3 +1,4 @@
+import hashlib
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -32,6 +33,12 @@ class User(AbstractUser):
         related_name="users",
     )
 
+    units = models.ManyToManyField(
+        "structure.Unit",
+        blank=True,
+        related_name="users",
+    )
+
     # Asked by createsuperuser: technical accounts also need an explicit role.
     REQUIRED_FIELDS: ClassVar[list[str]] = ["email", "role"]
 
@@ -49,3 +56,34 @@ class User(AbstractUser):
                 violation_error_message=EMAIL_TAKEN_MESSAGE,
             ),
         ]
+
+
+class Invitation(models.Model):
+    email = models.EmailField()
+    role = models.CharField(max_length=20, choices=User.Role.choices)
+    buildings = models.ManyToManyField(
+        "structure.Building",
+        blank=True,
+        related_name="invitations",
+    )
+    units = models.ManyToManyField(
+        "structure.Unit",
+        blank=True,
+        related_name="invitations",
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="created_invitations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email
+
+    @staticmethod
+    def hash_token(raw_token):
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()

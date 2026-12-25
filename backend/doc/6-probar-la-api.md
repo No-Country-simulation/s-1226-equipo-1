@@ -88,7 +88,7 @@ Es una página que dibuja el contrato OpenAPI de la API. La configuración está
 |---------|--------------|
 | Grupos (`buildings`, `zones`) | Los endpoints, agrupados por la primera parte de la URL |
 | **Schemas**, al final | Cada serializer con sus campos, tipos y si son obligatorios o de solo lectura |
-| Botón **Authorize** | Para enviar credenciales. Por ahora la API no tiene autenticación, así que no hace falta |
+| Botón **Authorize** | Para enviar el token `access` que devuelve `POST /api/auth/login/`. Las rutas protegidas lo necesitan |
 
 > **Limitación conocida:** Swagger muestra solo los códigos que `drf-spectacular` puede deducir. Para `DELETE /api/zones/{id}/` documenta únicamente el `204`. El `404` (zona inexistente) y el `409` (zona con edificios) no aparecen en *Responses*, aunque la API sí los devuelve. Se pueden documentar con `@extend_schema`.
 
