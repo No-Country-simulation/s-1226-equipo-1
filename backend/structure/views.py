@@ -1,22 +1,31 @@
 from django.db.models import ProtectedError
 from rest_framework import generics, status
-from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
-from accounts.permissions import HasAppPermission, Permission
+from accounts.permissions import Permission, ViewManagePermissionMixin
 
 from .models import Building, Unit, Zone
 from .serializers import BuildingSerializer, UnitSerializer, ZoneSerializer
 
 
-class ZoneListView(generics.ListCreateAPIView):
+class ZoneListView(ViewManagePermissionMixin, generics.ListCreateAPIView):
+    view_permission = Permission.VIEW_ZONES
+    manage_permission = Permission.MANAGE_ZONES
     queryset = Zone.objects.all()
     serializer_class = ZoneSerializer
 
+    def get_queryset(self):
+        return Zone.objects.filter(buildings__users=self.request.user).distinct()
 
-class ZoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+
+class ZoneDetailView(ViewManagePermissionMixin, generics.RetrieveUpdateDestroyAPIView):
+    view_permission = Permission.VIEW_ZONES
+    manage_permission = Permission.MANAGE_ZONES
     queryset = Zone.objects.all()
     serializer_class = ZoneSerializer
+
+    def get_queryset(self):
+        return Zone.objects.filter(buildings__users=self.request.user).distinct()
 
     def destroy(self, request, *args, **kwargs):
         try:
@@ -28,16 +37,11 @@ class ZoneDetailView(generics.RetrieveUpdateDestroyAPIView):
             )
 
 
-class BuildingListView(generics.ListCreateAPIView):
+class BuildingListView(ViewManagePermissionMixin, generics.ListCreateAPIView):
     view_permission = Permission.VIEW_BUILDINGS
     manage_permission = Permission.MANAGE_BUILDINGS
     queryset = Building.objects.all()
     serializer_class = BuildingSerializer
-
-    def get_permissions(self):
-        if self.request.method in SAFE_METHODS:
-            return [HasAppPermission(self.view_permission)]
-        return [HasAppPermission(self.manage_permission)]
 
     def get_queryset(self):
         return Building.objects.filter(users=self.request.user)
@@ -47,16 +51,13 @@ class BuildingListView(generics.ListCreateAPIView):
         building.users.add(self.request.user)
 
 
-class BuildingDetailView(generics.RetrieveUpdateDestroyAPIView):
+class BuildingDetailView(
+    ViewManagePermissionMixin, generics.RetrieveUpdateDestroyAPIView
+):
     view_permission = Permission.VIEW_BUILDINGS
     manage_permission = Permission.MANAGE_BUILDINGS
     queryset = Building.objects.all()
     serializer_class = BuildingSerializer
-
-    def get_permissions(self):
-        if self.request.method in SAFE_METHODS:
-            return [HasAppPermission(self.view_permission)]
-        return [HasAppPermission(self.manage_permission)]
 
     def get_queryset(self):
         return Building.objects.filter(users=self.request.user)
