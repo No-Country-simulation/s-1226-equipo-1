@@ -1,0 +1,110 @@
+import { buildClassName } from "../../utils/build-class-name.js";
+import { TableBody } from "./table-body.js";
+import { TableFooter } from "./table-footer.js";
+import { TableHeader } from "./table-header.js";
+import type { TableProps } from "./types.js";
+
+export type {
+  TableCellContext,
+  TableCellPropsOverride,
+  TableColumn,
+  TableFooterContext,
+  TableHorizontalAlign,
+  TableProps,
+  TableRowKey,
+  TableVerticalAlign,
+} from "./types.js";
+
+export function Table<Row>({
+  columns,
+  data,
+  rowKey,
+  selectedRowKeys = [],
+  selectedRowClassName = "",
+  rowClassName,
+  rowStyle,
+  getCellProps,
+  showHeader = true,
+  showFooter,
+  footer,
+  showHorizontalDividers = true,
+  showVerticalDividers = false,
+  hoverable = true,
+  loading = false,
+  error,
+  emptyText = "No hay datos para mostrar.",
+  className,
+  tableClassName,
+  headerClassName,
+  bodyClassName,
+  footerClassName,
+  loadingClassName,
+  errorClassName,
+  emptyClassName,
+}: TableProps<Row>) {
+  const hasColumnFooter = columns.some(
+    (column) => column.footer !== undefined
+  );
+
+  const shouldShowFooter =
+    showFooter ?? (footer !== undefined || hasColumnFooter);
+
+  if (loading) {
+    return (
+      <div className={loadingClassName}>
+        <p>Cargando...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return <div className={errorClassName}>{error}</div>;
+  }
+
+  if (data.length === 0) {
+    return <div className={emptyClassName}>{emptyText}</div>;
+  }
+
+  return (
+    <div className={className}>
+      <table
+        className={buildClassName("w-full border-collapse", tableClassName)}
+      >
+        {showHeader && (
+          <TableHeader
+            columns={columns}
+            className={headerClassName}
+            showHorizontalDividers={showHorizontalDividers}
+            showVerticalDividers={showVerticalDividers}
+          />
+        )}
+
+        <TableBody
+          data={data}
+          columns={columns}
+          rowKey={rowKey}
+          selectedKeys={new Set(selectedRowKeys)}
+          selectedRowClassName={selectedRowClassName}
+          rowClassName={rowClassName}
+          rowStyle={rowStyle}
+          getCellProps={getCellProps}
+          showHorizontalDividers={showHorizontalDividers}
+          showVerticalDividers={showVerticalDividers}
+          hoverable={hoverable}
+          className={bodyClassName}
+        />
+
+        {shouldShowFooter && (
+          <TableFooter
+            data={data}
+            columns={columns}
+            footer={footer}
+            showHorizontalDividers={showHorizontalDividers}
+            showVerticalDividers={showVerticalDividers}
+            className={footerClassName}
+          />
+        )}
+      </table>
+    </div>
+  );
+}
