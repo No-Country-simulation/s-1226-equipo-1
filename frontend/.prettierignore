@@ -1,0 +1,7 @@
+build/
+.react-router/
+node_modules/
+package-lock.json
+openapi.yaml
+app/shared/api/
+.agents/

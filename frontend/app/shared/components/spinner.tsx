@@ -3,7 +3,10 @@ import { buildClassName } from "../utils/build-class-name.js";
 
 export type SpinnerSize = "sm" | "md" | "lg";
 
-export interface SpinnerProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
+export interface SpinnerProps extends Omit<
+  SVGProps<SVGSVGElement>,
+  "children"
+> {
   size?: SpinnerSize;
   label: string;
 }
@@ -30,7 +33,7 @@ export function Spinner({
         className={buildClassName(
           "animate-spin text-current",
           sizeClasses[size],
-          className
+          className,
         )}
         {...props}
       >

@@ -55,7 +55,7 @@ const { register, handleSubmit, formState } = useForm({
   label="Nombre"
   error={formState.errors.name?.message}
   {...register("name")}
-/>
+/>;
 ```
 
 ## Código generado
