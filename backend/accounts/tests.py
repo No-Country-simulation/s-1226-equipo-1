@@ -1,7 +1,9 @@
 import hashlib
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
+from threading import Barrier
 from unittest.mock import patch
 
 from django.conf import settings
@@ -9,8 +11,8 @@ from django.contrib.auth.models import AnonymousUser
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
-from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.db import IntegrityError, close_old_connections, transaction
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -804,6 +806,35 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(Invitation.objects.count(), 2)
         self.assertEqual(Invitation.objects.values("token_hash").distinct().count(), 2)
 
+    def test_failed_email_send_rolls_back_new_invitation_and_keeps_previous_valid(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.invite().status_code, status.HTTP_201_CREATED)
+        old_token = self.token_from_last_email()
+        old_invitation = Invitation.objects.get()
+        self.client.raise_request_exception = False
+
+        with patch("accounts.views.send_mail", side_effect=OSError("SMTP unavailable")):
+            response = self.invite(email="Nuevo@Example.com", role=User.Role.ADMIN)
+
+        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertEqual(
+            list(Invitation.objects.values_list("pk", flat=True)), [old_invitation.pk]
+        )
+        self.assertEqual(Invitation.objects.get().token_hash, old_invitation.token_hash)
+
+        activation = self.client.post(
+            "/api/invitations/activate/",
+            {
+                "token": old_token,
+                "username": "nuevo",
+                "first_name": "Ana",
+                "last_name": "Lopez",
+                "password": "a-Long-test-pass-81",
+            },
+            format="json",
+        )
+        self.assertEqual(activation.status_code, status.HTTP_201_CREATED)
+
     def test_security_invitation_can_have_buildings_without_units(self):
         self.client.force_authenticate(user=self.admin)
 
@@ -1179,3 +1210,96 @@ class InvitationActivateEndpointTests(TestCase):
         response = self.client.get("/api/invitations/activate/")
 
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+class InvitationActivationConcurrencyTests(TransactionTestCase):
+    PASSWORD = "a-Long-test-pass-81"
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="boss", email="boss@example.com", role=User.Role.ADMIN
+        )
+
+    def make_invitation(self, email, token):
+        invitation = Invitation.objects.create(
+            email=email,
+            role=User.Role.RESIDENT,
+            token_hash=Invitation.hash_token(token),
+            expires_at=timezone.now() + timedelta(hours=72),
+            created_by=self.admin,
+        )
+        return invitation
+
+    def activate_in_thread(self, token, username):
+        close_old_connections()
+        try:
+            return (
+                APIClient()
+                .post(
+                    "/api/invitations/activate/",
+                    {
+                        "token": token,
+                        "username": username,
+                        "first_name": "Ana",
+                        "last_name": "Lopez",
+                        "password": self.PASSWORD,
+                    },
+                    format="json",
+                )
+                .status_code
+            )
+        finally:
+            close_old_connections()
+
+    def activate_both_after_validation(self, requests):
+        barrier = Barrier(2)
+        original_validate = account_serializers.InvitationActivateSerializer.validate
+
+        def synchronized_validate(serializer, attrs):
+            result = original_validate(serializer, attrs)
+            barrier.wait(timeout=15)
+            return result
+
+        with (
+            patch.object(
+                account_serializers.InvitationActivateSerializer,
+                "validate",
+                synchronized_validate,
+            ),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            futures = [
+                executor.submit(self.activate_in_thread, token, username)
+                for token, username in requests
+            ]
+            return [future.result(timeout=30) for future in futures]
+
+    def test_two_simultaneous_activations_of_same_token_create_one_user(self):
+        self.make_invitation("same@example.com", "shared-token")
+
+        statuses = self.activate_both_after_validation(
+            [("shared-token", "first"), ("shared-token", "second")]
+        )
+
+        self.assertCountEqual(
+            statuses, [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
+        )
+        self.assertEqual(User.objects.filter(email="same@example.com").count(), 1)
+        self.assertIsNotNone(Invitation.objects.get().used_at)
+
+    def test_different_invitations_racing_for_same_username_return_controlled_conflict(
+        self,
+    ):
+        self.make_invitation("first@example.com", "first-token")
+        self.make_invitation("second@example.com", "second-token")
+
+        statuses = self.activate_both_after_validation(
+            [("first-token", "shared-name"), ("second-token", "shared-name")]
+        )
+
+        self.assertCountEqual(
+            statuses, [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
+        )
+        self.assertEqual(User.objects.filter(username="shared-name").count(), 1)
+        self.assertEqual(Invitation.objects.filter(used_at__isnull=False).count(), 1)
+        self.assertEqual(Invitation.objects.filter(used_at__isnull=True).count(), 1)

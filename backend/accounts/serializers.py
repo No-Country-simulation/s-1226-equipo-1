@@ -3,7 +3,7 @@ from typing import ClassVar
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -123,9 +123,25 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
                 {"token": ["La invitación ya fue usada."]}
             )
 
-        user = User.objects.create_user(
-            email=invitation.email, role=invitation.role, **validated_data
-        )
-        user.buildings.set(invitation.buildings.all())
-        user.units.set(invitation.units.all())
+        try:
+            # Keep the savepoint so a uniqueness race can be converted into a
+            # validation response while the outer transaction rolls back the claim.
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=invitation.email, role=invitation.role, **validated_data
+                )
+                user.buildings.set(invitation.buildings.all())
+                user.units.set(invitation.units.all())
+        except IntegrityError as error:
+            # Validation above is useful feedback, but only the database unique
+            # constraints can arbitrate two requests that passed it together.
+            if User.objects.filter(username=validated_data["username"]).exists():
+                raise serializers.ValidationError(
+                    {"username": USERNAME_TAKEN_MESSAGE}
+                ) from error
+            if User.objects.filter(email__iexact=invitation.email).exists():
+                raise serializers.ValidationError(
+                    {"email": EMAIL_TAKEN_MESSAGE}
+                ) from error
+            raise
         return user

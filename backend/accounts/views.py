@@ -4,6 +4,7 @@ from typing import ClassVar
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
@@ -39,6 +40,7 @@ class InvitationCreateView(generics.CreateAPIView):
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
 
+    @transaction.atomic
     def perform_create(self, serializer):
         raw_token = secrets.token_urlsafe(32)
         invitation = serializer.save(
