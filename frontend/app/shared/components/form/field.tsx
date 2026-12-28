@@ -32,11 +32,7 @@ export function Field({
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
           {label}
-          {required && (
-            <span className="ml-1 text-destructive" aria-hidden="true">
-              *
-            </span>
-          )}
+          {required && <span className="ml-1 text-destructive">*</span>}
         </label>
       )}
 
@@ -44,8 +40,6 @@ export function Field({
 
       {message && (
         <p
-          id={`${id}-message`}
-          role={error ? "alert" : undefined}
           className={buildClassName(
             "mt-1.5 text-xs",
             error ? "text-destructive" : "text-muted-foreground",
