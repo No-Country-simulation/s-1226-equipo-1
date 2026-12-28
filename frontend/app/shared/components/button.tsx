@@ -102,11 +102,10 @@ export function Button(props: ButtonProps) {
     baseStyles,
     variants[variant],
     iconOnly ? iconOnlySizes[size] : sizes[size],
-    className
+    className,
   );
 
-  const isDisabled =
-    loading || ("disabled" in props && !!props.disabled);
+  const isDisabled = loading || ("disabled" in props && !!props.disabled);
 
   const iconNode = icon ? (
     <span
@@ -126,19 +125,14 @@ export function Button(props: ButtonProps) {
     <>
       {iconPosition === "left" && iconNode}
 
-      {hasChildren && (
-        <span className="min-w-0 truncate">{children}</span>
-      )}
+      {hasChildren && <span className="min-w-0 truncate">{children}</span>}
 
       {iconPosition === "right" && iconNode}
     </>
   );
 
   if (props.as === "a") {
-    const anchorProps = omitKeys(props, [
-      ...internalProps,
-      "disabled",
-    ]);
+    const anchorProps = omitKeys(props, [...internalProps, "disabled"]);
 
     return (
       <a
