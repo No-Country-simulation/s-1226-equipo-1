@@ -1,0 +1,14 @@
+from drf_spectacular.contrib.rest_framework_simplejwt import (
+    TokenObtainPairSerializerExtension,
+)
+
+
+class EmailTokenObtainPairSerializerExtension(TokenObtainPairSerializerExtension):
+    """Declares the access and refresh tokens returned by the email login.
+
+    drf-spectacular's built-in extension matches only SimpleJWT's base
+    serializer class, not the EmailTokenObtainPairSerializer subclass
+    configured in SIMPLE_JWT["TOKEN_OBTAIN_SERIALIZER"].
+    """
+
+    target_class = "accounts.serializers.EmailTokenObtainPairSerializer"
