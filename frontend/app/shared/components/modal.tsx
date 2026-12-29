@@ -5,6 +5,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { X } from "lucide-react";
 import { buildClassName } from "../utils/build-class-name.js";
 import { Button } from "./button.js";
 
@@ -99,7 +100,7 @@ export function Modal({
           {showCloseButton && (
             <Button
               variant="ghost"
-              icon="✕"
+              icon={<X />}
               aria-label={closeButtonLabel}
               onClick={onClose}
               className="ml-auto"
