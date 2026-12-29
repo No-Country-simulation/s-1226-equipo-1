@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 import { buildClassName } from "../utils/build-class-name.js";
 import { Button } from "./button.js";
-import { Input } from "./input.js";
+import { Input } from "./form/input.js";
 import { Spinner } from "./spinner.js";
 
 export interface SearchProps {
