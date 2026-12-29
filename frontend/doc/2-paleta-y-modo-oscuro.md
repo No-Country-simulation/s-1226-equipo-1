@@ -22,9 +22,11 @@ En `app/app.css`:
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #111827;
-  --color-primary: #6bbf3f;
+  --color-background: #eef2f6;
+  --color-foreground: #1a1d21;
+  --color-primary: #86c742;
+  --color-cielo-soft: #e4f5fc;
+  --color-semaforo-green-bg: #d8f8e2;
   /* ... resto de los tokens ... */
 }
 ```
@@ -45,7 +47,7 @@ Además, Tailwind genera la variable CSS real (`--color-primary`) y las utilidad
 }
 ```
 
-El componente escribe `className="bg-primary"` y nunca escribe `#6bbf3f`. Por eso cambiar `--color-primary` alcanza para cambiar todos los elementos que la usan.
+El componente escribe `className="bg-primary"` y nunca escribe `#86c742`. Por eso cambiar `--color-primary` alcanza para cambiar todos los elementos que la usan.
 
 Los modificadores de opacidad también funcionan sobre esos tokens:
 
@@ -61,9 +63,9 @@ Después de `@theme`, `app.css` tiene:
 
 ```css
 .dark {
-  --color-background: #0b1220;
-  --color-foreground: #f8fafc;
-  --color-card: #0f172a;
+  --color-background: #0f1216;
+  --color-foreground: #eceef1;
+  --color-card: #1d222b;
   /* ... resto de los tokens oscuros ... */
 }
 ```
@@ -76,7 +78,7 @@ Por eso un componente como este:
 <Card className="bg-card text-card-foreground border-border">
 ```
 
-se ve claro u oscuro sin saber que existe un tema oscuro. En modo claro `--color-card` vale `#ffffff`; en modo oscuro vale `#0f172a`.
+se ve claro u oscuro sin saber que existe un tema oscuro. En modo claro `--color-card` vale `#ffffff`; en modo oscuro vale `#1d222b`.
 
 ## 3. Cómo se activa `dark`
 
