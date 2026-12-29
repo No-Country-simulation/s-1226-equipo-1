@@ -27,14 +27,14 @@ export function Card({
         <div
             {...rest}
             className={buildClassName(
-                "flex flex-col overflow-hidden rounded-lg bg-white text-slate-900",
+                "flex flex-col overflow-hidden rounded-lg bg-card text-card-foreground",
                 className
             )}
         >
             {hasHeader && (
                 <div
                     className={buildClassName(
-                        "flex items-start justify-between gap-3 border-b border-slate-200/80",
+                        "flex items-start justify-between gap-3 border-b border-border",
                         headerClassName
                     )}
                 >
@@ -54,7 +54,7 @@ export function Card({
             {footer && (
                 <div
                     className={buildClassName(
-                        "border-t border-slate-200/80 bg-slate-50/50",
+                        "border-t border-border bg-muted/50",
                         footerClassName
                     )}
                 >

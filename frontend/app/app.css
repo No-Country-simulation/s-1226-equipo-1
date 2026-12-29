@@ -7,52 +7,109 @@
     "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  --color-background: #ffffff;
-  --color-foreground: #111827;
-  --color-card: #ffffff;
-  --color-card-foreground: #111827;
+  --color-background: #EEF2F6;
+  --color-foreground: #1A1D21;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #1A1D21;
 
-  --color-primary: #6bbf3f;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #86C742;
+  --color-primary-foreground: #FFFFFF;
+  --color-lime-accent: #B8F03C;
 
-  --color-secondary: #f1f5f9;
-  --color-secondary-foreground: #111827;
+  --color-secondary: #F6F8FB;
+  --color-secondary-foreground: #1A1D21;
 
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #4b5563;
-  --color-accent: #eef7e8;
-  --color-accent-foreground: #111827;
+  --color-muted: #F6F8FB;
+  --color-muted-foreground: #4A5360;
+  --color-accent: #EEF7E3;
+  --color-accent-foreground: #1A1D21;
 
-  --color-border: #d6dce5;
-  --color-ring: #6bbf3f;
+  --color-border: #C7D2DF;
+  --color-outline-variant: #D9E1EA;
+  --color-ring: #86C742;
 
-  --color-destructive: #dc2626;
-  --color-link: #0b7a99;
+  --color-destructive: #FF5A5F;
+  --color-on-destructive: #2D2D2D;
+  --color-link: #0E7490;
+  --color-aero: #4CC9F5;
+  --color-scrim: #000000;
+
+  /* Semáforo (fondo pastel / texto oscuro del mismo tono) */
+  --color-semaforo-red-bg: #FFE3E3;
+  --color-semaforo-red-text: #B42318;
+  --color-semaforo-orange-bg: #FFEAD5;
+  --color-semaforo-orange-text: #A84300;
+  --color-semaforo-yellow-bg: #FFF3BF;
+  --color-semaforo-yellow-text: #805B00;
+  --color-semaforo-blue-bg: #DCEAFF;
+  --color-semaforo-blue-text: #1A56C9;
+  --color-semaforo-green-bg: #D8F8E2;
+  --color-semaforo-green-text: #14743A;
+
+  /* Agrupación por módulos */
+  --color-pasto: #A1C742;
+  --color-pasto-soft: #EEF7E3;
+  --color-agua: #2CC9C0;
+  --color-agua-soft: #E0F7F5;
+  --color-cielo: #64C4E9;
+  --color-cielo-soft: #E4F5FC;
+  --color-aurora: #9B8AF5;
+  --color-aurora-soft: #EEEBFE;
 }
 
 .dark {
-  --color-background: #0b1220;
-  --color-foreground: #f8fafc;
-  --color-card: #0f172a;
-  --color-card-foreground: #f8fafc;
+  --color-background: #0F1216;
+  --color-foreground: #ECEEF1;
+  --color-card: #1D222B;
+  --color-card-foreground: #ECEEF1;
 
-  --color-primary: #6bbf3f;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #86C742;
+  --color-primary-foreground: #FFFFFF;
+  --color-lime-accent: #B8F03C;
 
-  --color-secondary: #1e293b;
-  --color-secondary-foreground: #f8fafc;
+  --color-secondary: #1D222B;
+  --color-secondary-foreground: #ECEEF1;
 
-  --color-muted: #1e293b;
-  --color-muted-foreground: #94a3b8;
+  --color-muted: #1D222B;
+  --color-muted-foreground: #B4BBC4;
 
-  --color-accent: #1e293b;
-  --color-accent-foreground: #f8fafc;
+  --color-accent: #1F2E17;
+  --color-accent-foreground: #ECEEF1;
 
-  --color-border: #334155;
-  --color-ring: #6bbf3f;
+  --color-border: #5A677C;
+  --color-outline-variant: #444F60;
+  --color-ring: #86C742;
 
-  --color-destructive: #ef4444;
-  --color-link: #5cc8e8;
+  --color-destructive: #FF5A5F;
+  --color-on-destructive: #2D2D2D;
+  --color-link: #64C4E9;
+  --color-aero: #64C4E9;
+
+  /* Semáforo (relleno sólido / texto #121417) */
+  --color-semaforo-red-bg: #FF5A5F;
+  --color-semaforo-red-text: #121417;
+  --color-semaforo-orange-bg: #F2994A;
+  --color-semaforo-orange-text: #121417;
+  --color-semaforo-yellow-bg: #FFCB2E;
+  --color-semaforo-yellow-text: #121417;
+  --color-semaforo-blue-bg: #4C8DFF;
+  --color-semaforo-blue-text: #121417;
+  --color-semaforo-green-bg: #2ED16B;
+  --color-semaforo-green-text: #121417;
+
+  /* Agrupación por módulos */
+  --color-pasto: #B5E36B;
+  --color-pasto-soft: #1F2E17;
+  --color-pasto-tint: #13250A;
+  --color-agua: #7FE3DA;
+  --color-agua-soft: #12302E;
+  --color-agua-tint: #0B2E2B;
+  --color-cielo: #A8E2F7;
+  --color-cielo-soft: #18303B;
+  --color-cielo-tint: #0B2A3A;
+  --color-aurora: #C7BDFB;
+  --color-aurora-soft: #26223F;
+  --color-aurora-tint: #1E1646;
 }
 html {
   color-scheme: light;

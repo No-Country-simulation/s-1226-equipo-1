@@ -112,7 +112,7 @@ export function Search({
                             type="button"
                             aria-label={clearLabel}
                             onClick={handleClear}
-                            className="pointer-events-auto rounded px-1.5 py-0.5 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                            className="pointer-events-auto rounded px-1.5 py-0.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         >
                             ✕
                         </button>

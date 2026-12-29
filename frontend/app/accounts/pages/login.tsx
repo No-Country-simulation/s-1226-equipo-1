@@ -102,11 +102,11 @@ export default function Login({ actionData }: Route.ComponentProps) {
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-black/5"
+            className="absolute inset-0 bg-linear-to-t from-scrim/85 via-scrim/25 to-scrim/5"
           />
 
           <div className="relative z-10 flex flex-1 flex-col justify-between">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-foreground shadow-sm dark:border dark:border-white/10 dark:bg-slate-900/70 dark:text-white">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-sm font-semibold text-card-foreground shadow-sm dark:border dark:border-border dark:bg-card/70">
               <Sparkles aria-hidden="true" className="size-4 text-link" />
               EDIFLOW · Vida residencial
             </span>
@@ -117,15 +117,15 @@ export default function Login({ actionData }: Route.ComponentProps) {
               </p>
 
               <ul className="mt-4 flex flex-wrap gap-2">
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <QrCode aria-hidden="true" className="size-3.5 text-link" />
                   Visitas QR
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Wallet aria-hidden="true" className="size-3.5 text-link" />
                   Pagos claros
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Megaphone
                     aria-hidden="true"
                     className="size-3.5 text-link"
@@ -137,9 +137,9 @@ export default function Login({ actionData }: Route.ComponentProps) {
           </div>
         </aside>
 
-        <section className="mx-auto w-full max-w-md bg-card/85 p-5 backdrop-blur-md sm:p-8 lg:max-w-none lg:bg-card lg:p-6 lg:shadow-xl lg:shadow-slate-900/5 lg:backdrop-blur-none">
+        <section className="mx-auto w-full max-w-md bg-card/85 p-5 backdrop-blur-md sm:p-8 lg:max-w-none lg:bg-card lg:p-6 lg:shadow-xl lg:shadow-foreground/5 lg:backdrop-blur-none">
           <header className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-sky-500">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-cielo/40 bg-cielo-soft text-cielo">
               <Building2 aria-hidden="true" className="size-6" />
             </span>
 

@@ -54,7 +54,7 @@ export function FilterBar({
             aria-label="Barra de filtros"
             onSubmit={handleSubmit}
             className={buildClassName(
-                "flex w-full flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 md:flex-row md:items-end md:justify-between",
+                "flex w-full flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-end md:justify-between",
                 className
             )}
         >
