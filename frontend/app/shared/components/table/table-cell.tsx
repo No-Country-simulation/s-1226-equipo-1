@@ -31,6 +31,7 @@ export function TableCell<Row>({
     row,
     rowIndex,
     column,
+    columnIndex,
   };
 
   const cellProps = getCellProps?.(context);

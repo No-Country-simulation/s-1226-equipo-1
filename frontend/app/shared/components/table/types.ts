@@ -11,6 +11,7 @@ export interface TableCellContext<Row> {
   row: Row;
   rowIndex: number;
   column: TableColumn<Row>;
+  columnIndex: number;
 }
 
 export interface TableFooterContext<Row> {
