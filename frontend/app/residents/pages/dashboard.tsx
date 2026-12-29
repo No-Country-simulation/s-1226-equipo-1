@@ -1,0 +1,13 @@
+import type { Route } from "./+types/dashboard";
+
+export function meta(): Route.MetaDescriptors {
+  return [{ title: "Dashboard" }];
+}
+
+export default function Dashboard() {
+  return (
+    <main className="p-6">
+      <h1 className="text-2xl font-semibold">Dashboard</h1>
+    </main>
+  );
+}
