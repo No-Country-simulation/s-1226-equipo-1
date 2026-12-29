@@ -38,6 +38,13 @@ export function Card({ heading, className, children, ...rest }: CardProps) {
 }
 ```
 
+## Colores y modo oscuro
+
+- Usar solo los tokens de la paleta definidos en `app/app.css` con las utilidades de Tailwind: `bg-background`, `text-foreground`, `bg-primary`, `border-border`, `text-muted-foreground`, etc.
+- No usar colores fijos de Tailwind (`bg-white`, `text-slate-900`, `bg-sky-50`) ni valores hex en estilos inline o CSS propio: no siguen la paleta y no cambian con el tema.
+- El bloque `.dark` redefine los mismos tokens, así que esas utilidades ya cambian solas al activar la clase `dark`: no agregar `dark:` para un token. Reservar `dark:` solo para ajustes que no son un token de la paleta.
+- Si falta un color, agregar el token en `@theme` de `app/app.css` y su valor oscuro en `.dark`; después usar la utilidad.
+
 ## Formularios
 
 - Validar con `react-hook-form` y el esquema de `zod` generado para ese dato. No reescribir las reglas a mano: salen del modelo del backend y quedarían duplicadas.
