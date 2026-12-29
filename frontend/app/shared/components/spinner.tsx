@@ -1,11 +1,12 @@
-import type { SVGProps } from "react";
+import { LoaderCircle } from "lucide-react";
+import type { ComponentProps } from "react";
 import { buildClassName } from "../utils/build-class-name.js";
 
 export type SpinnerSize = "sm" | "md" | "lg";
 
 export interface SpinnerProps extends Omit<
-  SVGProps<SVGSVGElement>,
-  "children"
+  ComponentProps<typeof LoaderCircle>,
+  "size"
 > {
   size?: SpinnerSize;
   label: string;
@@ -26,32 +27,15 @@ export function Spinner({
 }: SpinnerProps) {
   return (
     <span role="status" aria-label={label} className="inline-flex shrink-0">
-      <svg
+      <LoaderCircle
         aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
         className={buildClassName(
           "animate-spin text-current",
           sizeClasses[size],
           className,
         )}
         {...props}
-      >
-        <circle
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="3"
-          className="opacity-25"
-        />
-        <path
-          d="M12 2a10 10 0 0 1 10 10"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </svg>
+      />
     </span>
   );
 }
