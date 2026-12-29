@@ -12,3 +12,7 @@ class EmailTokenObtainPairSerializerExtension(TokenObtainPairSerializerExtension
     """
 
     target_class = "accounts.serializers.EmailTokenObtainPairSerializer"
+
+    def get_name(self, auto_schema, direction):
+        """Name the schemas after the product action, not the SimpleJWT class."""
+        return "Login" if direction == "request" else "LoginResponse"

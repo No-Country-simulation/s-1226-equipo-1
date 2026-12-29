@@ -261,14 +261,6 @@ export interface components {
             floors: number;
             zone: number;
         };
-        EmailTokenObtainPair: {
-            readonly access: string;
-            readonly refresh: string;
-        };
-        EmailTokenObtainPairRequest: {
-            email: string;
-            password: string;
-        };
         InvitationActivate: {
             username: string;
             first_name: string;
@@ -295,6 +287,14 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             buildings?: number[];
             units?: number[];
+        };
+        LoginRequest: {
+            email: string;
+            password: string;
+        };
+        LoginResponse: {
+            readonly access: string;
+            readonly refresh: string;
         };
         PatchedBuildingRequest: {
             name?: string;
@@ -389,9 +389,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailTokenObtainPairRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["EmailTokenObtainPairRequest"];
-                "multipart/form-data": components["schemas"]["EmailTokenObtainPairRequest"];
+                "application/json": components["schemas"]["LoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LoginRequest"];
+                "multipart/form-data": components["schemas"]["LoginRequest"];
             };
         };
         responses: {
@@ -400,7 +400,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailTokenObtainPair"];
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
         };

@@ -17,16 +17,6 @@ export const zBuildingRequest = z.object({
     zone: z.int()
 });
 
-export const zEmailTokenObtainPair = z.object({
-    access: z.string().readonly(),
-    refresh: z.string().readonly()
-});
-
-export const zEmailTokenObtainPairRequest = z.object({
-    email: z.string().min(1),
-    password: z.string().min(1)
-});
-
 export const zInvitationActivate = z.object({
     username: z.string().max(150).regex(/^[\w.@+-]+$/),
     first_name: z.string().max(150),
@@ -37,6 +27,16 @@ export const zInvitationActivateRequest = z.object({
     username: z.string().min(1).max(150).regex(/^[\w.@+-]+$/),
     first_name: z.string().min(1).max(150),
     last_name: z.string().min(1).max(150)
+});
+
+export const zLoginRequest = z.object({
+    email: z.string().min(1),
+    password: z.string().min(1)
+});
+
+export const zLoginResponse = z.object({
+    access: z.string().readonly(),
+    refresh: z.string().readonly()
 });
 
 export const zPatchedBuildingRequest = z.object({
@@ -172,9 +172,9 @@ export const zZoneWritable = z.object({
     name: z.string().max(100)
 });
 
-export const zAuthLoginCreateBody = zEmailTokenObtainPairRequest;
+export const zAuthLoginCreateBody = zLoginRequest;
 
-export const zAuthLoginCreateResponse = zEmailTokenObtainPair;
+export const zAuthLoginCreateResponse = zLoginResponse;
 
 export const zAuthLogoutCreateBody = zTokenBlacklistRequest;
 
