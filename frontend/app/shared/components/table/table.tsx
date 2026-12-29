@@ -1,3 +1,4 @@
+import { Spinner } from "../spinner.js";
 import { buildClassName } from "../../utils/build-class-name.js";
 import { TableBody } from "./table-body.js";
 import { TableFooter } from "./table-footer.js";
@@ -50,11 +51,7 @@ export function Table<Row>({
     showFooter ?? (footer !== undefined || hasColumnFooter);
 
   if (loading) {
-    return (
-      <div className={loadingClassName}>
-        <p>Cargando...</p>
-      </div>
-    );
+    return <Spinner label="Cargando" className={loadingClassName} />;
   }
 
   if (error) {
