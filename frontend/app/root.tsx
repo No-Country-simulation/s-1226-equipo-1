@@ -11,6 +11,17 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import "./lib/zod-config";
 
+export function meta(): Route.MetaDescriptors {
+  return [
+    { title: "Ediflow" },
+    {
+      name: "description",
+      content:
+        "Ediflow centraliza la gestión de tu edificio: residentes, accesos, reservas e incidencias en un solo lugar.",
+    },
+  ];
+}
+
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
