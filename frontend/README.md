@@ -75,7 +75,7 @@ Reglas:
 - **Lo compartido va a `shared/`.** Si algo se necesita en un segundo dominio, se mueve a `shared/` en lugar de importarlo desde otro dominio.
 - **Los archivos de `shared/api/` se generan, no se editan a mano.** Para regenerarlos con los cambios del backend: `npm run gen:api` (requiere el backend en `../backend`).
 - **Las rutas se declaran en `app/routes.ts`**, apuntando al archivo de `pages/` del dominio correspondiente.
-- **La documentación va en `doc/`.** Por ejemplo, [`doc/1-sesion-y-rutas-protegidas.md`](doc/1-sesion-y-rutas-protegidas.md) explica cómo funcionan la cookie de sesión y las rutas protegidas.
+- **La documentación va en `doc/`.** Por ejemplo, [`doc/1-sesion-y-rutas-protegidas.md`](doc/1-sesion-y-rutas-protegidas.md) explica cómo funcionan la cookie de sesión y las rutas protegidas, y [`doc/2-paleta-y-modo-oscuro.md`](doc/2-paleta-y-modo-oscuro.md) explica los tokens de color y el modo oscuro.
 
 ## Building for Production
 
