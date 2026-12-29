@@ -3,7 +3,7 @@ import { buildClassName } from "../../utils/build-class-name.js";
 import { TableBody } from "./table-body.js";
 import { TableFooter } from "./table-footer.js";
 import { TableHeader } from "./table-header.js";
-import type { TableProps } from "./types.js";
+import type { EmptyTableBodyProps, TableProps } from "./types.js";
 
 export type {
   TableCellContext,
@@ -47,6 +47,8 @@ export function Table<Row>({
     (column) => column.footer !== undefined
   );
 
+  const hasData = data.length > 0;
+
   const shouldShowFooter =
     showFooter ?? (footer !== undefined || hasColumnFooter);
 
@@ -56,10 +58,6 @@ export function Table<Row>({
 
   if (error) {
     return <div className={errorClassName}>{error}</div>;
-  }
-
-  if (data.length === 0) {
-    return <div className={emptyClassName}>{emptyText}</div>;
   }
 
   return (
@@ -76,20 +74,28 @@ export function Table<Row>({
           />
         )}
 
-        <TableBody
-          data={data}
-          columns={columns}
-          rowKey={rowKey}
-          selectedKeys={new Set(selectedRowKeys)}
-          selectedRowClassName={selectedRowClassName}
-          rowClassName={rowClassName}
-          rowStyle={rowStyle}
-          getCellProps={getCellProps}
-          showHorizontalDividers={showHorizontalDividers}
-          showVerticalDividers={showVerticalDividers}
-          hoverable={hoverable}
-          className={bodyClassName}
-        />
+        {hasData ? (
+          <TableBody
+            data={data}
+            columns={columns}
+            rowKey={rowKey}
+            selectedKeys={new Set(selectedRowKeys)}
+            selectedRowClassName={selectedRowClassName}
+            rowClassName={rowClassName}
+            rowStyle={rowStyle}
+            getCellProps={getCellProps}
+            showHorizontalDividers={showHorizontalDividers}
+            showVerticalDividers={showVerticalDividers}
+            hoverable={hoverable}
+            className={bodyClassName}
+          />
+        ) : (
+          <EmptyTableBody
+            colSpan={columns.length}
+            emptyText={emptyText}
+            className={buildClassName(bodyClassName, emptyClassName)}
+          />
+        )}
 
         {shouldShowFooter && (
           <TableFooter
@@ -103,5 +109,19 @@ export function Table<Row>({
         )}
       </table>
     </div>
+  );
+}
+
+function EmptyTableBody({
+  colSpan,
+  emptyText,
+  className,
+}: EmptyTableBodyProps) {
+  return (
+    <tbody className={className}>
+      <tr>
+        <td colSpan={colSpan}>{emptyText}</td>
+      </tr>
+    </tbody>
   );
 }

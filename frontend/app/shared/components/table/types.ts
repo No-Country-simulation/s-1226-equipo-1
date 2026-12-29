@@ -75,4 +75,10 @@ export interface TableProps<Row> {
   loadingClassName?: string;
   errorClassName?: string;
   emptyClassName?: string;
-}
+};
+
+export type EmptyTableBodyProps = {
+  colSpan: number;
+  emptyText: ReactNode;
+  className?: string;
+};
