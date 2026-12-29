@@ -13,11 +13,14 @@ export interface TagProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantClasses: Record<TagVariant, string> = {
-  neutral: "bg-slate-100 text-slate-700 border-slate-200",
-  info: "bg-sky-50 text-sky-700 border-sky-200",
-  success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  warning: "bg-amber-50 text-amber-800 border-amber-200",
-  danger: "bg-rose-50 text-rose-700 border-rose-200",
+  neutral: "bg-muted text-foreground border-border",
+  info: "bg-semaforo-blue-bg text-semaforo-blue-text border-semaforo-blue-text/30",
+  success:
+    "bg-semaforo-green-bg text-semaforo-green-text border-semaforo-green-text/30",
+  warning:
+    "bg-semaforo-orange-bg text-semaforo-orange-text border-semaforo-orange-text/30",
+  danger:
+    "bg-semaforo-red-bg text-semaforo-red-text border-semaforo-red-text/30",
 };
 
 const sizeClasses: Record<TagSize, string> = {
