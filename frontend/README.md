@@ -46,31 +46,36 @@ Add `-- --fix` to apply the automatic fixes.
 
 ## Estructura
 
-El código de `app/` se organiza por dominio. Cada módulo del backend tiene su carpeta espejo en el frontend: `backend/structure/` se corresponde con `app/structure/`. Hoy existe solo `structure/` (zonas, edificios y unidades); los posibles futuros módulos (`users/`, `visits/`, `history/`) seguirán el mismo criterio.
+El código de `app/` se organiza por dominio. Cada dominio se corresponde con el módulo del backend del mismo nombre cuando existe. Hoy están `accounts/` (login y layout de rutas protegidas), `home/` (página pública principal) y `residents/` (dashboard del residente); los próximos módulos seguirán el mismo criterio.
 
 ```
-app/
-├── shared/            # Código general, usado por más de un feature
-│   ├── api/           # Cliente de la API y tipos/zod generados desde openapi.yaml
-│   └── components/, hooks/, utils/, types/   # solo cuando haya contenido
-├── structure/         # Feature: espejo de backend/structure
-│   ├── pages/         # Pantallas; cada una está asociada a una ruta
-│   ├── components/    # Componentes usados solo por este feature
-│   ├── hooks/         # Hooks usados solo por este feature
-│   ├── utils/         # Funciones auxiliares de este feature
-│   └── types/         # Tipos propios de este feature
-├── lib/               # Configuración global de librerías (zod-config.ts)
-├── routes.ts          # Tabla de rutas: apunta a los pages de cada feature
-├── root.tsx
-└── app.css
+frontend/
+├── doc/                 # Documentación para el equipo
+└── app/
+    ├── accounts/        # Dominio de cuentas: login y layout de rutas protegidas
+    │   └── pages/
+    ├── home/            # Dominio de la página pública principal
+    │   └── pages/
+    ├── residents/       # Dominio del residente
+    │   └── pages/
+    ├── shared/          # Código general, usado por más de un dominio
+    │   ├── api/         # Cliente de la API y tipos/zod generados desde openapi.yaml
+    │   ├── components/  # Componentes reutilizables
+    │   └── utils/       # Funciones auxiliares compartidas
+    ├── lib/             # Configuración global de librerías (zod-config.ts)
+    ├── sessions.server.ts # Sesión en cookie y middleware de rutas protegidas
+    ├── routes.ts        # Tabla de rutas: apunta a los pages de cada dominio
+    ├── root.tsx
+    └── app.css
 ```
 
 Reglas:
 
-- **Dentro de cada feature**, las carpetas `pages/`, `components/`, `hooks/`, `utils/` y `types/` son opcionales. Se crean cuando hacen falta, no antes.
-- **Lo compartido va a `shared/`.** Si algo se necesita en un segundo feature, se mueve a `shared/` en lugar de importarlo desde otro feature.
+- **Dentro de cada dominio**, las carpetas `pages/`, `components/`, `hooks/`, `utils/` y `types/` son opcionales. Se crean cuando hacen falta, no antes.
+- **Lo compartido va a `shared/`.** Si algo se necesita en un segundo dominio, se mueve a `shared/` en lugar de importarlo desde otro dominio.
 - **Los archivos de `shared/api/` se generan, no se editan a mano.** Para regenerarlos con los cambios del backend: `npm run gen:api` (requiere el backend en `../backend`).
-- **Las rutas se declaran en `app/routes.ts`**, apuntando al archivo de `pages/` del feature correspondiente.
+- **Las rutas se declaran en `app/routes.ts`**, apuntando al archivo de `pages/` del dominio correspondiente.
+- **La documentación va en `doc/`.** Por ejemplo, [`doc/1-sesion-y-rutas-protegidas.md`](doc/1-sesion-y-rutas-protegidas.md) explica cómo funcionan la cookie de sesión y las rutas protegidas.
 
 ## Building for Production
 
