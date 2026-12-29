@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 export type TableHorizontalAlign = "left" | "center" | "right";
 
@@ -37,7 +37,10 @@ export interface TableColumn<Row> {
   footer?: ReactNode | ((context: TableFooterContext<Row>) => ReactNode);
 }
 
-export interface TableProps<Row> {
+export type TableProps<Row> = Omit<
+  ComponentProps<"table">,
+  "className" | "children"
+> & {
   columns: TableColumn<Row>[];
   data: Row[];
 

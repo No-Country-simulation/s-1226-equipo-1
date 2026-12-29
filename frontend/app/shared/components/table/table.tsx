@@ -42,6 +42,7 @@ export function Table<Row>({
   loadingClassName,
   errorClassName,
   emptyClassName,
+  ...tableProps
 }: TableProps<Row>) {
   const hasColumnFooter = columns.some(
     (column) => column.footer !== undefined
@@ -63,6 +64,7 @@ export function Table<Row>({
   return (
     <div className={className}>
       <table
+        {...tableProps}
         className={buildClassName("w-full border-collapse", tableClassName)}
       >
         {showHeader && (
