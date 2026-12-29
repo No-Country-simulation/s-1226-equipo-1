@@ -112,9 +112,18 @@ html.dark {
 }
 ```
 
-## 4. Cómo activar el modo oscuro para probar
+## 4. Cómo funciona el botón provisional
 
-Todavía no hay un selector de tema definitivo en la aplicación. Para probar ambos temas alcanza con agregar o quitar la clase `dark` en `<html>` desde DevTools:
+El componente `app/shared/components/theme-toggle.tsx`:
+
+1. Lee si `<html>` tiene la clase `dark` con `useSyncExternalStore`.
+2. Al hacer clic, alterna `document.documentElement.classList.toggle("dark", ...)`.
+3. Guarda la elección en `localStorage` bajo la clave `theme`.
+4. Dispara un evento `themechange` para que el propio botón y cualquier suscriptor se enteren.
+
+En `root.tsx` hay un script inline en `<head>` que lee `localStorage` antes de que React hidrate y agrega `dark` si corresponde. Eso evita el parpadeo blanco al recargar en modo oscuro.
+
+Para probar sin usar el botón, desde DevTools:
 
 ```js
 document.documentElement.classList.toggle("dark");
@@ -122,7 +131,7 @@ document.documentElement.classList.toggle("dark");
 
 Como la clase está en el elemento raíz, todo el árbol de la aplicación se actualiza a la vez.
 
-El botón provisional que alterna el tema se agrega en un PR posterior. Cuando exista el manejo definitivo de tema, se puede borrar ese botón; los tokens y el bloque `.dark` quedan igual.
+Este botón es provisional: vive en un PR aparte con base en el PR del diseño para poder simplificar su lógica. Cuando exista el manejo definitivo de tema, se pueden borrar `theme-toggle.tsx`, el script inline de `root.tsx` y la mención del botón en este documento. Los tokens y el bloque `.dark` quedan igual.
 
 ## 5. Qué no cambia automáticamente
 
