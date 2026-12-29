@@ -245,11 +245,11 @@ export function Select<T extends string = string>({
       {label && (
         <label
           htmlFor={controlId}
-          className="text-sm font-medium text-slate-900"
+          className="text-sm font-medium text-foreground"
         >
           {label}
           {showRequiredAsterisk && (
-            <span className="ml-1 text-red-600" aria-hidden="true">
+            <span className="ml-1 text-destructive" aria-hidden="true">
               *
             </span>
           )}
@@ -271,8 +271,8 @@ export function Select<T extends string = string>({
         <div
           className={buildClassName(
             "relative flex min-h-10 w-full items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-left text-sm",
-            hasError ? "border-red-500" : "border-slate-300",
-            disabled ? "bg-slate-100 opacity-60" : "bg-white",
+            hasError ? "border-destructive" : "border-border",
+            disabled ? "bg-muted opacity-60" : "bg-background",
           )}
         >
           {/* Covers the whole control. The remove and clear buttons sit on top of it,
@@ -298,14 +298,14 @@ export function Select<T extends string = string>({
               // Firefox also fires a click when Space is released.
               if (event.key === " ") event.preventDefault();
             }}
-            className="absolute inset-0 rounded-md transition focus:outline-none focus:ring-2 focus:ring-slate-500 disabled:cursor-not-allowed"
+            className="absolute inset-0 rounded-md transition focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed"
           >
             <span className="sr-only">{selectedText}</span>
           </button>
 
           <div className="pointer-events-none relative flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {selectedOptions.length === 0 ? (
-              <span className="text-slate-400" aria-hidden="true">
+              <span className="text-muted-foreground" aria-hidden="true">
                 {placeholder}
               </span>
             ) : renderSelected ? (
@@ -314,7 +314,7 @@ export function Select<T extends string = string>({
               selectedOptions.map((opt) => (
                 <span
                   key={opt.value}
-                  className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-800"
+                  className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs text-foreground"
                 >
                   <span aria-hidden="true">{opt.label}</span>
                   {canEditSelection && (
@@ -322,7 +322,7 @@ export function Select<T extends string = string>({
                       type="button"
                       aria-label={`Quitar ${opt.label}`}
                       onClick={() => handleRemoveValue(opt.value)}
-                      className="pointer-events-auto cursor-pointer hover:text-red-600"
+                      className="pointer-events-auto cursor-pointer hover:text-destructive"
                     >
                       ×
                     </button>
@@ -330,7 +330,7 @@ export function Select<T extends string = string>({
                 </span>
               ))
             ) : (
-              <span className="truncate text-slate-900" aria-hidden="true">
+              <span className="truncate text-foreground" aria-hidden="true">
                 {selectedOptions[0].label}
               </span>
             )}
@@ -342,7 +342,7 @@ export function Select<T extends string = string>({
                 type="button"
                 aria-label="Limpiar selección"
                 onClick={handleClearAll}
-                className="pointer-events-auto cursor-pointer px-1 text-xs text-slate-500 hover:text-slate-800"
+                className="pointer-events-auto cursor-pointer px-1 text-xs text-muted-foreground hover:text-foreground"
               >
                 Limpiar
               </button>
@@ -353,7 +353,7 @@ export function Select<T extends string = string>({
                 label={label ? `Cargando ${label}` : "Cargando opciones"}
               />
             ) : (
-              <span className="text-xs text-slate-500" aria-hidden="true">
+              <span className="text-xs text-muted-foreground" aria-hidden="true">
                 ▾
               </span>
             )}
@@ -361,7 +361,7 @@ export function Select<T extends string = string>({
         </div>
 
         {open && !disabled && !readOnly && !loading && (
-          <div className="absolute z-30 mt-1 w-full rounded-md border border-slate-200 bg-white p-1.5 shadow-lg">
+          <div className="absolute z-30 mt-1 w-full rounded-md border border-border bg-card p-1.5 shadow-lg">
             {searchable && (
               <input
                 type="text"
@@ -376,12 +376,12 @@ export function Select<T extends string = string>({
                 autoComplete={autocomplete ? "on" : "off"}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 placeholder="Buscar..."
-                className="mb-1.5 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500"
+                className="mb-1.5 w-full rounded border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
             )}
 
             {multiple && maxSelected !== undefined && (
-              <div className="px-2 py-1 text-xs text-slate-500">
+              <div className="px-2 py-1 text-xs text-muted-foreground">
                 Seleccionados: {selectedValues.length}/{maxSelected}
                 {isMaxReached && " (límite alcanzado)"}
               </div>
@@ -395,7 +395,7 @@ export function Select<T extends string = string>({
               className="max-h-56 overflow-y-auto"
             >
               {filteredOptions.length === 0 ? (
-                <li className="px-2.5 py-2 text-sm text-slate-500">
+                <li className="px-2.5 py-2 text-sm text-muted-foreground">
                   {emptyMessage}
                 </li>
               ) : (
@@ -418,11 +418,11 @@ export function Select<T extends string = string>({
                       className={buildClassName(
                         "cursor-pointer rounded px-2.5 py-1.5 text-sm",
                         isSelected
-                          ? "bg-slate-100 font-medium text-slate-900"
-                          : "text-slate-700",
+                          ? "bg-muted font-medium text-foreground"
+                          : "text-foreground",
                         itemDisabled && "cursor-not-allowed opacity-50",
                         index === activeIndex &&
-                          "ring-2 ring-inset ring-slate-400",
+                          "ring-2 ring-inset ring-ring",
                       )}
                     >
                       {renderOption ? renderOption(opt, isSelected) : opt.label}
@@ -441,7 +441,7 @@ export function Select<T extends string = string>({
           role={hasError ? "alert" : undefined}
           className={buildClassName(
             "text-xs",
-            hasError ? "text-red-600" : "text-slate-500",
+            hasError ? "text-destructive" : "text-muted-foreground",
           )}
         >
           {helperText}

@@ -32,13 +32,13 @@ const sizeClasses: Record<ModalSize, string> = {
 };
 
 const panelStyles =
-  "fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg bg-white text-slate-900 shadow-xl open:flex";
+  "fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg bg-card text-card-foreground shadow-xl open:flex";
 
 const panelAnimation =
   "pointer-events-none scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:pointer-events-auto open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0";
 
 const backdropStyles =
-  "backdrop:bg-slate-950/50 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0";
+  "backdrop:bg-scrim/50 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0";
 
 export function Modal({
   open,
@@ -89,7 +89,7 @@ export function Modal({
       )}
     >
       {(title || showCloseButton) && (
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
           {title && (
             <h2 id={titleId} className="text-base font-semibold">
               {title}
@@ -111,7 +111,7 @@ export function Modal({
       <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
       {footer && (
-        <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 px-5 py-3">
+        <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">
           {footer}
         </footer>
       )}

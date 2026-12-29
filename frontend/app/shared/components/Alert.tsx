@@ -21,17 +21,17 @@ export interface AlertProps {
 }
 
 const variantClasses: Record<AlertVariant, string> = {
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    error: "border-red-200 bg-red-50 text-red-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    info: "border-sky-200 bg-sky-50 text-sky-900",
+    success: "border-semaforo-green-text/40 bg-semaforo-green-bg text-semaforo-green-text",
+    error: "border-semaforo-red-text/40 bg-semaforo-red-bg text-semaforo-red-text",
+    warning: "border-semaforo-orange-text/40 bg-semaforo-orange-bg text-semaforo-orange-text",
+    info: "border-semaforo-blue-text/40 bg-semaforo-blue-bg text-semaforo-blue-text",
 };
 
 const iconColorClasses: Record<AlertVariant, string> = {
-    success: "text-emerald-600",
-    error: "text-red-600",
-    warning: "text-amber-600",
-    info: "text-sky-600",
+    success: "text-semaforo-green-text",
+    error: "text-semaforo-red-text",
+    warning: "text-semaforo-orange-text",
+    info: "text-semaforo-blue-text",
 };
 
 const defaultIcons: Record<AlertVariant, React.ReactNode> = {
