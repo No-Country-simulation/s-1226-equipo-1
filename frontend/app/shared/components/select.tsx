@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown, X } from "lucide-react";
 import { buildClassName } from "../utils/build-class-name";
 import { Spinner } from "./spinner";
 
@@ -324,7 +325,7 @@ export function Select<T extends string = string>({
                       onClick={() => handleRemoveValue(opt.value)}
                       className="pointer-events-auto cursor-pointer hover:text-destructive"
                     >
-                      ×
+                      <X aria-hidden="true" className="size-3.5" />
                     </button>
                   )}
                 </span>
@@ -357,7 +358,7 @@ export function Select<T extends string = string>({
                 className="text-xs text-muted-foreground"
                 aria-hidden="true"
               >
-                ▾
+                <ChevronDown className="size-4" />
               </span>
             )}
           </div>
