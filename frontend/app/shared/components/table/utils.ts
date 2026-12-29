@@ -52,19 +52,39 @@ export function getColumnClassName<Row>(
   );
 }
 
-export function getCellStyle<Row>(
+const horizontalAlignClasses: Record<TableHorizontalAlign, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
+const verticalAlignClasses: Record<TableVerticalAlign, string> = {
+  top: "align-top",
+  middle: "align-middle",
+  bottom: "align-bottom",
+};
+
+export function getCellAlignClassName<Row>(
   column: TableColumn<Row>,
   cellProps?: TableCellPropsOverride
-): CSSProperties {
+): string {
   const align: TableHorizontalAlign =
     cellProps?.align ?? column.align ?? "left";
   const verticalAlign: TableVerticalAlign | undefined =
     cellProps?.verticalAlign ?? column.verticalAlign;
 
+  return buildClassName(
+    horizontalAlignClasses[align],
+    verticalAlign && verticalAlignClasses[verticalAlign]
+  );
+}
+
+export function getCellStyle<Row>(
+  column: TableColumn<Row>,
+  cellProps?: TableCellPropsOverride
+): CSSProperties {
   return {
     width: column.width,
-    textAlign: align,
-    verticalAlign,
     ...cellProps?.style,
   };
 }

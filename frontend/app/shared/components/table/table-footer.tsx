@@ -3,7 +3,11 @@ import type { ComponentProps, ReactNode } from "react";
 import { buildClassName } from "../../utils/build-class-name.js";
 import { cellStyles } from "./cell-styles.js";
 import type { TableColumn } from "./types.js";
-import { getCellStyle, getColumnClassName } from "./utils.js";
+import {
+  getCellAlignClassName,
+  getCellStyle,
+  getColumnClassName,
+} from "./utils.js";
 
 type TableFooterProps<Row> = Omit<
   ComponentProps<"tfoot">,
@@ -60,6 +64,7 @@ export function TableFooter<Row>({
                   columns.length,
                   showVerticalDividers
                 ),
+                getCellAlignClassName(column),
                 showHorizontalDividers && "border-t"
               )}
               style={getCellStyle(column)}

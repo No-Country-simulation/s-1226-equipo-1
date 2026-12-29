@@ -3,7 +3,11 @@ import type { ComponentProps } from "react";
 import { buildClassName } from "../../utils/build-class-name.js";
 import { headerCellStyles } from "./cell-styles.js";
 import type { TableColumn } from "./types.js";
-import { getCellStyle, getColumnClassName } from "./utils.js";
+import {
+  getCellAlignClassName,
+  getCellStyle,
+  getColumnClassName,
+} from "./utils.js";
 
 type TableHeaderProps<Row> = ComponentProps<"thead"> & {
   columns: TableColumn<Row>[];
@@ -33,6 +37,7 @@ export function TableHeader<Row>({
                 columns.length,
                 showVerticalDividers
               ),
+              getCellAlignClassName(column),
               showHorizontalDividers && "border-b"
             )}
             style={getCellStyle(column)}
