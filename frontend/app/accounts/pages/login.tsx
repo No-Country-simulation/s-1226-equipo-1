@@ -20,6 +20,17 @@ import { Input } from "~/shared/components/form/input";
 import { Button } from "~/shared/components/button";
 import { Checkbox } from "~/shared/components/checkbox";
 
+export function meta(): Route.MetaDescriptors {
+  return [
+    { title: "Iniciar sesión | Ediflow" },
+    {
+      name: "description",
+      content:
+        "Ingresa a tu cuenta de Ediflow para acceder al portal del residente.",
+    },
+  ];
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await getSession(request.headers.get("Cookie"));
   if (session.has("refreshToken")) {

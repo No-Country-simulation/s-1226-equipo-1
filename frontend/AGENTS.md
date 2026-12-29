@@ -9,6 +9,26 @@ Ejecutar los comandos desde `frontend/`.
 - Mover a `app/shared/` lo que usa más de un dominio. No importar código de un dominio desde otro.
 - Nombrar los archivos nuevos en kebab-case: `password-input.tsx`.
 
+## Vistas y rutas
+
+- Cada vista es un archivo en `app/<dominio>/pages/`, en kebab-case y con el nombre de la vista en singular: `dashboard.tsx`, `login.tsx`. Su componente por defecto va en PascalCase (`Dashboard`, `Login`).
+- Los layouts van en `pages/` con el sufijo `-layout` (`protected-layout.tsx`) y solo dibujan `<Outlet />`.
+- Declarar cada vista en `app/routes.ts` apuntando a su archivo de `pages/`. Importar los tipos generados de la ruta desde `./+types/<archivo>`.
+- Cada vista exporta `meta` con su título y su descripción, en español: es lo que se ve en la pestaña del navegador y lo que leen los buscadores. El `meta` de la vista reemplaza (no se fusiona con) el de las rutas padre.
+
+```tsx
+export function meta(): Route.MetaDescriptors {
+  return [
+    { title: "Iniciar sesión | Ediflow" },
+    {
+      name: "description",
+      content:
+        "Ingresa a tu cuenta de Ediflow para acceder al portal del residente.",
+    },
+  ];
+}
+```
+
 ## Componentes
 
 - Dar una sola responsabilidad a cada componente. Si una prop cambia qué elemento se dibuja, crear dos componentes: `Input` y `Textarea`, no `<Input multiline>`.
