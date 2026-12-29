@@ -353,7 +353,10 @@ export function Select<T extends string = string>({
                 label={label ? `Cargando ${label}` : "Cargando opciones"}
               />
             ) : (
-              <span className="text-xs text-muted-foreground" aria-hidden="true">
+              <span
+                className="text-xs text-muted-foreground"
+                aria-hidden="true"
+              >
                 ▾
               </span>
             )}
@@ -421,8 +424,7 @@ export function Select<T extends string = string>({
                           ? "bg-muted font-medium text-foreground"
                           : "text-foreground",
                         itemDisabled && "cursor-not-allowed opacity-50",
-                        index === activeIndex &&
-                          "ring-2 ring-inset ring-ring",
+                        index === activeIndex && "ring-2 ring-inset ring-ring",
                       )}
                     >
                       {renderOption ? renderOption(opt, isSelected) : opt.label}

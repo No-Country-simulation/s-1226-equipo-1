@@ -76,7 +76,9 @@ export default function Buildings({
             className="rounded border border-border bg-background px-3 py-2 text-foreground"
           />
           {errors.name && (
-            <span className="text-sm text-destructive">{errors.name.message}</span>
+            <span className="text-sm text-destructive">
+              {errors.name.message}
+            </span>
           )}
         </label>
 
@@ -124,7 +126,9 @@ export default function Buildings({
             ))}
           </select>
           {errors.zone && (
-            <span className="text-sm text-destructive">{errors.zone.message}</span>
+            <span className="text-sm text-destructive">
+              {errors.zone.message}
+            </span>
           )}
         </label>
 
