@@ -26,7 +26,7 @@ export function Table<Row>({
   rowStyle,
   getCellProps,
   showHeader = true,
-  showFooter,
+  showFooter = true,
   footer,
   showHorizontalDividers = true,
   showVerticalDividers = false,
@@ -50,8 +50,9 @@ export function Table<Row>({
 
   const hasData = data.length > 0;
 
-  const shouldShowFooter =
-    showFooter ?? (footer !== undefined || hasColumnFooter);
+  const hasFooterContent = footer !== undefined || hasColumnFooter;
+
+  const shouldShowFooter = showFooter && hasFooterContent;
 
   if (loading) {
     return <Spinner label="Cargando" className={loadingClassName} />;

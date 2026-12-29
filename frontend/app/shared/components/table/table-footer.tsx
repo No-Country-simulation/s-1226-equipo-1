@@ -37,20 +37,17 @@ export function TableFooter<Row>({
   className,
   ...rest
 }: TableFooterProps<Row>) {
+  const hasColumnFooter = columns.some(
+    (column) => column.footer !== undefined
+  );
+
+  if (!hasColumnFooter && footer === undefined) {
+    return null;
+  }
+
   return (
     <tfoot {...rest} className={buildClassName(className)}>
-      {footer !== undefined ? (
-        <tr>
-          <td
-            colSpan={columns.length}
-            className={buildClassName(
-              showHorizontalDividers && "border-t"
-            )}
-          >
-            {footer}
-          </td>
-        </tr>
-      ) : (
+      {hasColumnFooter ? (
         <tr>
           {columns.map((column, columnIndex) => (
             <td
@@ -70,6 +67,17 @@ export function TableFooter<Row>({
               {getFooterCellContent(column, data)}
             </td>
           ))}
+        </tr>
+      ) : (
+        <tr>
+          <td
+            colSpan={columns.length}
+            className={buildClassName(
+              showHorizontalDividers && "border-t"
+            )}
+          >
+            {footer}
+          </td>
         </tr>
       )}
     </tfoot>
