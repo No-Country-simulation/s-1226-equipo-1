@@ -1,0 +1,6 @@
+# Generated from the Django API contract. Regenerate with `npm run gen:api`
+# from frontend/. GitHub/linguist collapses them in diffs and excludes them
+# from language statistics.
+frontend/openapi.yaml linguist-generated=true
+frontend/app/shared/api/schema.d.ts linguist-generated=true
+frontend/app/shared/api/zod/** linguist-generated=true

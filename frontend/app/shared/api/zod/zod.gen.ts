@@ -17,6 +17,28 @@ export const zBuildingRequest = z.object({
     zone: z.int()
 });
 
+export const zInvitationActivate = z.object({
+    username: z.string().max(150).regex(/^[\w.@+-]+$/),
+    first_name: z.string().max(150),
+    last_name: z.string().max(150)
+});
+
+export const zInvitationActivateRequest = z.object({
+    username: z.string().min(1).max(150).regex(/^[\w.@+-]+$/),
+    first_name: z.string().min(1).max(150),
+    last_name: z.string().min(1).max(150)
+});
+
+export const zLoginRequest = z.object({
+    email: z.string().min(1),
+    password: z.string().min(1)
+});
+
+export const zLoginResponse = z.object({
+    access: z.string().readonly(),
+    refresh: z.string().readonly()
+});
+
 export const zPatchedBuildingRequest = z.object({
     name: z.string().min(1).max(120).optional(),
     address: z.string().min(1).max(200).optional(),
@@ -24,8 +46,87 @@ export const zPatchedBuildingRequest = z.object({
     zone: z.int().optional()
 });
 
+export const zPatchedUnitRequest = z.object({
+    name: z.string().min(1).max(20).optional(),
+    building: z.int().optional()
+});
+
 export const zPatchedZoneRequest = z.object({
     name: z.string().min(1).max(100).optional()
+});
+
+/**
+ * * `admin` - Administrator
+ * * `resident` - Resident
+ * * `security` - Security / Reception
+ */
+export const zRoleEnum = z.enum([
+    'admin',
+    'resident',
+    'security'
+]);
+
+export const zInvitationCreate = z.object({
+    email: z.email().max(254),
+    role: zRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
+});
+
+export const zInvitationCreateRequest = z.object({
+    email: z.email().min(1).max(254),
+    role: zRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
+});
+
+export const zPatchedUserAdminRequest = z.object({
+    role: zRoleEnum.optional(),
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
+});
+
+export const zTokenBlacklistRequest = z.object({
+    refresh: z.string().min(1)
+});
+
+export const zTokenRefresh = z.object({
+    access: z.string().readonly(),
+    refresh: z.string()
+});
+
+export const zTokenRefreshRequest = z.object({
+    refresh: z.string().min(1)
+});
+
+export const zTokenVerifyRequest = z.object({
+    token: z.string().min(1)
+});
+
+export const zUnit = z.object({
+    id: z.int().readonly(),
+    name: z.string().max(20),
+    building: z.int()
+});
+
+export const zUnitRequest = z.object({
+    name: z.string().min(1).max(20),
+    building: z.int()
+});
+
+export const zUserAdmin = z.object({
+    id: z.int().readonly(),
+    username: z.string().readonly(),
+    email: z.email().readonly(),
+    role: zRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
+});
+
+export const zUserAdminRequest = z.object({
+    role: zRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
 });
 
 export const zZone = z.object({
@@ -44,9 +145,44 @@ export const zBuildingWritable = z.object({
     zone: z.int()
 });
 
+export const zInvitationActivateRequestWritable = z.object({
+    token: z.string().min(1),
+    username: z.string().min(1).max(150).regex(/^[\w.@+-]+$/),
+    first_name: z.string().min(1).max(150),
+    last_name: z.string().min(1).max(150),
+    password: z.string().min(1).max(128)
+});
+
+export const zTokenRefreshWritable = z.object({
+    refresh: z.string()
+});
+
+export const zUnitWritable = z.object({
+    name: z.string().max(20),
+    building: z.int()
+});
+
+export const zUserAdminWritable = z.object({
+    role: zRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional()
+});
+
 export const zZoneWritable = z.object({
     name: z.string().max(100)
 });
+
+export const zAuthLoginCreateBody = zLoginRequest;
+
+export const zAuthLoginCreateResponse = zLoginResponse;
+
+export const zAuthLogoutCreateBody = zTokenBlacklistRequest;
+
+export const zAuthRefreshCreateBody = zTokenRefreshRequest;
+
+export const zAuthRefreshCreateResponse = zTokenRefresh;
+
+export const zAuthVerifyCreateBody = zTokenVerifyRequest;
 
 export const zBuildingsListResponse = z.array(zBuilding);
 
@@ -84,6 +220,75 @@ export const zBuildingsUpdatePath = z.object({
 });
 
 export const zBuildingsUpdateResponse = zBuilding;
+
+export const zInvitationsCreateBody = zInvitationCreateRequest;
+
+export const zInvitationsCreateResponse = zInvitationCreate;
+
+export const zInvitationsActivateCreateBody = zInvitationActivateRequestWritable;
+
+export const zInvitationsActivateCreateResponse = zInvitationActivate;
+
+export const zUnitsListResponse = z.array(zUnit);
+
+export const zUnitsCreateBody = zUnitRequest;
+
+export const zUnitsCreateResponse = zUnit;
+
+export const zUnitsDestroyPath = z.object({
+    id: z.int()
+});
+
+/**
+ * No response body
+ */
+export const zUnitsDestroyResponse = z.void();
+
+export const zUnitsRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zUnitsRetrieveResponse = zUnit;
+
+export const zUnitsPartialUpdateBody = zPatchedUnitRequest;
+
+export const zUnitsPartialUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zUnitsPartialUpdateResponse = zUnit;
+
+export const zUnitsUpdateBody = zUnitRequest;
+
+export const zUnitsUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zUnitsUpdateResponse = zUnit;
+
+export const zUsersListResponse = z.array(zUserAdmin);
+
+export const zUsersRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zUsersRetrieveResponse = zUserAdmin;
+
+export const zUsersPartialUpdateBody = zPatchedUserAdminRequest;
+
+export const zUsersPartialUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zUsersPartialUpdateResponse = zUserAdmin;
+
+export const zUsersUpdateBody = zUserAdminRequest;
+
+export const zUsersUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zUsersUpdateResponse = zUserAdmin;
 
 export const zZonesListResponse = z.array(zZone);
 

@@ -5,6 +5,7 @@ Ejecutar los comandos desde `backend/` y con `uv run`.
 ## API
 
 - Nombrar las URLs por recurso y en plural, sin el nombre de la app: `api/buildings/`, no `api/structure/buildings/`. Así se pueden reorganizar las apps sin romper el frontend.
+- Nombrar los esquemas del contrato con palabras simples del producto, no con nombres de clases o librerías: `LoginRequest` y `LoginResponse`, no `EmailTokenObtainPairRequest`. Si drf-spectacular deriva el nombre de una clase, fijarlo con `get_name` en la extensión de `schema.py`, así el contrato y los tipos generados se entienden sin conocer el backend.
 - Crear una app nueva solo para un dominio con su propio ciclo de vida. Los modelos que cambian juntos van en la misma app: zonas, edificios y unidades están en `structure`.
 
 ## Permisos
