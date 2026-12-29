@@ -1,18 +1,127 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans:
     "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --color-background: #eef2f6;
+  --color-foreground: #1a1d21;
+  --color-card: #ffffff;
+  --color-card-foreground: #1a1d21;
+
+  --color-primary: #86c742;
+  --color-primary-foreground: #ffffff;
+  --color-lime-accent: #b8f03c;
+
+  --color-secondary: #f6f8fb;
+  --color-secondary-foreground: #1a1d21;
+
+  --color-muted: #f6f8fb;
+  --color-muted-foreground: #4a5360;
+  --color-accent: #eef7e3;
+  --color-accent-foreground: #1a1d21;
+
+  --color-border: #c7d2df;
+  --color-outline-variant: #d9e1ea;
+  --color-ring: #86c742;
+
+  --color-destructive: #ff5a5f;
+  --color-on-destructive: #2d2d2d;
+  --color-link: #0e7490;
+  --color-aero: #4cc9f5;
+  --color-scrim: #000000;
+
+  /* Semáforo (fondo pastel / texto oscuro del mismo tono) */
+  --color-semaforo-red-bg: #ffe3e3;
+  --color-semaforo-red-text: #b42318;
+  --color-semaforo-orange-bg: #ffead5;
+  --color-semaforo-orange-text: #a84300;
+  --color-semaforo-yellow-bg: #fff3bf;
+  --color-semaforo-yellow-text: #805b00;
+  --color-semaforo-blue-bg: #dceaff;
+  --color-semaforo-blue-text: #1a56c9;
+  --color-semaforo-green-bg: #d8f8e2;
+  --color-semaforo-green-text: #14743a;
+
+  /* Agrupación por módulos */
+  --color-pasto: #a1c742;
+  --color-pasto-soft: #eef7e3;
+  --color-agua: #2cc9c0;
+  --color-agua-soft: #e0f7f5;
+  --color-cielo: #64c4e9;
+  --color-cielo-soft: #e4f5fc;
+  --color-aurora: #9b8af5;
+  --color-aurora-soft: #eeebfe;
+}
+
+.dark {
+  --color-background: #0f1216;
+  --color-foreground: #eceef1;
+  --color-card: #1d222b;
+  --color-card-foreground: #eceef1;
+
+  --color-primary: #86c742;
+  --color-primary-foreground: #ffffff;
+  --color-lime-accent: #b8f03c;
+
+  --color-secondary: #1d222b;
+  --color-secondary-foreground: #eceef1;
+
+  --color-muted: #1d222b;
+  --color-muted-foreground: #b4bbc4;
+
+  --color-accent: #1f2e17;
+  --color-accent-foreground: #eceef1;
+
+  --color-border: #5a677c;
+  --color-outline-variant: #444f60;
+  --color-ring: #86c742;
+
+  --color-destructive: #ff5a5f;
+  --color-on-destructive: #2d2d2d;
+  --color-link: #64c4e9;
+  --color-aero: #64c4e9;
+
+  /* Semáforo (relleno sólido / texto #121417) */
+  --color-semaforo-red-bg: #ff5a5f;
+  --color-semaforo-red-text: #121417;
+  --color-semaforo-orange-bg: #f2994a;
+  --color-semaforo-orange-text: #121417;
+  --color-semaforo-yellow-bg: #ffcb2e;
+  --color-semaforo-yellow-text: #121417;
+  --color-semaforo-blue-bg: #4c8dff;
+  --color-semaforo-blue-text: #121417;
+  --color-semaforo-green-bg: #2ed16b;
+  --color-semaforo-green-text: #121417;
+
+  /* Agrupación por módulos */
+  --color-pasto: #b5e36b;
+  --color-pasto-soft: #1f2e17;
+  --color-pasto-tint: #13250a;
+  --color-agua: #7fe3da;
+  --color-agua-soft: #12302e;
+  --color-agua-tint: #0b2e2b;
+  --color-cielo: #a8e2f7;
+  --color-cielo-soft: #18303b;
+  --color-cielo-tint: #0b2a3a;
+  --color-aurora: #c7bdfb;
+  --color-aurora-soft: #26223f;
+  --color-aurora-tint: #1e1646;
+}
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 html,
 body {
-  @apply bg-white dark:bg-gray-950;
-
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+  @apply bg-background text-foreground;
 }
 
 /* An open modal blocks the page, but the browser still lets it scroll. */

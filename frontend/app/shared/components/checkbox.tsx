@@ -60,7 +60,7 @@ export function Checkbox({
           aria-checked={indeterminate ? "mixed" : rest.checked}
           aria-invalid={hasError || undefined}
           aria-describedby={helperText ? messageId : undefined}
-          className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-slate-900 focus:ring-2 focus:ring-slate-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-4 w-4 shrink-0 cursor-pointer rounded border border-border accent-primary focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           {...rest}
         />
 
@@ -74,7 +74,7 @@ export function Checkbox({
           >
             {label}
             {showRequiredAsterisk && (
-              <span className="ml-1 text-red-600" aria-hidden="true">
+              <span className="ml-1 text-destructive" aria-hidden="true">
                 *
               </span>
             )}
@@ -88,7 +88,7 @@ export function Checkbox({
           role={hasError ? "alert" : undefined}
           className={buildClassName(
             "text-xs leading-4",
-            hasError ? "text-red-600" : "text-slate-500",
+            hasError ? "text-destructive" : "text-muted-foreground",
           )}
         >
           {helperText}

@@ -71,9 +71,14 @@ export default function Buildings({
       >
         <label className="grid gap-1">
           <span className="text-sm font-medium">Name</span>
-          <input {...register("name")} className="rounded border px-3 py-2" />
+          <input
+            {...register("name")}
+            className="rounded border border-border bg-background px-3 py-2 text-foreground"
+          />
           {errors.name && (
-            <span className="text-sm text-red-600">{errors.name.message}</span>
+            <span className="text-sm text-destructive">
+              {errors.name.message}
+            </span>
           )}
         </label>
 
@@ -81,10 +86,10 @@ export default function Buildings({
           <span className="text-sm font-medium">Address</span>
           <input
             {...register("address")}
-            className="rounded border px-3 py-2"
+            className="rounded border border-border bg-background px-3 py-2 text-foreground"
           />
           {errors.address && (
-            <span className="text-sm text-red-600">
+            <span className="text-sm text-destructive">
               {errors.address.message}
             </span>
           )}
@@ -95,10 +100,10 @@ export default function Buildings({
           <input
             type="number"
             {...register("floors", { valueAsNumber: true })}
-            className="rounded border px-3 py-2"
+            className="rounded border border-border bg-background px-3 py-2 text-foreground"
           />
           {errors.floors && (
-            <span className="text-sm text-red-600">
+            <span className="text-sm text-destructive">
               {errors.floors.message}
             </span>
           )}
@@ -109,7 +114,7 @@ export default function Buildings({
           <select
             {...register("zone", { valueAsNumber: true })}
             defaultValue=""
-            className="rounded border px-3 py-2"
+            className="rounded border border-border bg-background px-3 py-2 text-foreground"
           >
             <option value="" disabled>
               Pick a zone
@@ -121,31 +126,33 @@ export default function Buildings({
             ))}
           </select>
           {errors.zone && (
-            <span className="text-sm text-red-600">{errors.zone.message}</span>
+            <span className="text-sm text-destructive">
+              {errors.zone.message}
+            </span>
           )}
         </label>
 
         {actionData?.error && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-destructive">{actionData.error}</p>
         )}
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+          className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
         >
           {isSubmitting ? "Saving..." : "Add building"}
         </button>
       </form>
 
       {buildings.length === 0 ? (
-        <p className="mt-8 text-gray-500">No buildings yet.</p>
+        <p className="mt-8 text-muted-foreground">No buildings yet.</p>
       ) : (
-        <ul className="mt-8 divide-y">
+        <ul className="mt-8 divide-y divide-border">
           {buildings.map((building) => (
             <li key={building.id} className="py-3">
               <p className="font-medium">{building.name}</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {building.address} · {building.floors} floors · zone{" "}
                 {building.zone}
               </p>
