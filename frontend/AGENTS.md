@@ -17,6 +17,11 @@ Ejecutar los comandos desde `frontend/`.
 - No usar `forwardRef` ni `React.FC`: en React 19, `ref` es una prop más.
 - Combinar clases con `buildClassName`, que une las clases e ignora los valores vacíos. Ya existe en `app/shared/utils/`: no crear otra función igual.
 - Extraer código compartido cuando la repetición ya existe, no antes.
+- Los componentes compartidos se construyen con un diseño por defecto completo: identidad visual, estados (`hover`, foco, `disabled`) y comportamiento accesible viven adentro. Nunca entregar un cascarón sin estilo para que cada vista lo invente.
+- La vista ajusta solo lo contextual vía `className` o slots: ancho, márgenes y posición en el layout. No redefine colores, estados ni estructura interna; eso se cambia en el componente.
+- Un `variant` o `size` nuevo nace solo cuando el mismo significado visual ya se necesita en un segundo uso. Antes de eso es anticipación: la repetición manda, no la imaginación.
+- `size` controla alto, padding y tipografía; nunca el ancho. El ancho lo decide el layout donde el componente se dibuja.
+- Ojo: `className` concatena, no mergea. Para utilidades en conflicto (dos `w-*`), el CSS decide el ganador, no el orden del string: primero se corrige el default del componente.
 
 Ejemplo:
 
