@@ -29,7 +29,7 @@ export function Field({
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block text-sm font-medium text-foreground"
+          className="mb-2 block text-sm font-semibold text-foreground"
         >
           {label}
           {required && <span className="ml-1 text-destructive">*</span>}

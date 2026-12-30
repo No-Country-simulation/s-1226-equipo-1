@@ -1,3 +1,13 @@
+import {
+  ArrowRight,
+  Building2,
+  Lock,
+  Mail,
+  Megaphone,
+  QrCode,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
 import { commitSession, getSession } from "~/sessions.server";
 import type { Route } from "./+types/login";
 import { apiClient } from "~/shared/api/client";
@@ -8,6 +18,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "~/shared/components/form/password-input";
 import { Input } from "~/shared/components/form/input";
 import { Button } from "~/shared/components/button";
+import { Checkbox } from "~/shared/components/checkbox";
+
+export function meta(): Route.MetaDescriptors {
+  return [
+    { title: "Iniciar sesión | Ediflow" },
+    {
+      name: "description",
+      content:
+        "Ingresa a tu cuenta de Ediflow para acceder al portal del residente.",
+    },
+  ];
+}
 
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await getSession(request.headers.get("Cookie"));
@@ -62,42 +84,147 @@ export default function Login({ actionData }: Route.ComponentProps) {
   });
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="text-2xl font-semibold">Iniciar sesión</h1>
+    <main className="relative isolate flex min-h-screen items-center justify-center bg-muted p-4 sm:p-6 dark:bg-background">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 bg-cover bg-center lg:hidden"
+        style={{ backgroundImage: "url('/fondo-login.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-background/50 lg:hidden"
+      />
 
-      <form
-        noValidate
-        className="mt-6 grid gap-4"
-        onSubmit={handleSubmit((values) =>
-          submit(values, { method: "post", encType: "application/json" }),
-        )}
-      >
-        <Input
-          label="Email"
-          type="email"
-          autoComplete="email"
-          required
-          disabled={isSubmitting}
-          error={errors.email?.message}
-          {...register("email")}
-        />
-        <PasswordInput
-          label="Contraseña"
-          autoComplete="current-password"
-          required
-          disabled={isSubmitting}
-          error={errors.password?.message}
-          {...register("password")}
-        />
+      <div className="grid w-full max-w-[1152px] items-center gap-8 lg:grid-cols-[1.43fr_1fr]">
+        <aside
+          className="relative hidden aspect-[660/585] overflow-hidden rounded-2xl bg-cover bg-center lg:flex lg:flex-col lg:p-6"
+          style={{ backgroundImage: "url('/fondo-login.jpg')" }}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-black/5"
+          />
 
-        {actionData?.error && (
-          <p className="text-sm text-destructive">{actionData.error}</p>
-        )}
+          <div className="relative z-10 flex flex-1 flex-col justify-between">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-foreground shadow-sm dark:border dark:border-white/10 dark:bg-slate-900/70 dark:text-white">
+              <Sparkles aria-hidden="true" className="size-4 text-link" />
+              EDIFLOW · Vida residencial
+            </span>
 
-        <Button type="submit" loading={isSubmitting} className="w-full">
-          Ingresar
-        </Button>
-      </form>
+            <div>
+              <p className="max-w-[430px] text-2xl leading-tight font-extrabold text-white">
+                Un hogar luminoso, conectado y en armonía con tu comunidad.
+              </p>
+
+              <ul className="mt-4 flex flex-wrap gap-2">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <QrCode aria-hidden="true" className="size-3.5 text-link" />
+                  Visitas QR
+                </li>
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <Wallet aria-hidden="true" className="size-3.5 text-link" />
+                  Pagos claros
+                </li>
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <Megaphone
+                    aria-hidden="true"
+                    className="size-3.5 text-link"
+                  />
+                  Avisos al día
+                </li>
+              </ul>
+            </div>
+          </div>
+        </aside>
+
+        <section className="mx-auto w-full max-w-md bg-card/85 p-5 backdrop-blur-md sm:p-8 lg:max-w-none lg:bg-card lg:p-6 lg:shadow-xl lg:shadow-slate-900/5 lg:backdrop-blur-none">
+          <header className="flex items-center gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-sky-500">
+              <Building2 aria-hidden="true" className="size-6" />
+            </span>
+
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-foreground">
+                EDIFLOW
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Portal del Residente
+              </p>
+            </div>
+          </header>
+
+          <h1 className="mt-6 text-3xl leading-tight font-extrabold tracking-tight text-foreground">
+            Bienvenido a EDIFLOW
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            Selecciona tu edificio e ingresa tu contraseña para entrar a tu
+            residencia.
+          </p>
+
+          <form
+            noValidate
+            className="mt-6 grid gap-4"
+            onSubmit={handleSubmit((values) =>
+              submit(values, { method: "post", encType: "application/json" }),
+            )}
+          >
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              required
+              disabled={isSubmitting}
+              error={errors.email?.message}
+              startIcon={<Mail className="text-link" />}
+              {...register("email")}
+            />
+            <PasswordInput
+              label="Contraseña"
+              autoComplete="current-password"
+              required
+              disabled={isSubmitting}
+              error={errors.password?.message}
+              startIcon={<Lock className="text-primary" />}
+              {...register("password")}
+            />
+
+            {actionData?.error && (
+              <p className="text-sm text-destructive">{actionData.error}</p>
+            )}
+
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <Checkbox label="Recordar acceso" disabled={isSubmitting} />
+              <a
+                href="#"
+                className="text-sm font-semibold whitespace-nowrap text-link hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </a>
+            </div>
+
+            <Button
+              type="submit"
+              size="md"
+              loading={isSubmitting}
+              icon={<ArrowRight />}
+              iconPosition="right"
+              className="w-full font-bold shadow-lg shadow-primary/25"
+            >
+              Entrar a EDIFLOW
+            </Button>
+          </form>
+
+          <footer className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm">
+            <p className="text-muted-foreground">¿Nuevo en el edificio?</p>
+            <a
+              href="#"
+              className="font-semibold whitespace-nowrap text-link hover:underline"
+            >
+              Solicitar acceso
+            </a>
+          </footer>
+        </section>
+      </div>
     </main>
   );
 }
