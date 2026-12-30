@@ -66,7 +66,7 @@ const iconSizes: Record<ButtonSize, string> = {
 };
 
 const baseStyles =
-  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const iconStyles =
   "inline-flex shrink-0 items-center justify-center overflow-hidden [&_svg]:block [&_svg]:!size-full [&_svg]:max-h-full [&_svg]:max-w-full";
