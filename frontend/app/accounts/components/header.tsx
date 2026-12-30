@@ -25,19 +25,19 @@ export function Header({
     >
       <div className="flex items-start sm:items-center justify-between gap-4">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">
             Hola, {firstName}
           </h1>
-          <button className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1E2228] border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors w-fit">
+          <button className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors w-fit">
             <span>{label}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
         </div>
 
-        <button className="relative p-2.5 rounded-full bg-white dark:bg-[#1E2228] border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors shrink-0">
+        <button className="relative p-2.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-muted transition-colors shrink-0">
           <Bell className="w-5 h-5" />
           {hasNotifications && (
-            <span className="absolute top-2 right-2.5 w-2 h-2 bg-[#FF5A5F] rounded-full ring-2 ring-white dark:ring-[#1E2228]" />
+            <span className="absolute top-2 right-2.5 w-2 h-2 bg-destructive rounded-full ring-2 ring-card" />
           )}
         </button>
       </div>

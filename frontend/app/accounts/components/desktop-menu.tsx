@@ -17,19 +17,19 @@ export function DesktopMenu({
     <aside
       {...rest}
       className={buildClassName(
-        "hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-white dark:bg-[#16191D] border-r border-gray-200 dark:border-gray-800 px-4 py-6 z-30",
+        "hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-card border-r border-border px-4 py-6 z-30",
         className,
       )}
     >
       <div className="flex items-center gap-3 px-2 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] dark:bg-[#1E2E16] flex items-center justify-center text-[#84CC16]">
+        <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-primary">
           <Building2 className="w-5 h-5" />
         </div>
         <div>
-          <h2 className="text-sm font-bold text-gray-900 dark:text-white leading-tight">
+          <h2 className="text-sm font-bold text-foreground leading-tight">
             Los Álamos
           </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-muted-foreground">
             Torre A · Depto 402
           </p>
         </div>
@@ -45,8 +45,8 @@ export function DesktopMenu({
               buildClassName(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors border",
                 isActive
-                  ? "bg-[#ECFCCB] dark:bg-[#233219] border-[#84CC16]/40 dark:border-[#84CC16]/50 text-gray-900 dark:text-white"
-                  : "border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/60",
+                  ? "bg-accent border-primary/40 text-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-muted",
               )
             }
           >
@@ -55,8 +55,8 @@ export function DesktopMenu({
                 <span
                   className={
                     isActive
-                      ? "text-[#84CC16]"
-                      : "text-gray-400 dark:text-gray-500"
+                      ? "text-primary"
+                      : "text-muted-foreground"
                   }
                 >
                   {item.icon}
@@ -68,10 +68,10 @@ export function DesktopMenu({
         ))}
       </nav>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
+      <div className="pt-4 border-t border-border">
         <button
           onClick={onSosClick}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#FF5A5F] hover:bg-[#ff4248] text-black font-semibold text-sm shadow-sm transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-destructive hover:bg-destructive/90 text-on-destructive font-semibold text-sm shadow-sm transition-colors"
         >
           <ShieldAlert className="w-5 h-5" />
           <span>SOS</span>

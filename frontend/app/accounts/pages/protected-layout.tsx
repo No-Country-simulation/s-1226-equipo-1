@@ -16,7 +16,7 @@ export default function ProtectedLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F5F7] dark:bg-[#0E1013] text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-background text-foreground">
       <SidebarMenu onSosClick={handleSos} />
 
       <div className="lg:pl-64 pb-30 lg:pb-8 flex flex-col min-h-screen">
