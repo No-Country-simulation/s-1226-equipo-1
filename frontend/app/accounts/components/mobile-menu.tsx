@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { NavLink } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
-import { ShieldAlertIcon } from "~/shared/components/icons";
+import { ShieldAlert } from "lucide-react";
 import { navItems, type NavItem } from "./nav-items";
 
 type MobileMenuProps = {
@@ -19,7 +19,7 @@ export function MobileMenu({ onSosClick }: MobileMenuProps) {
                 onClick={onSosClick}
                 className="flex items-center justify-center gap-1.5 px-4 rounded-xl bg-[#FF5A5F] hover:bg-[#ff4248] text-black font-bold text-sm shadow-md active:scale-95 transition-transform"
               >
-                <ShieldAlertIcon className="w-4 h-4" />
+                <ShieldAlert className="w-4 h-4" />
                 <span>SOS</span>
               </button>
             )}

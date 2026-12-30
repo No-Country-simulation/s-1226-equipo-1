@@ -1,9 +1,4 @@
-import {
-  HomeIcon,
-  MenuIcon,
-  QrIcon,
-  ReportIcon,
-} from "~/shared/components/icons";
+import { FileText, Home, Menu, QrCode } from "lucide-react";
 
 export const navItems = [
   {
@@ -11,28 +6,28 @@ export const navItems = [
     end: true,
     mobileLabel: "Inicio",
     desktopLabel: "Inicio",
-    icon: <HomeIcon className="w-5 h-5" />,
+    icon: <Home className="w-5 h-5" />,
   },
   {
     to: "/residents/dashboard/visitas",
     end: false,
     mobileLabel: "Visitas",
     desktopLabel: "Visitas y paquetes",
-    icon: <QrIcon className="w-5 h-5" />,
+    icon: <QrCode className="w-5 h-5" />,
   },
   {
     to: "/residents/dashboard/reportes",
     end: false,
     mobileLabel: "Reportes",
     desktopLabel: "Reportes",
-    icon: <ReportIcon className="w-5 h-5" />,
+    icon: <FileText className="w-5 h-5" />,
   },
   {
     to: "/residents/dashboard/mas",
     end: false,
     mobileLabel: "Más",
     desktopLabel: "Más módulos",
-    icon: <MenuIcon className="w-5 h-5" />,
+    icon: <Menu className="w-5 h-5" />,
   },
 ] as const;
 

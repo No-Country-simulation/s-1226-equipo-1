@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { NavLink } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
-import { BuildingIcon, ShieldAlertIcon } from "~/shared/components/icons";
+import { Building2, ShieldAlert } from "lucide-react";
 import { navItems } from "./nav-items";
 
 type DesktopMenuProps = ComponentProps<"aside"> & {
@@ -23,7 +23,7 @@ export function DesktopMenu({
     >
       <div className="flex items-center gap-3 px-2 mb-8">
         <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] dark:bg-[#1E2E16] flex items-center justify-center text-[#84CC16]">
-          <BuildingIcon className="w-5 h-5" />
+          <Building2 className="w-5 h-5" />
         </div>
         <div>
           <h2 className="text-sm font-bold text-gray-900 dark:text-white leading-tight">
@@ -73,7 +73,7 @@ export function DesktopMenu({
           onClick={onSosClick}
           className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#FF5A5F] hover:bg-[#ff4248] text-black font-semibold text-sm shadow-sm transition-colors"
         >
-          <ShieldAlertIcon className="w-5 h-5" />
+          <ShieldAlert className="w-5 h-5" />
           <span>SOS</span>
         </button>
       </div>
