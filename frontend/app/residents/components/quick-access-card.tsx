@@ -17,7 +17,7 @@ export function QuickAccessCard({
   return (
     <button
       className={buildClassName(
-        "flex items-center gap-3 p-3 rounded-2xl bg-white dark:bg-[#1A1D21] border-2 hover:shadow-sm transition-all text-left",
+        "flex items-center gap-3 p-3 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left",
         className,
       )}
     >
@@ -29,7 +29,7 @@ export function QuickAccessCard({
       >
         {icon}
       </div>
-      <span className="flex-grow text-xs text-center font-semibold text-gray-800 dark:text-gray-200 leading-tight">
+      <span className="flex-grow text-xs text-center font-semibold text-foreground leading-tight">
         {label}
       </span>
     </button>

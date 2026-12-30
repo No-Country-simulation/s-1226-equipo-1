@@ -20,7 +20,7 @@ export function PendingTaskCard({
   return (
     <button
       className={buildClassName(
-        "flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#1A1D21] border-2 hover:shadow-sm transition-all text-left",
+        "flex items-center justify-between p-3.5 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left",
         className,
       )}
     >
@@ -34,15 +34,15 @@ export function PendingTaskCard({
           {icon}
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+          <p className="text-sm font-semibold text-foreground truncate">
             {title}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
             {subtitle}
           </p>
         </div>
       </div>
-      <ChevronRight className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
+      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-2" />
     </button>
   );
 }
