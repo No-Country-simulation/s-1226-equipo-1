@@ -1,12 +1,12 @@
 import type { Route } from "./+types/dashboard";
 import {
-  AlertTriangleIcon,
-  CalendarIcon,
-  ChevronRightIcon,
-  QrIcon,
-  ReportIcon,
-  WalletIcon,
-} from "~/shared/components/icons";
+  Calendar,
+  ChevronRight,
+  FileText,
+  QrCode,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import {
   PendingTaskCard,
   type PendingTask,
@@ -31,28 +31,28 @@ const pendientes: PendingTask[] = [
   {
     title: "Paquete en caseta · Amazon",
     subtitle: "Llegó hoy 15:20 · Visitas y paquetes",
-    icon: <QrIcon className="w-5 h-5 text-sky-500" />,
+    icon: <QrCode className="w-5 h-5 text-sky-500" />,
     iconClassName: "bg-sky-50 dark:bg-sky-500/15",
     className: "border-sky-100 dark:border-sky-900/50",
   },
   {
     title: 'Tu reporte "Fuga en pasillo" está En proceso',
     subtitle: "Visita mañana 11:00 · Reportes",
-    icon: <ReportIcon className="w-5 h-5 text-indigo-500" />,
+    icon: <FileText className="w-5 h-5 text-indigo-500" />,
     iconClassName: "bg-indigo-50 dark:bg-indigo-500/15",
     className: "border-indigo-100 dark:border-indigo-900/50",
   },
   {
     title: "Reserva del salón de eventos por aprobar",
     subtitle: "Sáb 20 dic · Áreas comunes",
-    icon: <CalendarIcon className="w-5 h-5 text-teal-500" />,
+    icon: <Calendar className="w-5 h-5 text-teal-500" />,
     iconClassName: "bg-teal-50 dark:bg-teal-500/15",
     className: "border-teal-100 dark:border-teal-900/50",
   },
   {
     title: "Cuota de diciembre vence en 5 días",
     subtitle: "Finanzas",
-    icon: <WalletIcon className="w-5 h-5 text-lime-500" />,
+    icon: <Wallet className="w-5 h-5 text-lime-500" />,
     iconClassName: "bg-lime-50 dark:bg-lime-500/15",
     className: "border-lime-100 dark:border-lime-900/50",
   },
@@ -61,25 +61,25 @@ const pendientes: PendingTask[] = [
 const accesosRapidos: QuickAccess[] = [
   {
     label: "Registrar visita",
-    icon: <QrIcon className="w-5 h-5 text-sky-500" />,
+    icon: <QrCode className="w-5 h-5 text-sky-500" />,
     iconClassName: "bg-sky-50 dark:bg-sky-500/15",
     className: "border-sky-100 dark:border-sky-900/50",
   },
   {
     label: "Reservar área",
-    icon: <CalendarIcon className="w-5 h-5 text-teal-500" />,
+    icon: <Calendar className="w-5 h-5 text-teal-500" />,
     iconClassName: "bg-teal-50 dark:bg-teal-500/15",
     className: "border-teal-100 dark:border-teal-900/50",
   },
   {
     label: "Hacer un reporte",
-    icon: <ReportIcon className="w-5 h-5 text-indigo-500" />,
+    icon: <FileText className="w-5 h-5 text-indigo-500" />,
     iconClassName: "bg-indigo-50 dark:bg-indigo-500/15",
     className: "border-indigo-100 dark:border-indigo-900/50",
   },
   {
     label: "Pagar",
-    icon: <WalletIcon className="w-5 h-5 text-lime-500" />,
+    icon: <Wallet className="w-5 h-5 text-lime-500" />,
     iconClassName: "bg-lime-50 dark:bg-lime-500/15",
     className: "border-lime-100 dark:border-lime-900/50",
   },
@@ -100,7 +100,7 @@ function DashboardLeftColumn() {
       <div className="rounded-2xl bg-white dark:bg-[#1A1D21] border-2 border-red-200 dark:border-red-500/40 p-4 sm:p-5 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 dark:bg-[#FF5A5F] text-red-600 dark:text-black text-xs font-semibold">
-            <AlertTriangleIcon className="w-3.5 h-3.5" />
+            <TriangleAlert className="w-3.5 h-3.5" />
             Pago no completado
           </span>
           <span className="text-xs text-gray-400">Hace 12 min</span>
@@ -138,7 +138,7 @@ function DashboardLeftColumn() {
               Asamblea ordinaria · Jue 15 ene 19:00
             </span>
           </div>
-          <ChevronRightIcon className="w-4 h-4 text-gray-400 shrink-0" />
+          <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
         </div>
 
         <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-white dark:bg-[#1A1D21] border-2 border-emerald-200 dark:border-emerald-500/40">
@@ -182,7 +182,7 @@ function DashboardRightColumn() {
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-400">
               <div className="p-1.5 rounded-lg bg-lime-50 dark:bg-lime-500/15 text-lime-600 dark:text-lime-400">
-                <WalletIcon className="w-4 h-4" />
+                <Wallet className="w-4 h-4" />
               </div>
               <span>Mi saldo · A pagar</span>
             </div>
@@ -201,7 +201,7 @@ function DashboardRightColumn() {
         </div>
         <div className="flex flex-wrap gap-2 items-center justify-between mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-500 text-blue-600 dark:text-black text-xs font-medium">
-            <CalendarIcon className="w-3.5 h-3.5" />
+            <Calendar className="w-3.5 h-3.5" />
             Fecha límite: 25 dic
           </span>
           <span className="text-xs text-gray-500 dark:text-gray-400">

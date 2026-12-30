@@ -1,11 +1,11 @@
-import { MegaphoneIcon } from "~/shared/components/icons";
+import { Megaphone } from "lucide-react";
 
 export function NextEventCard() {
   return (
     <div className="rounded-2xl bg-white dark:bg-[#1A1D21] border-2 border-teal-100 dark:border-teal-900/50 p-4 shadow-sm">
       <div className="flex items-start gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-500/15 flex items-center justify-center text-teal-600 dark:text-teal-400 shrink-0">
-          <MegaphoneIcon className="w-5 h-5" />
+          <Megaphone className="w-5 h-5" />
         </div>
         <div>
           <h3 className="text-sm font-bold text-gray-900 dark:text-white">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { buildClassName } from "~/shared/utils/build-class-name";
-import { ChevronRightIcon } from "~/shared/components/icons";
+import { ChevronRight } from "lucide-react";
 
 export type PendingTask = {
   title: string;
@@ -42,7 +42,7 @@ export function PendingTaskCard({
           </p>
         </div>
       </div>
-      <ChevronRightIcon className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
+      <ChevronRight className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
     </button>
   );
 }
