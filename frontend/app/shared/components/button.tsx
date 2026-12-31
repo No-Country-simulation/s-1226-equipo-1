@@ -3,7 +3,8 @@ import { buildClassName } from "../utils/build-class-name.js";
 import { omitKeys } from "../utils/omit-keys.js";
 import { Spinner } from "./spinner.js";
 
-type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "link";
+type ButtonVariant =
+  "primary" | "secondary" | "outline" | "ghost" | "link" | "floating";
 
 type ButtonSize = "sm" | "md" | "lg";
 
@@ -45,6 +46,10 @@ const variants: Record<ButtonVariant, string> = {
     "border border-border bg-transparent hover:bg-accent hover:text-accent-foreground",
   ghost: "bg-transparent hover:bg-accent hover:text-accent-foreground",
   link: "bg-transparent text-primary underline-offset-4 hover:underline",
+  // A FAB-style button that floats over the page: elevated surface, full
+  // radius and a shadow. Pair it with icon-only usage at size="sm".
+  floating:
+    "rounded-full border border-border bg-card text-card-foreground shadow-lg hover:bg-accent",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -66,7 +71,18 @@ const iconSizes: Record<ButtonSize, string> = {
 };
 
 const baseStyles =
-  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+// Radius lives outside the base so a variant such as floating can own it
+// without a competing utility from the base.
+const shapes: Record<ButtonVariant, string> = {
+  primary: "rounded-xl",
+  secondary: "rounded-xl",
+  outline: "rounded-xl",
+  ghost: "rounded-xl",
+  link: "rounded-xl",
+  floating: "",
+};
 
 const iconStyles =
   "inline-flex shrink-0 items-center justify-center overflow-hidden [&_svg]:block [&_svg]:!size-full [&_svg]:max-h-full [&_svg]:max-w-full";
@@ -101,6 +117,7 @@ export function Button(props: ButtonProps) {
 
   const classes = buildClassName(
     baseStyles,
+    shapes[variant],
     variants[variant],
     iconOnly ? iconOnlySizes[size] : sizes[size],
     className,

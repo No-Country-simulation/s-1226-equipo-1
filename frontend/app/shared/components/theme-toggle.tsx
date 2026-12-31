@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
+import { Button } from "./button.js";
+
 const STORAGE_KEY = "theme";
 const CHANGE_EVENT = "themechange";
 
@@ -46,18 +48,15 @@ export function ThemeToggle() {
   };
 
   return (
-    <button
+    <Button
       type="button"
-      onClick={toggleTheme}
+      variant="floating"
+      size="sm"
+      icon={isDark ? <Sun /> : <Moon />}
       aria-label={isDark ? "Activar modo claro" : "Activar modo oscuro"}
       aria-pressed={isDark}
-      className="fixed right-4 bottom-4 z-50 flex size-11 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      {isDark ? (
-        <Sun aria-hidden="true" className="size-5" />
-      ) : (
-        <Moon aria-hidden="true" className="size-5" />
-      )}
-    </button>
+      onClick={toggleTheme}
+      className="fixed right-4 bottom-4 z-50"
+    />
   );
 }
