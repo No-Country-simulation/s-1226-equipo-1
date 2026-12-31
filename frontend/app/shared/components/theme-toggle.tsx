@@ -51,6 +51,7 @@ export function ThemeToggle() {
     <Button
       type="button"
       variant="floating"
+      shape="round"
       size="sm"
       icon={isDark ? <Sun /> : <Moon />}
       aria-label={isDark ? "Activar modo claro" : "Activar modo oscuro"}

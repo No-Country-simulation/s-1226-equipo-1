@@ -6,12 +6,15 @@ import { Spinner } from "./spinner.js";
 type ButtonVariant =
   "primary" | "secondary" | "outline" | "ghost" | "link" | "floating";
 
+type ButtonShape = "default" | "round" | "pill";
+
 type ButtonSize = "sm" | "md" | "lg";
 
 type IconPosition = "left" | "right";
 
 interface ButtonBaseProps {
   variant?: ButtonVariant;
+  shape?: ButtonShape;
   size?: ButtonSize;
   icon?: React.ReactNode;
   iconPosition?: IconPosition;
@@ -46,10 +49,10 @@ const variants: Record<ButtonVariant, string> = {
     "border border-border bg-transparent hover:bg-accent hover:text-accent-foreground",
   ghost: "bg-transparent hover:bg-accent hover:text-accent-foreground",
   link: "bg-transparent text-primary underline-offset-4 hover:underline",
-  // A FAB-style button that floats over the page: elevated surface, full
-  // radius and a shadow. Pair it with icon-only usage at size="sm".
+  // A FAB-style button that floats over the page: elevated surface and a
+  // shadow. Pair it with shape="round" and icon-only usage at size="sm".
   floating:
-    "rounded-full border border-border bg-card text-card-foreground shadow-lg hover:bg-accent",
+    "border border-border bg-card text-card-foreground shadow-lg hover:bg-accent",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -73,15 +76,13 @@ const iconSizes: Record<ButtonSize, string> = {
 const baseStyles =
   "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
-// Radius lives outside the base so a variant such as floating can own it
-// without a competing utility from the base.
-const shapes: Record<ButtonVariant, string> = {
-  primary: "rounded-xl",
-  secondary: "rounded-xl",
-  outline: "rounded-xl",
-  ghost: "rounded-xl",
-  link: "rounded-xl",
-  floating: "",
+// Shape is an axis of its own so any variant can be round or pill without
+// a new variant per combination. The radius lives here instead of the base
+// so no two radius utilities compete on the same element.
+const shapes: Record<ButtonShape, string> = {
+  default: "rounded-xl",
+  round: "rounded-full",
+  pill: "rounded-full",
 };
 
 const iconStyles =
@@ -90,6 +91,7 @@ const iconStyles =
 const internalProps = [
   "as",
   "variant",
+  "shape",
   "size",
   "icon",
   "iconPosition",
@@ -104,6 +106,7 @@ const internalProps = [
 export function Button(props: ButtonProps) {
   const {
     variant = "primary",
+    shape = "default",
     size = "md",
     icon,
     iconPosition = "left",
@@ -117,7 +120,7 @@ export function Button(props: ButtonProps) {
 
   const classes = buildClassName(
     baseStyles,
-    shapes[variant],
+    shapes[shape],
     variants[variant],
     iconOnly ? iconOnlySizes[size] : sizes[size],
     className,
