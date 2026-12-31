@@ -4,6 +4,8 @@ from typing import ClassVar
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
@@ -18,19 +20,39 @@ from .serializers import (
 
 
 class UserListView(generics.ListAPIView):
-    queryset = User.objects.all().order_by("id")
     serializer_class = UserAdminSerializer
 
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
+
+    def get_queryset(self):
+        buildings = self.request.user.buildings.all()
+        return (
+            User.objects.filter(
+                Q(buildings__in=buildings)
+                | Q(unit_relationships__unit__building__in=buildings)
+            )
+            .order_by("id")
+            .distinct()
+        )
 
 
 class UserDetailView(generics.RetrieveUpdateAPIView):
-    queryset = User.objects.all().order_by("id")
     serializer_class = UserAdminSerializer
 
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
+
+    def get_queryset(self):
+        buildings = self.request.user.buildings.all()
+        return (
+            User.objects.filter(
+                Q(buildings__in=buildings)
+                | Q(unit_relationships__unit__building__in=buildings)
+            )
+            .order_by("id")
+            .distinct()
+        )
 
 
 class InvitationCreateView(generics.CreateAPIView):
@@ -39,6 +61,7 @@ class InvitationCreateView(generics.CreateAPIView):
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
 
+    @transaction.atomic
     def perform_create(self, serializer):
         raw_token = secrets.token_urlsafe(32)
         invitation = serializer.save(

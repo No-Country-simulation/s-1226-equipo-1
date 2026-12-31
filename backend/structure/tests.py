@@ -9,7 +9,7 @@ from rest_framework.test import APIClient, APIRequestFactory, APITestCase
 from accounts.models import User
 from accounts.permissions import ROLE_PERMISSIONS, Permission
 
-from .models import Building, Unit, Zone
+from .models import Building, Unit, UnitResident, Zone
 from .views import (
     BuildingDetailView,
     BuildingListView,
@@ -831,6 +831,25 @@ class UnitPermissionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([item["id"] for item in response.json()], [self.unit_a.pk])
+
+    def test_active_owner_relationship_grants_unit_access_but_inactive_does_not(self):
+        UnitResident.objects.filter(user=self.resident, unit=self.unit_a).update(
+            relationship_type=UnitResident.RelationshipType.OWNER
+        )
+        UnitResident.objects.create(
+            user=self.resident,
+            unit=self.unit_b,
+            relationship_type=UnitResident.RelationshipType.RESIDENT,
+            is_active=False,
+        )
+        self.client.force_authenticate(user=self.resident)
+
+        listing = self.client.get(reverse("unit-list"))
+        inactive_detail = self.client.get(self.detail_url(self.unit_b.pk))
+
+        self.assertEqual(listing.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in listing.json()], [self.unit_a.pk])
+        self.assertEqual(inactive_detail.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_resident_retrieves_an_assigned_unit(self):
         self.client.force_authenticate(user=self.resident)

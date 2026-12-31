@@ -12,6 +12,7 @@ class Role(models.TextChoices):
     ADMIN = "admin", "Administrator"
     RESIDENT = "resident", "Resident"
     SECURITY = "security", "Security / Reception"
+    MAINTENANCE = "maintenance", "Maintenance staff"
 
 
 class User(AbstractUser):
@@ -37,6 +38,8 @@ class User(AbstractUser):
         "structure.Unit",
         blank=True,
         related_name="users",
+        through="structure.UnitResident",
+        through_fields=("user", "unit"),
     )
 
     # Asked by createsuperuser: technical accounts also need an explicit role.

@@ -91,7 +91,10 @@ class ScopedUnitMixin:
 
     def get_queryset(self):
         if getattr(self.request.user, "role", None) == User.Role.RESIDENT:
-            return Unit.objects.filter(users=self.request.user)
+            return Unit.objects.filter(
+                resident_relationships__user=self.request.user,
+                resident_relationships__is_active=True,
+            ).distinct()
         return Unit.objects.filter(building__users=self.request.user)
 
     def get_serializer(self, *args, **kwargs):

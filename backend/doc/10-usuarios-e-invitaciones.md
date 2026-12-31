@@ -97,7 +97,21 @@ def get_permissions(self):
 | `username` y `email` son de solo lectura | Identifican a la persona. El admin administra el acceso, no la identidad |
 | No hay `POST` | Las cuentas nacen únicamente de una invitación |
 | No hay `DELETE` | No se borran cuentas por esta vía |
-| `buildings` y `units` se **reemplazan** | Un `PATCH` con `"buildings": [1]` deja solo el edificio 1. Para agregar uno hay que mandar la lista completa |
+| `buildings` y `units` conservan la entrada compatible | El administrador reemplaza asignaciones dentro de sus edificios; las asignaciones de otros edificios se preservan y no se devuelven |
+
+### Alcance y coherencia de asignaciones
+
+Las asignaciones que modifica un administrador quedan limitadas a sus propios edificios. La API rechaza con 400 cualquier edificio o unidad que el administrador no tenga en su alcance.
+
+Cada unidad asignada debe pertenecer a uno de los edificios que tendrá el usuario o la invitación. Al editar un solo campo, el backend compara el cambio con el otro campo guardado:
+
+- `PATCH` solo con `units`: cada unidad debe pertenecer a un edificio ya asignado al usuario.
+- `PATCH` solo con `buildings`: no se puede quitar un edificio si quedan unidades asignadas en él.
+- Si el `PATCH` incluye ambos campos, valida el conjunto completo antes de guardar cualquiera. Una petición inválida no cambia el rol ni las asignaciones.
+- Un `PATCH` de otros campos, por ejemplo solo `role`, no bloquea cuentas que ya tengan asignaciones heredadas inconsistentes; no corrige esos datos automáticamente.
+- Una invitación con unidades debe incluir los edificios correspondientes. Si los ids no pasan la validación, la invitación no se guarda ni se envía el correo.
+
+La validación opera sobre usuarios y unidades existentes sin crear usuarios duplicados ni una tabla de roles. `UnitResident` guarda un vínculo por usuario y unidad con `relationship_type` (`owner` o `resident`), `is_primary` e `is_active`. Una persona puede ser propietaria de una unidad y residente de otra; el rol de la cuenta no se duplica ni reemplaza esos vínculos. Los administradores pueden consultar y modificar relaciones solo en sus edificios asignados. El campo legado `units` sigue aceptando IDs; una relación nueva por ese campo se crea como `resident`, mientras que `unit_relationships` permite indicar el tipo y los indicadores.
 
 ## Paso 2: el modelo `Invitation`
 

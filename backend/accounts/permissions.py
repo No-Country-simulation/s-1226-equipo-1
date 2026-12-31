@@ -5,6 +5,7 @@ from .models import User
 
 
 class Permission(models.TextChoices):
+    VIEW_DASHBOARD = "view_dashboard", "View dashboard"
     VIEW_ZONES = "view_zones", "View zones"
     MANAGE_ZONES = "manage_zones", "Manage zones"
     VIEW_BUILDINGS = "view_buildings", "View buildings"
@@ -14,12 +15,23 @@ class Permission(models.TextChoices):
     EDIT_LOGBOOK = "edit_logbook", "Edit logbook"
     VIEW_UNITS = "view_units", "View units"
     MANAGE_UNITS = "manage_units", "Manage units"
+    VIEW_PACKAGES = "view_packages", "View packages"
+    MANAGE_PACKAGES = "manage_packages", "Manage packages"
+    VIEW_BUILDING_EVENTS = "view_building_events", "View building events"
+    MANAGE_BUILDING_EVENTS = "manage_building_events", "Manage building events"
+    REQUEST_COMMON_AREAS = "request_common_areas", "Request common areas"
+    VIEW_TICKETS = "view_tickets", "View maintenance tickets"
+    CREATE_TICKETS = "create_tickets", "Create maintenance tickets"
+    MANAGE_TICKETS = "manage_tickets", "Manage assigned maintenance tickets"
+    ASSIGN_TICKETS = "assign_tickets", "Assign maintenance tickets"
+    CLOSE_TICKETS = "close_tickets", "Close maintenance tickets"
 
 
 # Single place that maps each role to what it can do.
 ROLE_PERMISSIONS = {
     User.Role.ADMIN: frozenset(
         {
+            Permission.VIEW_DASHBOARD,
             Permission.VIEW_ZONES,
             Permission.MANAGE_ZONES,
             Permission.VIEW_BUILDINGS,
@@ -29,17 +41,46 @@ ROLE_PERMISSIONS = {
             Permission.EDIT_LOGBOOK,
             Permission.VIEW_UNITS,
             Permission.MANAGE_UNITS,
+            Permission.VIEW_PACKAGES,
+            Permission.MANAGE_PACKAGES,
+            Permission.VIEW_BUILDING_EVENTS,
+            Permission.MANAGE_BUILDING_EVENTS,
+            Permission.VIEW_TICKETS,
+            Permission.CREATE_TICKETS,
+            Permission.MANAGE_TICKETS,
+            Permission.ASSIGN_TICKETS,
+            Permission.CLOSE_TICKETS,
         }
     ),
     User.Role.SECURITY: frozenset(
         {
+            Permission.VIEW_DASHBOARD,
             Permission.VIEW_LOGBOOK,
             Permission.EDIT_LOGBOOK,
+            Permission.VIEW_PACKAGES,
+            Permission.MANAGE_PACKAGES,
+            Permission.VIEW_BUILDING_EVENTS,
+            Permission.MANAGE_BUILDING_EVENTS,
+            Permission.VIEW_TICKETS,
+            Permission.CREATE_TICKETS,
         }
     ),
     User.Role.RESIDENT: frozenset(
         {
+            Permission.VIEW_DASHBOARD,
             Permission.VIEW_UNITS,
+            Permission.VIEW_PACKAGES,
+            Permission.VIEW_BUILDING_EVENTS,
+            Permission.REQUEST_COMMON_AREAS,
+            Permission.VIEW_TICKETS,
+            Permission.CREATE_TICKETS,
+        }
+    ),
+    User.Role.MAINTENANCE: frozenset(
+        {
+            Permission.VIEW_DASHBOARD,
+            Permission.VIEW_TICKETS,
+            Permission.MANAGE_TICKETS,
         }
     ),
 }

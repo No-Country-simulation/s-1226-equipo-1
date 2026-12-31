@@ -1,3 +1,6 @@
+from typing import ClassVar
+
+from django.conf import settings
 from django.db import models
 
 
@@ -26,3 +29,41 @@ class Unit(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class UnitResident(models.Model):
+    class RelationshipType(models.TextChoices):
+        OWNER = "owner", "Owner"
+        RESIDENT = "resident", "Resident"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="unit_relationships",
+    )
+    unit = models.ForeignKey(
+        Unit,
+        on_delete=models.CASCADE,
+        related_name="resident_relationships",
+    )
+    relationship_type = models.CharField(
+        max_length=20,
+        choices=RelationshipType.choices,
+        default=RelationshipType.RESIDENT,
+    )
+    is_primary = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["user", "unit"], name="structure_unitresident_unique"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(relationship_type__in=["owner", "resident"]),
+                name="structure_unitresident_relationship_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} · {self.unit} ({self.relationship_type})"

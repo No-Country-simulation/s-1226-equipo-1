@@ -15,7 +15,7 @@ from pathlib import Path
 import dj_database_url
 from dotenv import load_dotenv
 
-from config.env import get_env_var
+from config.env import get_env_bool, get_env_list, get_env_var
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,16 +24,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # so a deployment can configure them without a .env file.
 load_dotenv(BASE_DIR / ".env")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = get_env_var("SECRET_KEY", required=True)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+DEBUG = get_env_bool("DEBUG", default=False)
+ALLOWED_HOSTS = get_env_list(
+    "ALLOWED_HOSTS",
+    default=("localhost", "127.0.0.1", "testserver") if DEBUG else (),
+    required=not DEBUG,
+)
+CORS_ALLOWED_ORIGINS = get_env_list(
+    "CORS_ALLOWED_ORIGINS",
+    default=("http://localhost:5173", "http://127.0.0.1:5173") if DEBUG else (),
+    required=not DEBUG,
+)
+CSRF_TRUSTED_ORIGINS = get_env_list("CSRF_TRUSTED_ORIGINS")
 
 
 # Application definition
@@ -45,17 +50,24 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
     "structure",
     "accounts",
+    "access",
+    "packages",
+    "operations",
+    "maintenance",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -131,6 +143,25 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
+MAINTENANCE_PHOTO_MAX_SIZE_BYTES = int(
+    get_env_var("MAINTENANCE_PHOTO_MAX_SIZE_BYTES", default=str(5 * 1024 * 1024))
+)
+MAINTENANCE_PHOTO_ALLOWED_FORMATS = tuple(
+    value.strip().upper()
+    for value in get_env_var(
+        "MAINTENANCE_PHOTO_ALLOWED_FORMATS", default="JPEG,PNG,WEBP"
+    ).split(",")
+    if value.strip()
+)
 
 
 REST_FRAMEWORK = {
@@ -140,6 +171,25 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.SessionAuthentication",
     ),
 }
+
+CORS_URLS_REGEX = r"^/api/.*$"
+CORS_ALLOW_CREDENTIALS = False
+
+# Render terminates TLS and forwards the original scheme in this header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = get_env_bool("SECURE_SSL_REDIRECT", default=not DEBUG)
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_HSTS_SECONDS = int(
+    get_env_var("SECURE_HSTS_SECONDS", default="0" if DEBUG else "31536000")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = get_env_bool(
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False
+)
+SECURE_HSTS_PRELOAD = False
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 # SimpleJWT defaults apply except for refresh-token rotation: every refresh
 # issues a new refresh token and blacklists the submitted one, which is what
@@ -159,6 +209,13 @@ SPECTACULAR_SETTINGS = {
     # Separate request schemas (e.g. BuildingRequest) so read-only fields like
     # `id` are not required in the generated types for POST/PUT bodies.
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "BuildingEventTypeEnum": "operations.models.BuildingEvent.EventType",
+        "BuildingEventStatusEnum": "operations.models.BuildingEvent.Status",
+        "MaintenanceTicketStatusEnum": "maintenance.models.MaintenanceTicket.Status",
+        "TicketHistoryVisibilityEnum": "maintenance.models.TicketHistory.Visibility",
+        "UserRoleEnum": "accounts.models.Role",
+    },
 }
 
 AUTH_USER_MODEL = "accounts.User"
@@ -170,31 +227,15 @@ AUTHENTICATION_BACKENDS = [
 
 _email_backend = get_env_var(
     "EMAIL_BACKEND",
-    default=(
-        "django.core.mail.backends.console.EmailBackend"
-        if DEBUG
-        else "django.core.mail.backends.smtp.EmailBackend"
-    ),
+    default="django.core.mail.backends.console.EmailBackend",
 )
-
-MAILERS = {
-    "default": {
-        "BACKEND": _email_backend,
-        "OPTIONS": (
-            {
-                "host": get_env_var("EMAIL_HOST", default="localhost"),
-                "port": int(get_env_var("EMAIL_PORT", default="587")),
-                "username": get_env_var("EMAIL_HOST_USER", default=""),
-                "password": get_env_var("EMAIL_HOST_PASSWORD", default=""),
-                "use_tls": get_env_var("EMAIL_USE_TLS", default="true").lower()
-                == "true",
-                "timeout": int(get_env_var("EMAIL_TIMEOUT", default="10")),
-            }
-            if _email_backend.endswith("smtp.EmailBackend")
-            else {}
-        ),
-    },
-}
+EMAIL_BACKEND = _email_backend
+EMAIL_HOST = get_env_var("EMAIL_HOST", default="localhost")
+EMAIL_PORT = int(get_env_var("EMAIL_PORT", default="587"))
+EMAIL_HOST_USER = get_env_var("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = get_env_var("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = get_env_bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = int(get_env_var("EMAIL_TIMEOUT", default="10"))
 
 DEFAULT_FROM_EMAIL = get_env_var(
     "DEFAULT_FROM_EMAIL", default="Ediflow <no-reply@localhost>"

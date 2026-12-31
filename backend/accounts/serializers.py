@@ -3,13 +3,14 @@ from typing import ClassVar
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from structure.models import Building, Unit
+from structure.models import Building, Unit, UnitResident
 
+from .assignment_validation import validate_assignment_scope
 from .models import EMAIL_TAKEN_MESSAGE, Invitation, User
 
 USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
@@ -19,6 +20,21 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"  # el POST pasa a esperar {"email": ..., "password": ...}
 
 
+class UnitResidentAssignmentSerializer(serializers.ModelSerializer):
+    unit = serializers.PrimaryKeyRelatedField(queryset=Unit.objects.all())
+    relationship_type = serializers.ChoiceField(
+        choices=UnitResident.RelationshipType.choices
+    )
+
+    class Meta:
+        model = UnitResident
+        fields: ClassVar = ["unit", "relationship_type", "is_primary", "is_active"]
+        extra_kwargs: ClassVar = {
+            "is_primary": {"required": False},
+            "is_active": {"required": False},
+        }
+
+
 class UserAdminSerializer(serializers.ModelSerializer):
     buildings = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Building.objects.all(), required=False
@@ -26,11 +42,162 @@ class UserAdminSerializer(serializers.ModelSerializer):
     units = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Unit.objects.all(), required=False
     )
+    unit_relationships = UnitResidentAssignmentSerializer(many=True, required=False)
 
     class Meta:
         model = User
-        fields: ClassVar = ["id", "username", "email", "role", "buildings", "units"]
+        fields: ClassVar = [
+            "id",
+            "username",
+            "email",
+            "role",
+            "buildings",
+            "units",
+            "unit_relationships",
+        ]
         read_only_fields: ClassVar = ["id", "username", "email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            allowed_buildings = request.user.buildings.all()
+            self.fields["buildings"].child_relation.queryset = allowed_buildings
+            allowed_units = Unit.objects.filter(building__in=allowed_buildings)
+            self.fields["units"].child_relation.queryset = allowed_units
+            self.fields["unit_relationships"].child.fields[
+                "unit"
+            ].queryset = allowed_units
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return representation
+
+        allowed_buildings = request.user.buildings.all()
+        representation["buildings"] = list(
+            instance.buildings.filter(pk__in=allowed_buildings)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        representation["units"] = list(
+            instance.units.filter(building__in=allowed_buildings)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        relationships = (
+            instance.unit_relationships.filter(unit__building__in=allowed_buildings)
+            .select_related("unit")
+            .order_by("unit_id")
+        )
+        representation["unit_relationships"] = UnitResidentAssignmentSerializer(
+            relationships, many=True, context=self.context
+        ).data
+        return representation
+
+    def validate(self, attrs):
+        if not {"buildings", "units", "unit_relationships"}.intersection(attrs):
+            return attrs
+
+        request = self.context["request"]
+        allowed_building_ids = set(request.user.buildings.values_list("pk", flat=True))
+
+        if "buildings" in attrs:
+            validate_assignment_scope(attrs["buildings"], [], allowed_building_ids)
+
+        if "units" in attrs and "unit_relationships" in attrs:
+            raise serializers.ValidationError(
+                {"units": "Usa units o unit_relationships, no ambos campos."}
+            )
+
+        current_building_ids = (
+            set(self.instance.buildings.values_list("pk", flat=True))
+            if self.instance
+            else set()
+        )
+        if "buildings" in attrs:
+            target_building_ids = (current_building_ids - allowed_building_ids) | {
+                building.pk for building in attrs["buildings"]
+            }
+        else:
+            target_building_ids = current_building_ids
+
+        if "unit_relationships" in attrs:
+            relationships = attrs["unit_relationships"]
+            units = [relationship["unit"] for relationship in relationships]
+            if len({unit.pk for unit in units}) != len(units):
+                raise serializers.ValidationError(
+                    {"unit_relationships": "No repitas una unidad."}
+                )
+        elif "units" in attrs:
+            units = attrs["units"]
+            if len({unit.pk for unit in units}) != len(units):
+                raise serializers.ValidationError({"units": "No repitas una unidad."})
+        elif self.instance:
+            units = list(
+                self.instance.units.filter(building_id__in=allowed_building_ids)
+            )
+        else:
+            units = []
+
+        target_scoped_buildings = Building.objects.filter(
+            pk__in=target_building_ids & allowed_building_ids
+        )
+        validate_assignment_scope(
+            list(target_scoped_buildings),
+            units,
+            allowed_building_ids,
+        )
+        return attrs
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        request = self.context["request"]
+        allowed_building_ids = set(request.user.buildings.values_list("pk", flat=True))
+        buildings = validated_data.pop("buildings", serializers.empty)
+        units = validated_data.pop("units", serializers.empty)
+        relationships = validated_data.pop("unit_relationships", serializers.empty)
+
+        instance = super().update(instance, validated_data)
+
+        if buildings is not serializers.empty:
+            out_of_scope_buildings = instance.buildings.exclude(
+                pk__in=allowed_building_ids
+            )
+            instance.buildings.set([*out_of_scope_buildings, *buildings])
+
+        if relationships is not serializers.empty:
+            scoped_relations = instance.unit_relationships.filter(
+                unit__building_id__in=allowed_building_ids
+            )
+            scoped_relations.delete()
+            UnitResident.objects.bulk_create(
+                [
+                    UnitResident(user=instance, **relationship)
+                    for relationship in relationships
+                ]
+            )
+        elif units is not serializers.empty:
+            scoped_relations = instance.unit_relationships.filter(
+                unit__building_id__in=allowed_building_ids
+            )
+            target_unit_ids = {unit.pk for unit in units}
+            scoped_relations.exclude(unit_id__in=target_unit_ids).delete()
+            existing_unit_ids = set(
+                scoped_relations.filter(unit_id__in=target_unit_ids).values_list(
+                    "unit_id", flat=True
+                )
+            )
+            UnitResident.objects.bulk_create(
+                [
+                    UnitResident(user=instance, unit=unit)
+                    for unit in units
+                    if unit.pk not in existing_unit_ids
+                ]
+            )
+
+        return instance
 
 
 class InvitationCreateSerializer(serializers.ModelSerializer):
@@ -44,6 +211,25 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invitation
         fields: ClassVar = ["email", "role", "buildings", "units"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            allowed_buildings = request.user.buildings.all()
+            self.fields["buildings"].queryset = allowed_buildings
+            self.fields["units"].queryset = Unit.objects.filter(
+                building__in=allowed_buildings
+            )
+
+    def validate(self, attrs):
+        if "buildings" in attrs or "units" in attrs:
+            validate_assignment_scope(
+                attrs.get("buildings", []),
+                attrs.get("units", []),
+                self.context["request"].user.buildings.values_list("pk", flat=True),
+            )
+        return attrs
 
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
@@ -123,9 +309,25 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
                 {"token": ["La invitación ya fue usada."]}
             )
 
-        user = User.objects.create_user(
-            email=invitation.email, role=invitation.role, **validated_data
-        )
-        user.buildings.set(invitation.buildings.all())
-        user.units.set(invitation.units.all())
+        try:
+            # Keep the savepoint so a uniqueness race can be converted into a
+            # validation response while the outer transaction rolls back the claim.
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=invitation.email, role=invitation.role, **validated_data
+                )
+                user.buildings.set(invitation.buildings.all())
+                user.units.set(invitation.units.all())
+        except IntegrityError as error:
+            # Validation above is useful feedback, but only the database unique
+            # constraints can arbitrate two requests that passed it together.
+            if User.objects.filter(username=validated_data["username"]).exists():
+                raise serializers.ValidationError(
+                    {"username": USERNAME_TAKEN_MESSAGE}
+                ) from error
+            if User.objects.filter(email__iexact=invitation.email).exists():
+                raise serializers.ValidationError(
+                    {"email": EMAIL_TAKEN_MESSAGE}
+                ) from error
+            raise
         return user

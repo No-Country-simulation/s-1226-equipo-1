@@ -30,3 +30,34 @@ def get_env_var(
             "Copy backend/.env.example to backend/.env and fill it in."
         )
     return default
+
+
+def get_env_bool(name: str, *, default: bool = False) -> bool:
+    """Read a boolean environment value and reject ambiguous spellings."""
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return default
+
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ImproperlyConfigured(
+        f"Environment variable {name} must be true/false, 1/0, yes/no or on/off."
+    )
+
+
+def get_env_list(
+    name: str,
+    *,
+    default: tuple[str, ...] = (),
+    required: bool = False,
+) -> list[str]:
+    """Read a comma-separated environment variable as a trimmed list."""
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        if required:
+            raise ImproperlyConfigured(f"Missing environment variable {name}.")
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]

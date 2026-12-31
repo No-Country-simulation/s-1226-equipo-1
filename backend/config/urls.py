@@ -15,6 +15,8 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
@@ -25,14 +27,23 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,
 )
 
+from .dashboard import DashboardSummaryView
+from .health import health_check
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/login/", TokenObtainPairView.as_view(), name="auth_login"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="auth_refresh"),
     path("api/auth/verify/", TokenVerifyView.as_view(), name="auth_verify"),
     path("api/auth/logout/", TokenBlacklistView.as_view(), name="auth_logout"),
+    path("api/dashboard/", DashboardSummaryView.as_view(), name="dashboard-summary"),
+    path("api/health/", health_check, name="health-check"),
     path("api/", include("structure.urls")),
     path("api/", include("accounts.urls")),
+    path("api/", include("access.urls")),
+    path("api/", include("packages.urls")),
+    path("api/", include("operations.urls")),
+    path("api/", include("maintenance.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/schema/swagger-ui/",
@@ -40,3 +51,6 @@ urlpatterns = [
         name="swagger-ui",
     ),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

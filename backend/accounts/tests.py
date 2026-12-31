@@ -1,7 +1,9 @@
 import hashlib
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
+from threading import Barrier
 from unittest.mock import patch
 
 from django.conf import settings
@@ -9,15 +11,15 @@ from django.contrib.auth.models import AnonymousUser
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
-from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.db import IntegrityError, close_old_connections, transaction
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.test import APIClient, APIRequestFactory
 
-from structure.models import Building, Unit, Zone
+from structure.models import Building, Unit, UnitResident, Zone
 
 from . import serializers as account_serializers
 from .models import Invitation, User
@@ -131,6 +133,7 @@ class UserModelTests(TestCase):
                 "admin": "Administrator",
                 "resident": "Resident",
                 "security": "Security / Reception",
+                "maintenance": "Maintenance staff",
             },
         )
 
@@ -216,6 +219,14 @@ class HasAppPermissionTests(TestCase):
         self.assertTrue(has_app_permission(self.admin, "edit_logbook"))
         self.assertTrue(has_app_permission(self.admin, "view_units"))
         self.assertTrue(has_app_permission(self.admin, "manage_units"))
+        self.assertTrue(has_app_permission(self.admin, "view_packages"))
+        self.assertTrue(has_app_permission(self.admin, "manage_packages"))
+        self.assertTrue(has_app_permission(self.admin, "view_building_events"))
+        self.assertTrue(has_app_permission(self.admin, "manage_building_events"))
+        self.assertTrue(has_app_permission(self.admin, "view_tickets"))
+        self.assertTrue(has_app_permission(self.admin, "create_tickets"))
+        self.assertTrue(has_app_permission(self.admin, "assign_tickets"))
+        self.assertTrue(has_app_permission(self.admin, "close_tickets"))
 
     def test_security_can_work_on_logbook_but_not_manage_users(self):
         self.assertTrue(has_app_permission(self.security, "view_logbook"))
@@ -223,11 +234,36 @@ class HasAppPermissionTests(TestCase):
         self.assertFalse(has_app_permission(self.security, "manage_users"))
         self.assertFalse(has_app_permission(self.security, "view_units"))
         self.assertFalse(has_app_permission(self.security, "manage_units"))
+        self.assertTrue(has_app_permission(self.security, "view_packages"))
+        self.assertTrue(has_app_permission(self.security, "manage_packages"))
+        self.assertTrue(has_app_permission(self.security, "view_building_events"))
+        self.assertTrue(has_app_permission(self.security, "manage_building_events"))
+        self.assertTrue(has_app_permission(self.security, "create_tickets"))
+        self.assertFalse(has_app_permission(self.security, "assign_tickets"))
 
     def test_resident_can_only_view_units(self):
         self.assertTrue(has_app_permission(self.resident, "view_units"))
         self.assertFalse(has_app_permission(self.resident, "manage_units"))
         self.assertFalse(has_app_permission(self.resident, "view_logbook"))
+        self.assertTrue(has_app_permission(self.resident, "view_packages"))
+        self.assertFalse(has_app_permission(self.resident, "manage_packages"))
+        self.assertTrue(has_app_permission(self.resident, "view_building_events"))
+        self.assertTrue(has_app_permission(self.resident, "request_common_areas"))
+        self.assertFalse(has_app_permission(self.resident, "manage_building_events"))
+        self.assertTrue(has_app_permission(self.resident, "create_tickets"))
+        self.assertFalse(has_app_permission(self.resident, "manage_tickets"))
+
+    def test_maintenance_staff_can_manage_assigned_tickets_only(self):
+        maintenance = User.objects.create_user(
+            username="technician",
+            email="technician@example.com",
+            role=User.Role.MAINTENANCE,
+        )
+
+        self.assertTrue(has_app_permission(maintenance, "view_tickets"))
+        self.assertTrue(has_app_permission(maintenance, "manage_tickets"))
+        self.assertFalse(has_app_permission(maintenance, "assign_tickets"))
+        self.assertFalse(has_app_permission(maintenance, "close_tickets"))
 
     def test_superuser_only_gets_the_permissions_of_its_role(self):
         technical = User.objects.create_superuser(
@@ -250,7 +286,12 @@ class HasAppPermissionTests(TestCase):
     def test_role_permissions_cover_exactly_the_mvp_roles(self):
         self.assertEqual(
             set(ROLE_PERMISSIONS),
-            {User.Role.ADMIN, User.Role.RESIDENT, User.Role.SECURITY},
+            {
+                User.Role.ADMIN,
+                User.Role.RESIDENT,
+                User.Role.SECURITY,
+                User.Role.MAINTENANCE,
+            },
         )
 
 
@@ -315,6 +356,23 @@ class UserUnitAssignmentTests(TestCase):
 
         self.assertEqual(set(self.unit_a.users.all()), {self.resident})
         self.assertEqual(self.unit_b.users.count(), 0)
+
+    def test_one_user_can_have_different_relationship_types_by_unit(self):
+        owner_link = UnitResident.objects.create(
+            user=self.resident,
+            unit=self.unit_a,
+            relationship_type=UnitResident.RelationshipType.OWNER,
+        )
+        resident_link = UnitResident.objects.create(
+            user=self.resident,
+            unit=self.unit_b,
+            relationship_type=UnitResident.RelationshipType.RESIDENT,
+        )
+
+        self.assertEqual(self.resident.units.count(), 2)
+        self.assertEqual(owner_link.user, resident_link.user)
+        self.assertEqual(owner_link.relationship_type, "owner")
+        self.assertEqual(resident_link.relationship_type, "resident")
 
 
 class ViewManagePermissionMixinTests(TestCase):
@@ -516,10 +574,17 @@ class UserAdminEndpointTests(TestCase):
         cls.tower_b = Building.objects.create(
             name="Torre B", address="Calle 2", floors=8, zone=cls.zone
         )
+        cls.tower_c = Building.objects.create(
+            name="Torre C", address="Calle 3", floors=6, zone=cls.zone
+        )
         cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.unit_a2 = Unit.objects.create(name="102", building=cls.tower_a)
+        cls.unit_b = Unit.objects.create(name="201", building=cls.tower_b)
+        cls.unit_c = Unit.objects.create(name="301", building=cls.tower_c)
         cls.admin = User.objects.create_user(
             username="boss", email="boss@example.com", role=User.Role.ADMIN
         )
+        cls.admin.buildings.add(cls.tower_a, cls.tower_b)
         cls.resident = User.objects.create_user(
             username="vecina", email="vecina@example.com", role=User.Role.RESIDENT
         )
@@ -678,6 +743,120 @@ class UserAdminEndpointTests(TestCase):
         self.assertEqual(set(self.target.buildings.all()), {self.tower_a, self.tower_b})
         self.assertEqual(set(self.target.units.all()), {self.unit_a})
 
+    def test_admin_can_set_different_relationship_types_for_one_user(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {
+                "buildings": [self.tower_a.pk, self.tower_b.pk],
+                "unit_relationships": [
+                    {"unit": self.unit_a.pk, "relationship_type": "owner"},
+                    {"unit": self.unit_b.pk, "relationship_type": "resident"},
+                ],
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.unit_relationships.count(), 2)
+        self.assertEqual(
+            self.target.unit_relationships.get(unit=self.unit_a).relationship_type,
+            UnitResident.RelationshipType.OWNER,
+        )
+        self.assertEqual(
+            self.target.unit_relationships.get(unit=self.unit_b).relationship_type,
+            UnitResident.RelationshipType.RESIDENT,
+        )
+        self.assertEqual(response.data["units"], [self.unit_a.pk, self.unit_b.pk])
+        self.assertEqual(
+            [item["relationship_type"] for item in response.data["unit_relationships"]],
+            ["owner", "resident"],
+        )
+
+    def test_legacy_units_patch_preserves_existing_type_and_defaults_new_links(self):
+        UnitResident.objects.filter(user=self.target, unit=self.unit_a).update(
+            relationship_type=UnitResident.RelationshipType.OWNER
+        )
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [self.unit_a.pk, self.unit_a2.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(
+            self.target.unit_relationships.get(unit=self.unit_a).relationship_type,
+            UnitResident.RelationshipType.OWNER,
+        )
+        self.assertEqual(
+            self.target.unit_relationships.get(unit=self.unit_a2).relationship_type,
+            UnitResident.RelationshipType.RESIDENT,
+        )
+
+    def test_admin_cannot_assign_a_relationship_outside_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {
+                "unit_relationships": [
+                    {"unit": self.unit_c.pk, "relationship_type": "owner"}
+                ]
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.target.units.count(), 1)
+
+    def test_admin_does_not_see_or_remove_relationships_outside_scope(self):
+        self.target.buildings.add(self.tower_c)
+        self.target.units.add(self.unit_c)
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {
+                "unit_relationships": [
+                    {"unit": self.unit_a.pk, "relationship_type": "owner"}
+                ]
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["units"], [self.unit_a.pk])
+        self.assertEqual(
+            [item["unit"] for item in response.data["unit_relationships"]],
+            [self.unit_a.pk],
+        )
+        self.assertTrue(
+            self.target.unit_relationships.filter(
+                unit=self.unit_c, is_active=True
+            ).exists()
+        )
+
+    def test_admin_cannot_list_or_retrieve_a_user_only_in_other_buildings(self):
+        outside_user = User.objects.create_user(
+            username="outside",
+            email="outside@example.com",
+            role=User.Role.RESIDENT,
+        )
+        outside_user.buildings.add(self.tower_c)
+        outside_user.units.add(self.unit_c)
+        self.client.force_authenticate(user=self.admin)
+
+        listing = self.client.get(reverse("user-list"))
+        detail = self.client.get(self.detail_url(outside_user.pk))
+
+        self.assertEqual(listing.status_code, status.HTTP_200_OK)
+        self.assertNotIn(outside_user.pk, [item["id"] for item in listing.data])
+        self.assertEqual(detail.status_code, status.HTTP_404_NOT_FOUND)
+
     def test_admin_can_clear_assignments(self):
         self.client.force_authenticate(user=self.admin)
 
@@ -715,6 +894,101 @@ class UserAdminEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(set(self.target.units.all()), {self.unit_a})
 
+    def test_admin_cannot_assign_a_building_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"buildings": [self.tower_a.pk, self.tower_c.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_admin_cannot_assign_a_unit_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [self.unit_c.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_unit_must_belong_to_a_building_assigned_to_the_user(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"units": [self.unit_b.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_removing_a_building_with_its_unit_still_assigned_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"buildings": []}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_patching_units_from_an_already_assigned_building_succeeds(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk), {"units": [self.unit_a2.pk]}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(set(self.target.units.all()), {self.unit_a2})
+
+    def test_invalid_assignment_does_not_partially_change_role_or_assignments(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": User.Role.SECURITY, "buildings": [], "units": [self.unit_a.pk]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.RESIDENT)
+        self.assertEqual(set(self.target.buildings.all()), {self.tower_a})
+        self.assertEqual(set(self.target.units.all()), {self.unit_a})
+
+    def test_role_only_patch_does_not_reject_existing_legacy_assignments(self):
+        self.target.units.set([self.unit_b])
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.detail_url(self.target.pk),
+            {"role": User.Role.SECURITY},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.role, User.Role.SECURITY)
+        self.assertEqual(set(self.target.units.all()), {self.unit_b})
+
     def test_admin_cannot_change_username_or_email(self):
         self.client.force_authenticate(user=self.admin)
 
@@ -740,10 +1014,16 @@ class InvitationCreateEndpointTests(TestCase):
         cls.tower_b = Building.objects.create(
             name="Torre B", address="Calle 2", floors=8, zone=cls.zone
         )
+        cls.tower_c = Building.objects.create(
+            name="Torre C", address="Calle 3", floors=6, zone=cls.zone
+        )
         cls.unit_a = Unit.objects.create(name="101", building=cls.tower_a)
+        cls.unit_b = Unit.objects.create(name="201", building=cls.tower_b)
+        cls.unit_c = Unit.objects.create(name="301", building=cls.tower_c)
         cls.admin = User.objects.create_user(
             username="boss", email="boss@example.com", role=User.Role.ADMIN
         )
+        cls.admin.buildings.add(cls.tower_a, cls.tower_b)
         cls.resident = User.objects.create_user(
             username="vecina", email="vecina@example.com", role=User.Role.RESIDENT
         )
@@ -815,12 +1095,27 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(message.from_email, settings.DEFAULT_FROM_EMAIL)
         token = self.token_from_last_email()
         self.assertNotEqual(invitation.token_hash, token)
-        self.assertEqual(len(invitation.token_hash), 64)
         self.assertEqual(
             invitation.token_hash,
             hashlib.sha256(token.encode("utf-8")).hexdigest(),
         )
         self.assertIn(f"{settings.FRONTEND_URL}/activate?token={token}", message.body)
+
+    def test_admin_can_invite_internal_maintenance_staff(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(
+            email="technician@example.com",
+            role=User.Role.MAINTENANCE,
+            buildings=[self.tower_a.pk],
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        invitation = Invitation.objects.get(email="technician@example.com")
+        self.assertEqual(invitation.role, User.Role.MAINTENANCE)
+        self.assertEqual(list(invitation.buildings.all()), [self.tower_a])
+        self.assertEqual(invitation.units.count(), 0)
+        self.assertEqual(len(invitation.token_hash), 64)
 
     def test_response_does_not_expose_token_or_expiry(self):
         self.client.force_authenticate(user=self.admin)
@@ -841,6 +1136,35 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertNotEqual(first_token, second_token)
         self.assertEqual(Invitation.objects.count(), 2)
         self.assertEqual(Invitation.objects.values("token_hash").distinct().count(), 2)
+
+    def test_failed_email_send_rolls_back_new_invitation_and_keeps_previous_valid(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.invite().status_code, status.HTTP_201_CREATED)
+        old_token = self.token_from_last_email()
+        old_invitation = Invitation.objects.get()
+        self.client.raise_request_exception = False
+
+        with patch("accounts.views.send_mail", side_effect=OSError("SMTP unavailable")):
+            response = self.invite(email="Nuevo@Example.com", role=User.Role.ADMIN)
+
+        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertEqual(
+            list(Invitation.objects.values_list("pk", flat=True)), [old_invitation.pk]
+        )
+        self.assertEqual(Invitation.objects.get().token_hash, old_invitation.token_hash)
+
+        activation = self.client.post(
+            "/api/invitations/activate/",
+            {
+                "token": old_token,
+                "username": "nuevo",
+                "first_name": "Ana",
+                "last_name": "Lopez",
+                "password": "a-Long-test-pass-81",
+            },
+            format="json",
+        )
+        self.assertEqual(activation.status_code, status.HTTP_201_CREATED)
 
     def test_security_invitation_can_have_buildings_without_units(self):
         self.client.force_authenticate(user=self.admin)
@@ -914,6 +1238,42 @@ class InvitationCreateEndpointTests(TestCase):
         self.client.force_authenticate(user=self.admin)
 
         response = self.invite(units=[999])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_unit_without_assigned_building_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(units=[self.unit_a.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_invitation_unit_must_belong_to_an_included_building(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_b.pk], units=[self.unit_a.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_admin_cannot_invite_with_building_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_c.pk])
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_admin_cannot_invite_with_unit_outside_own_scope(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.invite(buildings=[self.tower_c.pk], units=[self.unit_c.pk])
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(Invitation.objects.exists())
@@ -1217,3 +1577,96 @@ class InvitationActivateEndpointTests(TestCase):
         response = self.client.get("/api/invitations/activate/")
 
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+class InvitationActivationConcurrencyTests(TransactionTestCase):
+    PASSWORD = "a-Long-test-pass-81"
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="boss", email="boss@example.com", role=User.Role.ADMIN
+        )
+
+    def make_invitation(self, email, token):
+        invitation = Invitation.objects.create(
+            email=email,
+            role=User.Role.RESIDENT,
+            token_hash=Invitation.hash_token(token),
+            expires_at=timezone.now() + timedelta(hours=72),
+            created_by=self.admin,
+        )
+        return invitation
+
+    def activate_in_thread(self, token, username):
+        close_old_connections()
+        try:
+            return (
+                APIClient()
+                .post(
+                    "/api/invitations/activate/",
+                    {
+                        "token": token,
+                        "username": username,
+                        "first_name": "Ana",
+                        "last_name": "Lopez",
+                        "password": self.PASSWORD,
+                    },
+                    format="json",
+                )
+                .status_code
+            )
+        finally:
+            close_old_connections()
+
+    def activate_both_after_validation(self, requests):
+        barrier = Barrier(2)
+        original_validate = account_serializers.InvitationActivateSerializer.validate
+
+        def synchronized_validate(serializer, attrs):
+            result = original_validate(serializer, attrs)
+            barrier.wait(timeout=15)
+            return result
+
+        with (
+            patch.object(
+                account_serializers.InvitationActivateSerializer,
+                "validate",
+                synchronized_validate,
+            ),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            futures = [
+                executor.submit(self.activate_in_thread, token, username)
+                for token, username in requests
+            ]
+            return [future.result(timeout=30) for future in futures]
+
+    def test_two_simultaneous_activations_of_same_token_create_one_user(self):
+        self.make_invitation("same@example.com", "shared-token")
+
+        statuses = self.activate_both_after_validation(
+            [("shared-token", "first"), ("shared-token", "second")]
+        )
+
+        self.assertCountEqual(
+            statuses, [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
+        )
+        self.assertEqual(User.objects.filter(email="same@example.com").count(), 1)
+        self.assertIsNotNone(Invitation.objects.get().used_at)
+
+    def test_different_invitations_racing_for_same_username_return_controlled_conflict(
+        self,
+    ):
+        self.make_invitation("first@example.com", "first-token")
+        self.make_invitation("second@example.com", "second-token")
+
+        statuses = self.activate_both_after_validation(
+            [("first-token", "shared-name"), ("second-token", "shared-name")]
+        )
+
+        self.assertCountEqual(
+            statuses, [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
+        )
+        self.assertEqual(User.objects.filter(username="shared-name").count(), 1)
+        self.assertEqual(Invitation.objects.filter(used_at__isnull=False).count(), 1)
+        self.assertEqual(Invitation.objects.filter(used_at__isnull=True).count(), 1)
