@@ -17,7 +17,7 @@ export function QuickAccessCard({
   return (
     <button
       className={buildClassName(
-        "flex items-center gap-3 p-3 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left",
+        "flex items-center gap-3 p-3 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left cursor-pointer",
         className,
       )}
     >

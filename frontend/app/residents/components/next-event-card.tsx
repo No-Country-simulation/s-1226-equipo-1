@@ -1,4 +1,5 @@
 import { Megaphone } from "lucide-react";
+import { Button } from "~/shared/components/button";
 
 export function NextEventCard() {
   return (
@@ -17,12 +18,16 @@ export function NextEventCard() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        <button className="p-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold transition-colors">
+        <Button size="sm" className="w-full font-semibold">
           Ver convocatoria
-        </button>
-        <button className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground text-xs font-semibold transition-colors">
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="w-full font-semibold"
+        >
           Agregar al calendario
-        </button>
+        </Button>
       </div>
     </div>
   );

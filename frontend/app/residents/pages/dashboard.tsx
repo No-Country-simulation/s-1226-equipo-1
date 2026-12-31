@@ -7,6 +7,7 @@ import {
   TriangleAlert,
   Wallet,
 } from "lucide-react";
+import { Button } from "~/shared/components/button";
 import {
   PendingTaskCard,
   type PendingTask,
@@ -111,17 +112,21 @@ function DashboardLeftColumn() {
               Error al cobrar cuota de diciembre
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Tarjeta ••4821 rechazada · $1,850 MXN
+              Tarjeta ••4821 rechazada · $1,850
             </p>
           </div>
-          <button className="px-4 py-2 rounded-xl bg-destructive hover:bg-destructive/90 text-on-destructive text-xs sm:text-sm font-semibold shrink-0 transition-colors">
+          <Button
+            variant="destructive"
+            size="sm"
+            className="shrink-0 font-semibold"
+          >
             Reintentar
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-orange/40">
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-orange/40 cursor-pointer">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground truncate">
             <span className="w-2 h-2 rounded-full bg-semaforo-orange shrink-0" />
             <span className="truncate">Fumigación general sábado 10:00 AM</span>
@@ -131,7 +136,7 @@ function DashboardLeftColumn() {
           </span>
         </div>
 
-        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-yellow/40">
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-yellow/40 cursor-pointer">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground truncate">
             <span className="w-2 h-2 rounded-full bg-semaforo-yellow shrink-0" />
             <span className="truncate">
@@ -141,7 +146,7 @@ function DashboardLeftColumn() {
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </div>
 
-        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-green/40">
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-full bg-card border-2 border-semaforo-green/40 cursor-pointer">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm text-muted-foreground truncate">
             <span className="w-2 h-2 rounded-full bg-semaforo-blue shrink-0" />
             <span className="w-2 h-2 rounded-full bg-semaforo-green shrink-0" />
@@ -149,7 +154,7 @@ function DashboardLeftColumn() {
               Paquete Amazon en caseta · Gimnasio cerrado 14-16 h
             </span>
           </div>
-          <button className="text-xs font-semibold text-agua shrink-0 ml-2">
+          <button className="text-xs font-semibold text-agua shrink-0 ml-2 cursor-pointer">
             Ver 5
           </button>
         </div>
@@ -160,7 +165,7 @@ function DashboardLeftColumn() {
           <h2 className="font-bold text-foreground text-base">
             Mis pendientes
           </h2>
-          <button className="text-xs font-semibold text-link hover:underline">
+          <button className="text-xs font-semibold text-link cursor-pointer hover:underline">
             Ver todo
           </button>
         </div>
@@ -190,16 +195,11 @@ function DashboardRightColumn() {
               <span className="text-3xl font-extrabold text-foreground">
                 $1,850
               </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                MXN
-              </span>
             </div>
           </div>
-          <button className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm transition-colors">
-            Pagar
-          </button>
+          <Button className="font-semibold shadow-sm">Pagar</Button>
         </div>
-        <div className="flex flex-wrap gap-2 items-center justify-between mt-4 pt-3 border-t border-outline-variant">
+        <div className="flex flex-wrap gap-2 items-center justify-between mt-4 pt-3">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-semaforo-blue-bg text-semaforo-blue-text text-xs font-medium">
             <Calendar className="w-3.5 h-3.5" />
             Fecha límite: 25 dic

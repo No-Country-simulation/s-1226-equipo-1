@@ -20,7 +20,7 @@ export function PendingTaskCard({
   return (
     <button
       className={buildClassName(
-        "flex items-center justify-between p-3.5 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left",
+        "flex items-center justify-between p-3.5 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left cursor-pointer",
         className,
       )}
     >
