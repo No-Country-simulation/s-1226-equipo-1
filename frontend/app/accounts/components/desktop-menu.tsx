@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { NavLink } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
 import { Building2, ShieldAlert } from "lucide-react";
+import { Button } from "~/shared/components/button";
 import { navItems } from "./nav-items";
 
 type DesktopMenuProps = ComponentProps<"aside"> & {
@@ -69,13 +70,14 @@ export function DesktopMenu({
       </nav>
 
       <div className="pt-4 border-t border-border">
-        <button
+        <Button
+          variant="destructive"
           onClick={onSosClick}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-destructive hover:bg-destructive/90 text-on-destructive font-semibold text-sm shadow-sm transition-colors"
+          icon={<ShieldAlert className="w-5 h-5" />}
+          className="w-full font-semibold shadow-sm"
         >
-          <ShieldAlert className="w-5 h-5" />
-          <span>SOS</span>
-        </button>
+          SOS
+        </Button>
       </div>
     </aside>
   );

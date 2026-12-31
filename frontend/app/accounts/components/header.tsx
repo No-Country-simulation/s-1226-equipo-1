@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { buildClassName } from "~/shared/utils/build-class-name";
 import { Bell, ChevronDown } from "lucide-react";
+import { Button } from "~/shared/components/button";
 
 type HeaderProps = ComponentProps<"header"> & {
   firstName: string;
@@ -28,18 +29,34 @@ export function Header({
           <h1 className="text-2xl font-bold text-foreground tracking-tight">
             Hola, {firstName}
           </h1>
-          <button className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors w-fit">
-            <span>{label}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-          </button>
+          <Button
+            variant="surface"
+            size="xs"
+            icon={
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+            }
+            iconPosition="right"
+            className="rounded-full!"
+          >
+            {label}
+          </Button>
         </div>
 
-        <button className="relative p-2.5 rounded-full bg-card border border-border text-muted-foreground hover:bg-muted transition-colors shrink-0">
-          <Bell className="w-5 h-5" />
-          {hasNotifications && (
-            <span className="absolute top-2 right-2.5 w-2 h-2 bg-destructive rounded-full ring-2 ring-card" />
-          )}
-        </button>
+        <Button
+          title="Ver notificaciones"
+          variant="surface"
+          size="xs"
+          aria-label="Notificaciones"
+          icon={
+            <span className="relative inline-flex">
+              <Bell className="w-5 h-5" />
+              {hasNotifications && (
+                <span className="absolute top-0 right-0 w-2 h-2 bg-destructive rounded-full ring-2 ring-card" />
+              )}
+            </span>
+          }
+          className="rounded-full!"
+        />
       </div>
     </header>
   );

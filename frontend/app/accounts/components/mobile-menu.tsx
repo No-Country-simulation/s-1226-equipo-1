@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { NavLink } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
 import { ShieldAlert } from "lucide-react";
+import { Button } from "~/shared/components/button";
 import { navItems, type NavItem } from "./nav-items";
 
 type MobileMenuProps = {
@@ -15,13 +16,15 @@ export function MobileMenu({ onSosClick }: MobileMenuProps) {
         {navItems.map((item, index) => (
           <Fragment key={item.to}>
             {index === 2 && (
-              <button
+              <Button
+                variant="destructive"
+                size="sm"
                 onClick={onSosClick}
-                className="flex items-center justify-center gap-1.5 px-4 rounded-xl bg-destructive hover:bg-destructive/90 text-on-destructive font-bold text-sm shadow-md active:scale-95 transition-transform"
+                icon={<ShieldAlert className="w-4 h-4" />}
+                className="font-bold shadow-md active:scale-95 transition-transform"
               >
-                <ShieldAlert className="w-4 h-4" />
-                <span>SOS</span>
-              </button>
+                SOS
+              </Button>
             )}
             <MobileMenuLink item={item} />
           </Fragment>
