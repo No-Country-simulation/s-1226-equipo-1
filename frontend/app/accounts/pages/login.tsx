@@ -7,7 +7,11 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { commitSession, destroySession, getSession } from "~/sessions.server";
+import {
+  commitSession,
+  getSessionFromRequest,
+  redirectToLogin,
+} from "~/sessions.server";
 import type { Route } from "./+types/login";
 import { apiClient } from "~/shared/api/client";
 import { dashboardPathForRole, isUserRole } from "~/shared/auth/dashboard-path";
@@ -33,16 +37,14 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const session = await getSession(request.headers.get("Cookie"));
+  const session = await getSessionFromRequest(request);
   if (!session.has("refreshToken")) {
     return null;
   }
 
   const role = session.get("role");
   if (!isUserRole(role)) {
-    return redirect("/login", {
-      headers: { "Set-Cookie": await destroySession(session) },
-    });
+    return redirectToLogin(session);
   }
 
   return redirect(dashboardPathForRole(role));
@@ -78,7 +80,7 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
-  const session = await getSession(request.headers.get("Cookie"));
+  const session = await getSessionFromRequest(request);
   session.set("accessToken", result.data.access);
   session.set("refreshToken", result.data.refresh);
   session.set("role", role);

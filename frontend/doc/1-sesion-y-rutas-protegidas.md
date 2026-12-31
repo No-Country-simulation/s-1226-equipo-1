@@ -26,6 +26,11 @@ Este documento explica cómo el frontend guarda la sesión en una cookie `httpOn
 
 Importante: `getSession` solo lee. Lo que hagas con `session.set(...)` queda en memoria hasta que mandes `commitSession` en la respuesta.
 
+`getSession` recibe el header `Cookie` crudo, así que el archivo también exporta dos helpers para no repetir ese detalle:
+
+- `getSessionFromRequest(request)`: lee la sesión de la request.
+- `redirectToLogin(session)`: destruye la cookie y devuelve el redirect a `/login`.
+
 La cookie queda configurada así:
 
 - `name: "__session"`: nombre de la cookie.
@@ -38,6 +43,8 @@ La cookie queda configurada así:
 `SESSION_SECRET` se carga desde `frontend/.env`. Para desarrollo, copiar `.env.example` a `.env`. En producción hay que pasar la variable por entorno; si falta, el servidor no arranca.
 
 ## 2. El middleware (`authMiddleware`)
+
+Vive en `app/shared/auth/auth-middleware.server.ts`.
 
 Un middleware envuelve a la ruta: corre antes y después de su loader, acción y renderizado.
 
@@ -58,20 +65,20 @@ export const authMiddleware: MiddlewareFunction<Response> = async (
 
 Lo que hace el nuestro:
 
-1. Lee la sesión con `getSession(request.headers.get("Cookie"))`.
+1. Lee la sesión con `getSessionFromRequest(request)`.
 2. Si no hay `refreshToken`, lanza `redirect("/login")`. Un `throw redirect(...)` corta todo: la pantalla no se ejecuta.
 3. Si la sesión no tiene un `role` válido, la destruye y redirige a `/login`.
-4. Si el `accessToken` venció (lo mira localmente leyendo el `exp` del JWT), llama a `refreshTokens`.
+4. Si el `accessToken` venció (lo mira localmente leyendo el `exp` del JWT), llama a `refreshSessionTokens`.
    - Si la API devuelve tokens nuevos, actualiza la sesión y marca que hubo refresh.
    - Si el refresh falla, borra la cookie y redirige a `/login`.
-5. Guarda la sesión en `context` con `context.set(authContext, session)` para que la pantalla la pueda usar.
+5. Guarda en `context` la sesión y el rol ya validado con `context.set(authContext, { session, role })`. Así las pantallas hijas no vuelven a validar el rol.
 6. Ejecuta la pantalla con `await next()`.
 7. Si hubo refresh, agrega el `Set-Cookie` nuevo a la respuesta para que el navegador guarde los tokens rotados.
 
-Los helpers del archivo son:
+Los helpers de tokens viven en `app/shared/auth/session-tokens.server.ts`:
 
 - `isAccessTokenExpired`: decodifica el payload del JWT y compara `exp` con la hora actual. No llama a la API.
-- `refreshTokens`: hace `POST /api/auth/refresh/` y, si sale bien, guarda `access` y `refresh` nuevos en la sesión.
+- `refreshSessionTokens`: hace `POST /api/auth/refresh/` y, si sale bien, guarda `access` y `refresh` nuevos en la sesión.
 
 ## 3. Dónde se aplica (`app/routes.ts`)
 
@@ -115,7 +122,7 @@ import { requireRole } from "~/shared/auth/require-role.server";
 export const middleware: Route.MiddlewareFunction[] = [requireRole("admin")];
 ```
 
-Si la sesión es de otro rol, `requireRole` redirige al dashboard que le corresponde; si falta el rol, a `/login`. El mapa rol → ruta está en `app/shared/auth/dashboard-path.ts`.
+Si la sesión es de otro rol, `requireRole` redirige al dashboard que le corresponde. No hace falta que vuelva a validar el rol: `authMiddleware` ya lo validó y lo guardó en `authContext`. El mapa rol → ruta está en `app/shared/auth/dashboard-path.ts`.
 
 Para agregar una pantalla privada nueva, alcanza con meterla en el array:
 
@@ -133,13 +140,13 @@ Si la pantalla es solo para un rol, sumale su `middleware` con `requireRole`. Si
 El middleware ya validó la sesión y, si hacía falta, renovó el access. La pantalla puede leerla desde `context`:
 
 ```ts
-import { authContext } from "~/sessions.server";
+import { authContext } from "~/shared/auth/auth-middleware.server";
 import { apiClient } from "~/shared/api/client";
 import type { Route } from "./+types/visitors";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const session = context.get(authContext);
-  const accessToken = session?.get("accessToken");
+  const { session } = context.get(authContext);
+  const accessToken = session.get("accessToken");
 
   const result = await apiClient.GET("/api/buildings/", {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -149,7 +156,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 ```
 
-También funciona en un `action`. Fuera del layout protegido, `context.get(authContext)` devuelve `undefined` porque el middleware no corrió.
+También funciona en un `action`. `context.get(authContext)` solo tiene valor dentro del layout protegido; fuera de él, el middleware no corrió y leerlo lanza un error.
 
 ## 5. El login (`app/accounts/pages/login.tsx`)
 

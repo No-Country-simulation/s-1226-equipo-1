@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { authMiddleware } from "~/sessions.server";
+import { authMiddleware } from "~/shared/auth/auth-middleware.server";
 import type { Route } from "./+types/protected-layout";
 
 export const middleware: Route.MiddlewareFunction[] = [authMiddleware];
