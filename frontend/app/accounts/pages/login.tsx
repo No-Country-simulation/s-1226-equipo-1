@@ -106,7 +106,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           />
 
           <div className="relative z-10 flex flex-1 flex-col justify-between">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-foreground shadow-sm dark:border dark:border-white/10 dark:bg-slate-900/70 dark:text-white">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-sm font-semibold text-card-foreground shadow-sm">
               <Sparkles aria-hidden="true" className="size-4 text-link" />
               EDIFLOW · Vida residencial
             </span>
@@ -117,15 +117,15 @@ export default function Login({ actionData }: Route.ComponentProps) {
               </p>
 
               <ul className="mt-4 flex flex-wrap gap-2">
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <QrCode aria-hidden="true" className="size-3.5 text-link" />
                   Visitas QR
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Wallet aria-hidden="true" className="size-3.5 text-link" />
                   Pagos claros
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Megaphone
                     aria-hidden="true"
                     className="size-3.5 text-link"
