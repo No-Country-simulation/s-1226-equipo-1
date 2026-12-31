@@ -18,6 +18,12 @@ USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"  # el POST pasa a esperar {"email": ..., "password": ...}
 
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        # The frontend redirects by role; the backend still authorizes by the DB role.
+        data["role"] = self.user.role
+        return data
+
 
 class UserAdminSerializer(serializers.ModelSerializer):
     buildings = serializers.PrimaryKeyRelatedField(

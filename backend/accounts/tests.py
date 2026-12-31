@@ -376,14 +376,16 @@ class JwtAuthenticationTests(TestCase):
             format="json",
         )
 
-    def test_login_returns_token_pair_for_every_role(self):
+    def test_login_returns_tokens_and_role_for_every_role(self):
         for role, user in self.users.items():
             with self.subTest(role=role):
                 response = self.obtain_tokens(user.email)
 
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
-                self.assertIn("access", response.json())
-                self.assertIn("refresh", response.json())
+                data = response.json()
+                self.assertIn("access", data)
+                self.assertIn("refresh", data)
+                self.assertEqual(data["role"], role)
 
     def test_login_with_wrong_password_is_unauthorized(self):
         response = self.obtain_tokens("admin@example.com", password="wrong-password")
