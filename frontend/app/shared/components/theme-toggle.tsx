@@ -4,6 +4,8 @@ import { Moon, Sun } from "lucide-react";
 const STORAGE_KEY = "theme";
 const CHANGE_EVENT = "themechange";
 
+// Registers React's change callback on every event that can change the theme.
+// Returns the cleanup that removes those listeners.
 function subscribe(callback: () => void) {
   window.addEventListener(CHANGE_EVENT, callback);
   window.addEventListener("storage", callback);
@@ -14,10 +16,12 @@ function subscribe(callback: () => void) {
   };
 }
 
+// Snapshot of the external store: the `dark` class lives on <html>, outside React.
 function getSnapshot() {
   return document.documentElement.classList.contains("dark");
 }
 
+// The server has no DOM, so the server render always starts in light mode.
 function getServerSnapshot() {
   return false;
 }
