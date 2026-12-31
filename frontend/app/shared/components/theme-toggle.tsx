@@ -4,15 +4,13 @@ import { Moon, Sun } from "lucide-react";
 const STORAGE_KEY = "theme";
 const CHANGE_EVENT = "themechange";
 
-// Registers React's change callback on every event that can change the theme.
-// Returns the cleanup that removes those listeners.
+// Registers React's change callback on the event that can change the theme.
+// Returns the cleanup that removes that listener.
 function subscribe(callback: () => void) {
   window.addEventListener(CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
 
   return () => {
     window.removeEventListener(CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
   };
 }
 
