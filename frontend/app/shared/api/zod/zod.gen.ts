@@ -34,11 +34,6 @@ export const zLoginRequest = z.object({
     password: z.string().min(1)
 });
 
-export const zLoginResponse = z.object({
-    access: z.string().readonly(),
-    refresh: z.string().readonly()
-});
-
 export const zPatchedBuildingRequest = z.object({
     name: z.string().min(1).max(120).optional(),
     address: z.string().min(1).max(200).optional(),
@@ -78,6 +73,12 @@ export const zInvitationCreateRequest = z.object({
     role: zRoleEnum,
     buildings: z.array(z.int()).optional(),
     units: z.array(z.int()).optional()
+});
+
+export const zLoginResponse = z.object({
+    access: z.string().readonly(),
+    refresh: z.string().readonly(),
+    role: zRoleEnum
 });
 
 export const zPatchedUserAdminRequest = z.object({
@@ -151,6 +152,10 @@ export const zInvitationActivateRequestWritable = z.object({
     first_name: z.string().min(1).max(150),
     last_name: z.string().min(1).max(150),
     password: z.string().min(1).max(128)
+});
+
+export const zLoginResponseWritable = z.object({
+    role: zRoleEnum
 });
 
 export const zTokenRefreshWritable = z.object({

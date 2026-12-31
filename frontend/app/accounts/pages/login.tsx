@@ -7,9 +7,10 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { commitSession, getSession } from "~/sessions.server";
+import { commitSession, destroySession, getSession } from "~/sessions.server";
 import type { Route } from "./+types/login";
 import { apiClient } from "~/shared/api/client";
+import { dashboardPathForRole, isUserRole } from "~/shared/auth/dashboard-path";
 import { zLoginRequest } from "~/shared/api/zod/zod.gen";
 import { data, redirect, useNavigation, useSubmit } from "react-router";
 import { useForm } from "react-hook-form";
@@ -33,10 +34,18 @@ export function meta(): Route.MetaDescriptors {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await getSession(request.headers.get("Cookie"));
-  if (session.has("refreshToken")) {
-    return redirect("/residents/dashboard");
+  if (!session.has("refreshToken")) {
+    return null;
   }
-  return null;
+
+  const role = session.get("role");
+  if (!isUserRole(role)) {
+    return redirect("/login", {
+      headers: { "Set-Cookie": await destroySession(session) },
+    });
+  }
+
+  return redirect(dashboardPathForRole(role));
 }
 export async function action({ request }: Route.ActionArgs) {
   const parsed = zLoginRequest.safeParse(await request.json());
@@ -61,11 +70,20 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
+  const role = result.data.role;
+  if (!isUserRole(role)) {
+    return data(
+      { error: "No se pudo iniciar sesión. Intenta nuevamente." },
+      { status: 502 },
+    );
+  }
+
   const session = await getSession(request.headers.get("Cookie"));
   session.set("accessToken", result.data.access);
   session.set("refreshToken", result.data.refresh);
+  session.set("role", role);
 
-  return redirect("/residents/dashboard", {
+  return redirect(dashboardPathForRole(role), {
     headers: { "Set-Cookie": await commitSession(session) },
   });
 }

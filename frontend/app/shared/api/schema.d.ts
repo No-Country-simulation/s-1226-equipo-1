@@ -295,6 +295,7 @@ export interface components {
         LoginResponse: {
             readonly access: string;
             readonly refresh: string;
+            role: components["schemas"]["RoleEnum"];
         };
         PatchedBuildingRequest: {
             name?: string;
