@@ -252,11 +252,19 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         ) : (
           <ul className="flex flex-wrap gap-2">
             {dashboard.buildings.map((building) => (
-              <li
-                key={building.id}
-                className="rounded-full border border-border bg-muted px-3 py-1.5 text-sm"
-              >
-                {building.name}
+              <li key={building.id}>
+                {dashboard.role === "admin" ? (
+                  <Link
+                    to={`/admin/buildings/${building.id}`}
+                    className="inline-flex rounded-full border border-border bg-muted px-3 py-1.5 text-sm font-medium text-link hover:bg-accent hover:underline"
+                  >
+                    {building.name}
+                  </Link>
+                ) : (
+                  <span className="inline-flex rounded-full border border-border bg-muted px-3 py-1.5 text-sm">
+                    {building.name}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

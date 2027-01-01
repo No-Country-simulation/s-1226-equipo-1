@@ -138,6 +138,80 @@ class UserModelTests(TestCase):
         )
 
 
+class PromoteBootstrapAdminCommandTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username="ediflowadmin",
+            email="admin@ediflow.test",
+            password="unchanged-test-password",
+            role=User.Role.SECURITY,
+        )
+
+    def test_promotes_only_role_and_preserves_account_and_building(self):
+        zone = Zone.objects.create(name="Cap Cana Zone")
+        building = Building.objects.create(
+            name="Cap Cana", address="Cap Cana", floors=3, zone=zone
+        )
+        self.admin.buildings.add(building)
+
+        call_command(
+            "promote_bootstrap_admin",
+            username="ediflowadmin",
+            email="admin@ediflow.test",
+            stdout=StringIO(),
+        )
+
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.role, User.Role.ADMIN)
+        self.assertTrue(self.admin.is_staff)
+        self.assertTrue(self.admin.is_superuser)
+        self.assertTrue(self.admin.check_password("unchanged-test-password"))
+        self.assertEqual(
+            list(self.admin.buildings.values_list("pk", flat=True)), [building.pk]
+        )
+        self.assertTrue(has_app_permission(self.admin, Permission.MANAGE_USERS))
+        self.assertTrue(has_app_permission(self.admin, Permission.MANAGE_BUILDINGS))
+
+    def test_mismatched_identity_is_rejected_without_changes(self):
+        with self.assertRaises(CommandError):
+            call_command(
+                "promote_bootstrap_admin",
+                username="ediflowadmin",
+                email="someone-else@example.com",
+                stdout=StringIO(),
+            )
+
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.role, User.Role.SECURITY)
+
+    def test_command_is_safe_to_repeat(self):
+        options = {
+            "username": "ediflowadmin",
+            "email": "admin@ediflow.test",
+            "stdout": StringIO(),
+        }
+        call_command("promote_bootstrap_admin", **options)
+        call_command("promote_bootstrap_admin", **options)
+
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.role, User.Role.ADMIN)
+
+    def test_non_superuser_is_rejected_without_changes(self):
+        self.admin.is_superuser = False
+        self.admin.save(update_fields=["is_superuser"])
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "promote_bootstrap_admin",
+                username="ediflowadmin",
+                email="admin@ediflow.test",
+                stdout=StringIO(),
+            )
+
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.role, User.Role.SECURITY)
+
+
 class UserAdminAddFormTests(TestCase):
     @classmethod
     def setUpTestData(cls):

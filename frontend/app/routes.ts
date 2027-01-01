@@ -15,6 +15,24 @@ export default [
   layout("accounts/pages/protected-layout.tsx", [
     route("admin/users", "accounts/pages/admin-users.tsx"),
     route("admin/setup", "accounts/pages/initial-setup.tsx"),
+    route("admin/buildings", "accounts/pages/admin-buildings.tsx"),
+    route(
+      "admin/buildings/:buildingId",
+      "accounts/pages/admin-building-detail.tsx",
+    ),
+    route("admin/units", "accounts/pages/admin-units.tsx"),
+    route("admin/access", "accounts/pages/admin-operations.tsx", {
+      id: "admin-access",
+    }),
+    route("admin/packages", "accounts/pages/admin-operations.tsx", {
+      id: "admin-packages",
+    }),
+    route("admin/events", "accounts/pages/admin-operations.tsx", {
+      id: "admin-events",
+    }),
+    route("admin/maintenance", "accounts/pages/admin-operations.tsx", {
+      id: "admin-maintenance",
+    }),
     route("residents/dashboard", "residents/pages/dashboard.tsx"),
   ]),
 ] satisfies RouteConfig;

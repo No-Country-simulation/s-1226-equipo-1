@@ -39,7 +39,10 @@ export function meta(): Route.MetaDescriptors {
   return [{ title: "Usuarios | Ediflow" }];
 }
 
-export async function loader({ context }: Route.LoaderArgs): Promise<PageData> {
+export async function loader({
+  context,
+  request,
+}: Route.LoaderArgs): Promise<PageData> {
   const session = context.get(authContext);
   const accessToken = session.get("accessToken");
   if (!accessToken) {
@@ -78,9 +81,24 @@ export async function loader({ context }: Route.LoaderArgs): Promise<PageData> {
       return { kind: "error" };
     }
 
+    const buildingFilter = Number(
+      new URL(request.url).searchParams.get("building"),
+    );
+    const unitIdsForBuilding = new Set(
+      unitsResult.data
+        .filter((unit) => unit.building === buildingFilter)
+        .map((unit) => unit.id),
+    );
     return {
       kind: "success",
-      users: usersResult.data,
+      users:
+        Number.isInteger(buildingFilter) && buildingFilter > 0
+          ? usersResult.data.filter(
+              (user) =>
+                user.buildings?.includes(buildingFilter) ||
+                user.units?.some((unitId) => unitIdsForBuilding.has(unitId)),
+            )
+          : usersResult.data,
       buildings: buildingsResult.data,
       units: unitsResult.data,
     };
