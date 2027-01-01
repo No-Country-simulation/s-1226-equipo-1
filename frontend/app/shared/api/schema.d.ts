@@ -455,6 +455,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup/initial-building/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Configura el primer edificio de la instalación */
+        post: operations["initial_building_setup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/units/": {
         parameters: {
             query?: never;
@@ -681,6 +698,7 @@ export interface components {
         };
         Dashboard: {
             role: components["schemas"]["UserRoleEnum"];
+            initial_setup_required: boolean;
             buildings: components["schemas"]["DashboardBuilding"][];
             summary: components["schemas"]["DashboardSummary"];
             recent_activity: components["schemas"]["DashboardActivity"][];
@@ -704,6 +722,17 @@ export interface components {
             pending_common_area_requests: number | null;
             upcoming_moves: number | null;
             open_maintenance_tickets: number | null;
+        };
+        InitialBuildingSetupRequest: {
+            zone_name: string;
+            building_name: string;
+            address: string;
+            /** Format: int32 */
+            floors: number;
+        };
+        InitialBuildingSetupResponse: {
+            zone: components["schemas"]["Zone"];
+            building: components["schemas"]["Building"];
         };
         InvitationActivate: {
             username: string;
@@ -1960,6 +1989,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    initial_building_setup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitialBuildingSetupRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["InitialBuildingSetupRequest"];
+                "multipart/form-data": components["schemas"]["InitialBuildingSetupRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitialBuildingSetupResponse"];
+                };
             };
             /** @description No response body */
             409: {

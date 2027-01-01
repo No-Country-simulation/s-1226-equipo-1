@@ -14,6 +14,7 @@ export default [
   index("home/pages/home.tsx"),
   layout("accounts/pages/protected-layout.tsx", [
     route("admin/users", "accounts/pages/admin-users.tsx"),
+    route("admin/setup", "accounts/pages/initial-setup.tsx"),
     route("residents/dashboard", "residents/pages/dashboard.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -109,6 +109,7 @@ class DashboardSummaryTests(APITestCase):
         response = self.get_dashboard(self.admin)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])
         self.assertEqual(
             response.data["summary"],
             {
@@ -131,12 +132,14 @@ class DashboardSummaryTests(APITestCase):
         response = self.get_dashboard(self.security)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])
         self.assertEqual(response.data["summary"]["upcoming_moves"], 1)
 
     def test_resident_receives_only_own_records_and_no_admin_move_count(self):
         response = self.get_dashboard(self.resident)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])
         self.assertEqual(
             response.data["summary"],
             {
@@ -156,6 +159,7 @@ class DashboardSummaryTests(APITestCase):
         response = self.get_dashboard(self.technician)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])
         self.assertEqual(
             response.data["summary"],
             {
@@ -181,6 +185,33 @@ class DashboardSummaryTests(APITestCase):
         response = self.get_dashboard(user)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])
         self.assertEqual(response.data["buildings"], [])
         self.assertEqual(response.data["recent_activity"], [])
         self.assertEqual(response.data["summary"]["pending_packages"], 0)
+
+
+class DashboardInitialSetupStateTests(APITestCase):
+    def test_admin_is_told_when_no_buildings_exist(self):
+        admin = User.objects.create_user(
+            username="first-admin", email="first@example.com", role=User.Role.ADMIN
+        )
+        self.client.force_authenticate(admin)
+
+        response = self.client.get(reverse("dashboard-summary"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["initial_setup_required"])
+
+    def test_non_admin_is_not_told_to_run_initial_setup(self):
+        user = User.objects.create_user(
+            username="first-resident",
+            email="first-resident@example.com",
+            role=User.Role.RESIDENT,
+        )
+        self.client.force_authenticate(user)
+
+        response = self.client.get(reverse("dashboard-summary"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["initial_setup_required"])

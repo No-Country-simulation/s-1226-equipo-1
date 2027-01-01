@@ -43,6 +43,7 @@ class DashboardSummarySerializer(serializers.Serializer):
 
 class DashboardSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=User.Role.choices)
+    initial_setup_required = serializers.BooleanField()
     buildings = DashboardBuildingSerializer(many=True)
     summary = DashboardSummarySerializer()
     recent_activity = DashboardActivitySerializer(many=True)
@@ -100,6 +101,9 @@ class DashboardSummaryView(APIView):
         return Response(
             {
                 "role": user.role,
+                "initial_setup_required": (
+                    user.role == User.Role.ADMIN and not Building.objects.exists()
+                ),
                 "buildings": [
                     {"id": building.pk, "name": building.name} for building in buildings
                 ],

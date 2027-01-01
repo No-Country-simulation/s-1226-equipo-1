@@ -27,6 +27,18 @@ class BuildingSerializer(serializers.ModelSerializer):
         fields: ClassVar = ["id", "name", "address", "floors", "zone"]
 
 
+class InitialBuildingSetupSerializer(serializers.Serializer):
+    zone_name = serializers.CharField(max_length=100, trim_whitespace=True)
+    building_name = serializers.CharField(max_length=120, trim_whitespace=True)
+    address = serializers.CharField(max_length=200, trim_whitespace=True)
+    floors = BuildingFloorsField()
+
+
+class InitialBuildingSetupResponseSerializer(serializers.Serializer):
+    zone = ZoneSerializer()
+    building = BuildingSerializer()
+
+
 class UnitSerializer(serializers.ModelSerializer):
     class Meta:
         model = Unit

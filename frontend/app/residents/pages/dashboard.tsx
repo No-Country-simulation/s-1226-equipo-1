@@ -27,6 +27,7 @@ type DashboardActivity = {
 // Mirrors the response serializers in backend/config/dashboard.py.
 type DashboardResponse = {
   role: DashboardRole;
+  initial_setup_required: boolean;
   buildings: DashboardBuilding[];
   summary: {
     pending_packages: number | null;
@@ -136,6 +137,9 @@ export async function loader({ context }: Route.LoaderArgs) {
     }
 
     const dashboard = (await response.json()) as DashboardResponse;
+    if (dashboard.role === "admin" && dashboard.initial_setup_required) {
+      throw redirect("/admin/setup");
+    }
     return { kind: "success", dashboard } satisfies DashboardLoaderData;
   } catch (error) {
     if (error instanceof Response) {

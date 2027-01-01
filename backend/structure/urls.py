@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     BuildingDetailView,
     BuildingListView,
+    InitialBuildingSetupView,
     UnitDetailView,
     UnitListView,
     ZoneDetailView,
@@ -10,6 +11,11 @@ from .views import (
 )
 
 urlpatterns = [
+    path(
+        "setup/initial-building/",
+        InitialBuildingSetupView.as_view(),
+        name="initial-building-setup",
+    ),
     path("buildings/", BuildingListView.as_view(), name="building-list"),
     path("buildings/<int:pk>/", BuildingDetailView.as_view(), name="building-detail"),
     path("zones/", ZoneListView.as_view(), name="zone-list"),

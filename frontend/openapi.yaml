@@ -1091,6 +1091,36 @@ paths:
           description: No response body
         '409':
           description: No response body
+  /api/setup/initial-building/:
+    post:
+      operationId: initial_building_setup_create
+      summary: Configura el primer edificio de la instalación
+      tags:
+      - setup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitialBuildingSetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InitialBuildingSetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InitialBuildingSetupRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitialBuildingSetupResponse'
+          description: ''
+        '409':
+          description: No response body
   /api/units/:
     get:
       operationId: units_list
@@ -1834,6 +1864,8 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/UserRoleEnum'
+        initial_setup_required:
+          type: boolean
         buildings:
           type: array
           items:
@@ -1846,6 +1878,7 @@ components:
             $ref: '#/components/schemas/DashboardActivity'
       required:
       - buildings
+      - initial_setup_required
       - recent_activity
       - role
       - summary
@@ -1907,6 +1940,41 @@ components:
       - pending_common_area_requests
       - pending_packages
       - upcoming_moves
+    InitialBuildingSetupRequest:
+      type: object
+      properties:
+        zone_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        building_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 200
+        floors:
+          type: integer
+          format: int32
+          maximum: 32767
+          minimum: 0
+      required:
+      - address
+      - building_name
+      - floors
+      - zone_name
+    InitialBuildingSetupResponse:
+      type: object
+      properties:
+        zone:
+          $ref: '#/components/schemas/Zone'
+        building:
+          $ref: '#/components/schemas/Building'
+      required:
+      - building
+      - zone
     InvitationActivate:
       type: object
       properties:

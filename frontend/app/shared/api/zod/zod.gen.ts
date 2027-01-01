@@ -134,6 +134,13 @@ export const zDashboardSummary = z.object({
     open_maintenance_tickets: z.int().nullable()
 });
 
+export const zInitialBuildingSetupRequest = z.object({
+    zone_name: z.string().min(1).max(100),
+    building_name: z.string().min(1).max(120),
+    address: z.string().min(1).max(200),
+    floors: z.int().gte(0).lte(32767)
+});
+
 export const zInvitationActivate = z.object({
     username: z.string().max(150).regex(/^[\w.@+-]+$/),
     first_name: z.string().max(150),
@@ -421,6 +428,7 @@ export const zUserRoleEnum = z.enum([
 
 export const zDashboard = z.object({
     role: zUserRoleEnum,
+    initial_setup_required: z.boolean(),
     buildings: z.array(zDashboardBuilding),
     summary: zDashboardSummary,
     recent_activity: z.array(zDashboardActivity)
@@ -467,6 +475,11 @@ export const zUserAdminRequest = z.object({
 export const zZone = z.object({
     id: z.int().readonly(),
     name: z.string().max(100)
+});
+
+export const zInitialBuildingSetupResponse = z.object({
+    zone: zZone,
+    building: zBuilding
 });
 
 export const zZoneRequest = z.object({
@@ -568,6 +581,11 @@ export const zUserAdminWritable = z.object({
 
 export const zZoneWritable = z.object({
     name: z.string().max(100)
+});
+
+export const zInitialBuildingSetupResponseWritable = z.object({
+    zone: zZoneWritable,
+    building: zBuildingWritable
 });
 
 export const zAccessAuthorizationsListQuery = z.object({
@@ -801,6 +819,10 @@ export const zPackagesDeliverCreatePath = z.object({
 });
 
 export const zPackagesDeliverCreateResponse = zPackage;
+
+export const zInitialBuildingSetupCreateBody = zInitialBuildingSetupRequest;
+
+export const zInitialBuildingSetupCreateResponse = zInitialBuildingSetupResponse;
 
 export const zUnitsListResponse = z.array(zUnit);
 
