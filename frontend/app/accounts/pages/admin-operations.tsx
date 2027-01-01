@@ -245,6 +245,33 @@ export async function action({ context, request }: Route.ActionArgs) {
         return data<ActionData>({ message: "Incidencia cerrada." });
       return apiError(result.response.status);
     }
+    if (section === "maintenance" && intent === "assign") {
+      const assignedTo = optionalNumber(form.get("assigned_to"));
+      const assigneeName = value(form, "assignee_name");
+      if (Boolean(assignedTo) === Boolean(assigneeName)) {
+        return data<ActionData>(
+          {
+            message:
+              "Selecciona personal interno o escribe el nombre del proveedor.",
+            error: true,
+          },
+          { status: 400 },
+        );
+      }
+      const result = await apiClient.POST(
+        "/api/maintenance/tickets/{id}/assign/",
+        {
+          params: { path: { id: Number(form.get("id")) } },
+          headers,
+          body: assignedTo
+            ? { assigned_to: assignedTo }
+            : { assignee_name: assigneeName },
+        },
+      );
+      if (result.response.ok)
+        return data<ActionData>({ message: "Asignación guardada." });
+      return apiError(result.response.status);
+    }
     return data<ActionData>(
       { message: "Operación no válida.", error: true },
       { status: 400 },
@@ -495,18 +522,45 @@ export default function AdminOperations({
                   </Form>
                 )}
               {section === "maintenance" && row.status !== "closed" && (
-                <Form method="post" className="flex flex-wrap gap-2">
-                  <input type="hidden" name="section" value={section} />
-                  <input type="hidden" name="intent" value="close" />
-                  <input type="hidden" name="id" value={String(row.id)} />
-                  <input
-                    name="solution"
-                    required
-                    placeholder="Solución aplicada"
-                    className={inputClass}
-                  />
-                  <button className={smallButton}>Cerrar incidencia</button>
-                </Form>
+                <div className="grid gap-3">
+                  <Form method="post" className="flex flex-wrap gap-2">
+                    <input type="hidden" name="section" value={section} />
+                    <input type="hidden" name="intent" value="assign" />
+                    <input type="hidden" name="id" value={String(row.id)} />
+                    <select
+                      name="assigned_to"
+                      className={inputClass}
+                      defaultValue=""
+                    >
+                      <option value="">Asignar a personal interno</option>
+                      {users
+                        .filter((user) => user.role === "maintenance")
+                        .map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.username} · {user.email}
+                          </option>
+                        ))}
+                    </select>
+                    <input
+                      name="assignee_name"
+                      placeholder="o proveedor externo (nombre)"
+                      className={inputClass}
+                    />
+                    <button className={smallButton}>Guardar asignación</button>
+                  </Form>
+                  <Form method="post" className="flex flex-wrap gap-2">
+                    <input type="hidden" name="section" value={section} />
+                    <input type="hidden" name="intent" value="close" />
+                    <input type="hidden" name="id" value={String(row.id)} />
+                    <input
+                      name="solution"
+                      required
+                      placeholder="Solución aplicada"
+                      className={inputClass}
+                    />
+                    <button className={smallButton}>Cerrar incidencia</button>
+                  </Form>
+                </div>
               )}
             </article>
           ))
