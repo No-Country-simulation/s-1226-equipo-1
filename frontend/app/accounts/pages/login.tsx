@@ -12,7 +12,7 @@ import { commitSession, getSession } from "~/sessions.server";
 import type { Route } from "./+types/login";
 import { apiClient } from "~/shared/api/client";
 import { zLoginRequest } from "~/shared/api/zod/zod.gen";
-import { data, redirect, useNavigation, useSubmit } from "react-router";
+import { data, Link, redirect, useNavigation, useSubmit } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "~/shared/components/form/password-input";
@@ -47,9 +47,17 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
-  const result = await apiClient.POST("/api/auth/login/", {
-    body: parsed.data,
-  });
+  let result;
+  try {
+    result = await apiClient.POST("/api/auth/login/", {
+      body: parsed.data,
+    });
+  } catch {
+    return data(
+      { error: "No se pudo conectar con el servidor. Intenta nuevamente." },
+      { status: 503 },
+    );
+  }
 
   if (result.response.status === 401) {
     return data({ error: "Email o contraseña incorrectos." }, { status: 401 });
@@ -216,12 +224,12 @@ export default function Login({ actionData }: Route.ComponentProps) {
 
           <footer className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-5 text-sm">
             <p className="text-muted-foreground">¿Nuevo en el edificio?</p>
-            <a
-              href="#"
+            <Link
+              to="/request-access"
               className="font-semibold whitespace-nowrap text-link hover:underline"
             >
               Solicitar acceso
-            </a>
+            </Link>
           </footer>
         </section>
       </div>

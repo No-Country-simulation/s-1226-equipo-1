@@ -16,15 +16,21 @@ y usar estos valores:
 | Root Directory | `backend` |
 | Python | `3.12.11` (`PYTHON_VERSION`) |
 | Build Command | `uv sync --locked --no-install-project --no-dev && uv run --no-sync python manage.py collectstatic --noinput` |
-| Start Command | `uv run --no-sync gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --access-logfile - --error-logfile -` |
-| Pre-Deploy Command | `DATABASE_URL="$MIGRATION_DATABASE_URL" uv run --no-sync python manage.py migrate --noinput` |
+| Start Command | `DATABASE_URL="$MIGRATION_DATABASE_URL" uv run --no-sync python manage.py migrate --noinput && uv run --no-sync python manage.py bootstrap_admin && uv run --no-sync gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --access-logfile - --error-logfile -` |
+| Pre-Deploy Command | Dejar vacío; las migraciones se ejecutan al iniciar el servicio, antes del bootstrap y Gunicorn. |
 | Health Check Path | `/api/health/` |
 
-Render ejecuta el Pre-Deploy Command en un proceso separado antes de enviar
-tráfico a la versión nueva. Render ofrece ese comando en servicios de pago; si el
-plan elegido no lo incluye, ejecutar `uv run --no-sync python manage.py migrate
---noinput` una sola vez desde una Shell de Render, después de verificar el destino,
-y antes de habilitar tráfico. No poner migraciones en el Start Command.
+El Start Command asigna `MIGRATION_DATABASE_URL` a `DATABASE_URL` solo para el
+proceso de migraciones, de modo que Django use la conexión directa de Neon.
+Bootstrap y Gunicorn conservan la `DATABASE_URL` pooled configurada para el
+tráfico normal. Al ejecutar el comando en cada inicio, `migrate --noinput` debe
+terminar antes de crear el primer administrador. `bootstrap_admin` no crea nada
+si faltan todas sus variables o si ya existe cualquier usuario.
+
+Configurar `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` y
+`BOOTSTRAP_ADMIN_PASSWORD` como variables de entorno en Render antes del primer
+inicio. Retirar `BOOTSTRAP_ADMIN_PASSWORD` después de verificar el acceso inicial;
+los siguientes inicios omiten la creación porque ya existe un usuario.
 
 El comando de build instala las dependencias fijadas en `uv.lock` y recoge los
 estáticos del admin. WhiteNoise los sirve desde el artefacto del despliegue.
@@ -39,10 +45,13 @@ guardar URLs con contraseña en Git.
 | `DEBUG` | Sí | `false` |
 | `SECRET_KEY` | Sí, secreta | Generar desde Render; no reutilizar una clave local |
 | `DATABASE_URL` | Sí, secreta | URL pooled de Neon para el tráfico de Django, con `sslmode=require` |
-| `MIGRATION_DATABASE_URL` | Sí, secreta | URL directa de Neon al mismo branch/base, con `sslmode=require`; se usa solo en Pre-Deploy |
+| `MIGRATION_DATABASE_URL` | Requerida, secreta | URL directa de Neon a la misma rama/base, con `sslmode=require`; usada solo durante `migrate` en Start Command |
 | `ALLOWED_HOSTS` | Sí | Host de API, por ejemplo `ediflow-api.onrender.com`; sin esquema ni ruta |
 | `CORS_ALLOWED_ORIGINS` | Sí | Origen(es) público(s) exactos del frontend, separados por comas, con esquema y sin ruta |
 | `FRONTEND_URL` | Sí | URL pública del frontend; se usa en enlaces de invitación |
+| `BOOTSTRAP_ADMIN_EMAIL` | Sí para el primer inicio | Email del administrador inicial |
+| `BOOTSTRAP_ADMIN_USERNAME` | Sí para el primer inicio | Username del administrador inicial |
+| `BOOTSTRAP_ADMIN_PASSWORD` | Sí para el primer inicio, secreta | Contraseña inicial; no guardar en Git y retirar tras verificar el login |
 | `CSRF_TRUSTED_ORIGINS` | Recomendada si se usa sesión | Origen(es) de frontend confiables, incluyendo `https://` |
 | `SECURE_SSL_REDIRECT` | Recomendada | `true`; ya es el valor por defecto con `DEBUG=false` |
 | `SECURE_HSTS_SECONDS` | Opcional | Por defecto `31536000` en producción |
