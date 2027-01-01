@@ -3,7 +3,10 @@ import { buildClassName } from "../utils/build-class-name.js";
 import { omitKeys } from "../utils/omit-keys.js";
 import { Spinner } from "./spinner.js";
 
-type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "link";
+type ButtonVariant =
+  "primary" | "secondary" | "outline" | "ghost" | "link" | "floating";
+
+type ButtonShape = "default" | "round" | "pill";
 
 type ButtonSize = "sm" | "md" | "lg";
 
@@ -11,6 +14,7 @@ type IconPosition = "left" | "right";
 
 interface ButtonBaseProps {
   variant?: ButtonVariant;
+  shape?: ButtonShape;
   size?: ButtonSize;
   icon?: React.ReactNode;
   iconPosition?: IconPosition;
@@ -45,6 +49,10 @@ const variants: Record<ButtonVariant, string> = {
     "border border-border bg-transparent hover:bg-accent hover:text-accent-foreground",
   ghost: "bg-transparent hover:bg-accent hover:text-accent-foreground",
   link: "bg-transparent text-primary underline-offset-4 hover:underline",
+  // A FAB-style button that floats over the page: elevated surface and a
+  // shadow. Pair it with shape="round" and icon-only usage at size="sm".
+  floating:
+    "border border-border bg-card text-card-foreground shadow-lg hover:bg-accent",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -66,7 +74,16 @@ const iconSizes: Record<ButtonSize, string> = {
 };
 
 const baseStyles =
-  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "box-border inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+// Shape is an axis of its own so any variant can be round or pill without
+// a new variant per combination. The radius lives here instead of the base
+// so no two radius utilities compete on the same element.
+const shapes: Record<ButtonShape, string> = {
+  default: "rounded-xl",
+  round: "rounded-full",
+  pill: "rounded-full",
+};
 
 const iconStyles =
   "inline-flex shrink-0 items-center justify-center overflow-hidden [&_svg]:block [&_svg]:!size-full [&_svg]:max-h-full [&_svg]:max-w-full";
@@ -74,6 +91,7 @@ const iconStyles =
 const internalProps = [
   "as",
   "variant",
+  "shape",
   "size",
   "icon",
   "iconPosition",
@@ -88,6 +106,7 @@ const internalProps = [
 export function Button(props: ButtonProps) {
   const {
     variant = "primary",
+    shape = "default",
     size = "md",
     icon,
     iconPosition = "left",
@@ -101,6 +120,7 @@ export function Button(props: ButtonProps) {
 
   const classes = buildClassName(
     baseStyles,
+    shapes[shape],
     variants[variant],
     iconOnly ? iconOnlySizes[size] : sizes[size],
     className,

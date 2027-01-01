@@ -13,6 +13,7 @@ export default [
   route("reset-password", "accounts/pages/reset-password.tsx"),
   index("home/pages/home.tsx"),
   layout("accounts/pages/protected-layout.tsx", [
+    route("admin/access-requests", "accounts/pages/admin-access-requests.tsx"),
     route("admin/users", "accounts/pages/admin-users.tsx"),
     route("admin/setup", "accounts/pages/initial-setup.tsx"),
     route("admin/buildings", "accounts/pages/admin-buildings.tsx"),

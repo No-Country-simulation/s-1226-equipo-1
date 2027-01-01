@@ -52,6 +52,7 @@ export default function ProtectedLayout({ loaderData }: Route.ComponentProps) {
     ["Edificios", "/admin/buildings"],
     ["Unidades", "/admin/units"],
     ["Usuarios e invitaciones", "/admin/users"],
+    ["Solicitudes de acceso", "/admin/access-requests"],
     ["Visitantes y accesos", "/admin/access"],
     ["Paquetes", "/admin/packages"],
     ["Áreas comunes y mudanzas", "/admin/events"],

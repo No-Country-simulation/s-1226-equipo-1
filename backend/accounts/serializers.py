@@ -14,7 +14,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from structure.models import Building, Unit, UnitResident
 
 from .assignment_validation import validate_assignment_scope
-from .models import EMAIL_TAKEN_MESSAGE, Invitation, User
+from .models import EMAIL_TAKEN_MESSAGE, AccessRequest, Invitation, User
 
 USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
 
@@ -277,7 +277,7 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Invitation
-        fields: ClassVar = ["email", "role", "buildings", "units"]
+        fields: ClassVar = ["email", "role", "relationship_type", "buildings", "units"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -384,7 +384,17 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
                     email=invitation.email, role=invitation.role, **validated_data
                 )
                 user.buildings.set(invitation.buildings.all())
-                user.units.set(invitation.units.all())
+                UnitResident.objects.bulk_create(
+                    [
+                        UnitResident(
+                            user=user,
+                            unit=unit,
+                            relationship_type=invitation.relationship_type,
+                            is_primary=invitation.relationship_type == "owner",
+                        )
+                        for unit in invitation.units.all()
+                    ]
+                )
         except IntegrityError as error:
             # Validation above is useful feedback, but only the database unique
             # constraints can arbitrate two requests that passed it together.
@@ -398,3 +408,127 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
                 ) from error
             raise
         return user
+
+
+class AccessRequestCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AccessRequest
+        fields: ClassVar = [
+            "full_name",
+            "email",
+            "phone",
+            "building_name",
+            "unit_label",
+            "requested_role",
+            "message",
+        ]
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+    def validate_full_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Ingresa tu nombre completo.")
+        return value
+
+    def validate_building_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Ingresa el nombre del edificio.")
+        return value
+
+    def validate_requested_role(self, value):
+        if value not in {
+            AccessRequest.RequestedRole.RESIDENT,
+            AccessRequest.RequestedRole.OWNER,
+        }:
+            raise serializers.ValidationError(
+                "Solo se puede solicitar acceso como residente o propietario."
+            )
+        return value
+
+    def validate(self, attrs):
+        if AccessRequest.objects.filter(
+            email__iexact=attrs["email"],
+            building_name__iexact=attrs["building_name"],
+            status=AccessRequest.Status.PENDING,
+        ).exists():
+            raise serializers.ValidationError(
+                {
+                    "email": "Ya existe una solicitud pendiente para ese correo y edificio."
+                }
+            )
+        return attrs
+
+
+class AccessRequestAdminSerializer(serializers.ModelSerializer):
+    reviewed_by_email = serializers.EmailField(
+        source="reviewed_by.email", read_only=True
+    )
+
+    class Meta:
+        model = AccessRequest
+        fields: ClassVar = [
+            "id",
+            "full_name",
+            "email",
+            "phone",
+            "building_name",
+            "unit_label",
+            "requested_role",
+            "message",
+            "status",
+            "created_at",
+            "reviewed_at",
+            "reviewed_by_email",
+            "invitation_id",
+        ]
+
+
+class AccessRequestReviewSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=[AccessRequest.Status.APPROVED, AccessRequest.Status.REJECTED]
+    )
+    building = serializers.PrimaryKeyRelatedField(
+        queryset=Building.objects.none(), required=False
+    )
+    unit = serializers.PrimaryKeyRelatedField(
+        queryset=Unit.objects.none(), required=False
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            buildings = request.user.buildings.all()
+            self.fields["building"].queryset = buildings
+            self.fields["unit"].queryset = Unit.objects.filter(building__in=buildings)
+
+    def validate(self, attrs):
+        if attrs["status"] == AccessRequest.Status.APPROVED:
+            if "building" not in attrs:
+                raise serializers.ValidationError(
+                    {"building": "Selecciona un edificio asignado antes de aprobar."}
+                )
+            unit = attrs.get("unit")
+            if self.instance and self.instance.unit_label.strip() and unit is None:
+                raise serializers.ValidationError(
+                    {"unit": "Selecciona y valida la unidad indicada en la solicitud."}
+                )
+            if unit and unit.building_id != attrs["building"].pk:
+                raise serializers.ValidationError(
+                    {"unit": "La unidad debe pertenecer al edificio seleccionado."}
+                )
+            if (
+                unit
+                and self.instance
+                and self.instance.unit_label.strip()
+                and unit.name.casefold() != self.instance.unit_label.strip().casefold()
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "unit": "La unidad debe coincidir con la indicada en la solicitud."
+                    }
+                )
+        return attrs

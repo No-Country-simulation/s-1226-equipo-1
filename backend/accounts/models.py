@@ -64,6 +64,11 @@ class User(AbstractUser):
 class Invitation(models.Model):
     email = models.EmailField()
     role = models.CharField(max_length=20, choices=User.Role.choices)
+    relationship_type = models.CharField(
+        max_length=20,
+        choices=[("resident", "Resident"), ("owner", "Owner")],
+        default="resident",
+    )
     buildings = models.ManyToManyField(
         "structure.Building",
         blank=True,
@@ -90,3 +95,48 @@ class Invitation(models.Model):
     @staticmethod
     def hash_token(raw_token):
         return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+class AccessRequest(models.Model):
+    class RequestedRole(models.TextChoices):
+        RESIDENT = "resident", "Resident"
+        OWNER = "owner", "Owner"
+        SECURITY = "security", "Reception / security"
+        MAINTENANCE = "maintenance", "Maintenance"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True)
+    building_name = models.CharField(max_length=150)
+    unit_label = models.CharField(max_length=80, blank=True)
+    requested_role = models.CharField(max_length=20, choices=RequestedRole.choices)
+    message = models.TextField(blank=True, max_length=2000)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING
+    )
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="reviewed_access_requests",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    invitation = models.OneToOneField(
+        Invitation, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="access_request",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                Lower("building_name"),
+                condition=models.Q(status="pending"),
+                name="accounts_pending_access_request_unique",
+            )
+        ]

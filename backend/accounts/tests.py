@@ -22,7 +22,7 @@ from rest_framework.test import APIClient, APIRequestFactory
 from structure.models import Building, Unit, UnitResident, Zone
 
 from . import serializers as account_serializers
-from .models import Invitation, User
+from .models import AccessRequest, Invitation, User
 from .permissions import (
     ROLE_PERMISSIONS,
     Permission,
@@ -1109,6 +1109,9 @@ class InvitationCreateEndpointTests(TestCase):
 
     def setUp(self):
         self.client = APIClient()
+        smtp_configured = patch("accounts.views._smtp_is_configured", return_value=True)
+        smtp_configured.start()
+        self.addCleanup(smtp_configured.stop)
 
     def invite(self, **payload):
         data = {"email": "nuevo@example.com", "role": User.Role.RESIDENT}
@@ -1221,7 +1224,10 @@ class InvitationCreateEndpointTests(TestCase):
         response = self.invite()
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(set(response.json()), {"email", "role", "buildings", "units"})
+        self.assertEqual(
+            set(response.json()),
+            {"email", "role", "relationship_type", "buildings", "units"},
+        )
 
     def test_each_invitation_gets_a_distinct_token(self):
         self.client.force_authenticate(user=self.admin)
@@ -1245,7 +1251,7 @@ class InvitationCreateEndpointTests(TestCase):
         with patch("accounts.views.send_mail", side_effect=OSError("SMTP unavailable")):
             response = self.invite(email="Nuevo@Example.com", role=User.Role.ADMIN)
 
-        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         self.assertEqual(
             list(Invitation.objects.values_list("pk", flat=True)), [old_invitation.pk]
         )
@@ -1768,3 +1774,125 @@ class InvitationActivationConcurrencyTests(TransactionTestCase):
         self.assertEqual(User.objects.filter(username="shared-name").count(), 1)
         self.assertEqual(Invitation.objects.filter(used_at__isnull=False).count(), 1)
         self.assertEqual(Invitation.objects.filter(used_at__isnull=True).count(), 1)
+
+
+class AccessRequestEndpointTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.zone = Zone.objects.create(name="Centro")
+        cls.building = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=cls.zone
+        )
+        cls.admin = User.objects.create_user(
+            username="admin-access",
+            email="admin-access@example.com",
+            role=User.Role.ADMIN,
+        )
+        cls.admin.buildings.add(cls.building)
+        cls.resident = User.objects.create_user(
+            username="resident-access",
+            email="resident-access@example.com",
+            role=User.Role.RESIDENT,
+        )
+
+    def setUp(self):
+        self.client = APIClient()
+        self.payload = {
+            "full_name": "Ana Pérez",
+            "email": "ana@example.com",
+            "phone": "70000000",
+            "building_name": "Torre A",
+            "unit_label": "101",
+            "requested_role": "resident",
+            "message": "Soy residente.",
+        }
+
+    def test_public_post_stores_pending_request_without_creating_user(self):
+        response = self.client.post(
+            reverse("access-request-create"), self.payload, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        request = AccessRequest.objects.get()
+        self.assertEqual(request.status, AccessRequest.Status.PENDING)
+        self.assertFalse(User.objects.filter(email="ana@example.com").exists())
+        self.assertEqual(
+            self.client.get(reverse("access-request-create")).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    def test_admin_can_review_and_reject_but_resident_cannot_list(self):
+        access_request = AccessRequest.objects.create(**self.payload)
+        self.client.force_authenticate(user=self.resident)
+        self.assertEqual(
+            self.client.get(reverse("access-request-list")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            reverse("access-request-review", args=[access_request.pk]),
+            {"status": AccessRequest.Status.REJECTED},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        access_request.refresh_from_db()
+        self.assertEqual(access_request.status, AccessRequest.Status.REJECTED)
+        self.assertEqual(access_request.reviewed_by, self.admin)
+
+    @patch("accounts.views._smtp_is_configured", return_value=False)
+    def test_approval_without_smtp_preserves_pending_request(self, _smtp_configured):
+        access_request = AccessRequest.objects.create(**self.payload)
+        unit = Unit.objects.create(name="101", building=self.building)
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            reverse("access-request-review", args=[access_request.pk]),
+            {
+                "status": AccessRequest.Status.APPROVED,
+                "building": self.building.pk,
+                "unit": unit.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        access_request.refresh_from_db()
+        self.assertEqual(access_request.status, AccessRequest.Status.PENDING)
+        self.assertFalse(Invitation.objects.exists())
+
+    @patch("accounts.views._send_invitation_email")
+    def test_approval_uses_invitation_flow_and_assigns_only_requested_scope(
+        self, send_invitation_email
+    ):
+        access_request = AccessRequest.objects.create(**self.payload)
+        unit = Unit.objects.create(name="101", building=self.building)
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            reverse("access-request-review", args=[access_request.pk]),
+            {
+                "status": AccessRequest.Status.APPROVED,
+                "building": self.building.pk,
+                "unit": unit.pk,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        send_invitation_email.assert_called_once()
+        access_request.refresh_from_db()
+        invitation = access_request.invitation
+        self.assertEqual(access_request.status, AccessRequest.Status.APPROVED)
+        self.assertEqual(invitation.role, User.Role.RESIDENT)
+        self.assertEqual(invitation.relationship_type, "resident")
+        self.assertEqual(list(invitation.buildings.all()), [self.building])
+        self.assertEqual(list(invitation.units.all()), [unit])
+        self.assertFalse(User.objects.filter(email="ana@example.com").exists())
+
+    def test_admin_request_scope_matches_building_name_case_insensitively(self):
+        payload = {**self.payload, "building_name": "TORRE A"}
+        access_request = AccessRequest.objects.create(**payload)
+        self.client.force_authenticate(user=self.admin)
+
+        listed = self.client.get(reverse("access-request-list"))
+
+        self.assertEqual([row["id"] for row in listed.data], [access_request.pk])

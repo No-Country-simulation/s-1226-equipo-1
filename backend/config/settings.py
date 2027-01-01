@@ -170,6 +170,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ),
+    "DEFAULT_THROTTLE_RATES": {"public_access_request": "5/hour"},
 }
 
 CORS_URLS_REGEX = r"^/api/.*$"
