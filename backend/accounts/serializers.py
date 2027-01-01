@@ -10,6 +10,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from structure.models import Building, Unit
 
+from .assignment_validation import validate_assignment_scope
 from .models import EMAIL_TAKEN_MESSAGE, Invitation, User
 
 USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
@@ -32,6 +33,38 @@ class UserAdminSerializer(serializers.ModelSerializer):
         fields: ClassVar = ["id", "username", "email", "role", "buildings", "units"]
         read_only_fields: ClassVar = ["id", "username", "email"]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            allowed_buildings = request.user.buildings.all()
+            self.fields["buildings"].queryset = allowed_buildings
+            self.fields["units"].queryset = Unit.objects.filter(
+                building__in=allowed_buildings
+            )
+
+    def validate(self, attrs):
+        if "buildings" not in attrs and "units" not in attrs:
+            return attrs
+
+        buildings = attrs.get(
+            "buildings", list(self.instance.buildings.all()) if self.instance else []
+        )
+        units = attrs.get(
+            "units", list(self.instance.units.all()) if self.instance else []
+        )
+        request = self.context["request"]
+        validate_assignment_scope(
+            buildings,
+            units,
+            request.user.buildings.values_list("pk", flat=True),
+        )
+        return attrs
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        return super().update(instance, validated_data)
+
 
 class InvitationCreateSerializer(serializers.ModelSerializer):
     buildings = serializers.PrimaryKeyRelatedField(
@@ -44,6 +77,25 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invitation
         fields: ClassVar = ["email", "role", "buildings", "units"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            allowed_buildings = request.user.buildings.all()
+            self.fields["buildings"].queryset = allowed_buildings
+            self.fields["units"].queryset = Unit.objects.filter(
+                building__in=allowed_buildings
+            )
+
+    def validate(self, attrs):
+        if "buildings" in attrs or "units" in attrs:
+            validate_assignment_scope(
+                attrs.get("buildings", []),
+                attrs.get("units", []),
+                self.context["request"].user.buildings.values_list("pk", flat=True),
+            )
+        return attrs
 
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():

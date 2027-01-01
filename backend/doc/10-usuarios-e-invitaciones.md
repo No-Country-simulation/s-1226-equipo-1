@@ -99,6 +99,20 @@ def get_permissions(self):
 | No hay `DELETE` | No se borran cuentas por esta vía |
 | `buildings` y `units` se **reemplazan** | Un `PATCH` con `"buildings": [1]` deja solo el edificio 1. Para agregar uno hay que mandar la lista completa |
 
+### Alcance y coherencia de asignaciones
+
+Las asignaciones que modifica un administrador quedan limitadas a sus propios edificios. La API rechaza con 400 cualquier edificio o unidad que el administrador no tenga en su alcance.
+
+Cada unidad asignada debe pertenecer a uno de los edificios que tendrá el usuario o la invitación. Al editar un solo campo, el backend compara el cambio con el otro campo guardado:
+
+- `PATCH` solo con `units`: cada unidad debe pertenecer a un edificio ya asignado al usuario.
+- `PATCH` solo con `buildings`: no se puede quitar un edificio si quedan unidades asignadas en él.
+- Si el `PATCH` incluye ambos campos, valida el conjunto completo antes de guardar cualquiera. Una petición inválida no cambia el rol ni las asignaciones.
+- Un `PATCH` de otros campos, por ejemplo solo `role`, no bloquea cuentas que ya tengan asignaciones heredadas inconsistentes; no corrige esos datos automáticamente.
+- Una invitación con unidades debe incluir los edificios correspondientes. Si los ids no pasan la validación, la invitación no se guarda ni se envía el correo.
+
+La validación compartida opera sobre usuarios y unidades existentes sin crear usuarios duplicados ni una tabla de roles. El vínculo `User.units` actual no distingue todavía propiedad de residencia. Cuando se integre `UnitResident.relationship_type`, el vínculo podrá registrar `owner`, `resident` u otros tipos sobre la misma persona; la asignación deberá conservar esta regla de edificio/unidad.
+
 ## Paso 2: el modelo `Invitation`
 
 | Campo | Para qué |
