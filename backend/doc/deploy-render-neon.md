@@ -110,6 +110,9 @@ del frontend en `CORS_ALLOWED_ORIGINS`. Las peticiones protegidas envían el JWT
 Rutas principales:
 
 - `POST /api/auth/login/`, `POST /api/auth/refresh/`, `POST /api/auth/logout/`.
+- Password recovery: `POST /api/auth/password-reset/` and
+  `POST /api/auth/password-reset/confirm/`. Recovery returns a clear 503 while
+  SMTP is not configured; it does not report that an email was sent.
 - `GET /api/dashboard/`.
 - Edificios y unidades: `/api/buildings/`, `/api/units/`.
 - Paquetes: `/api/packages/`; entrega: `/api/packages/{id}/deliver/`.

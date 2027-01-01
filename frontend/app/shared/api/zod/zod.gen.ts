@@ -2,6 +2,51 @@
 
 import * as z from 'zod';
 
+export const zAccessAuthorization = z.object({
+    id: z.int().readonly(),
+    visitor_name: z.string().max(150),
+    visitor_document: z.string().max(100).optional(),
+    visitor_phone: z.string().max(30).optional(),
+    purpose: z.string().max(250).optional(),
+    building: z.int(),
+    unit: z.int().nullish(),
+    authorized_by: z.int().readonly(),
+    valid_from: z.iso.datetime().optional(),
+    valid_until: z.iso.datetime(),
+    used: z.boolean().readonly(),
+    used_at: z.iso.datetime().readonly().nullable(),
+    created_at: z.iso.datetime().readonly()
+});
+
+export const zAccessAuthorizationRequest = z.object({
+    visitor_name: z.string().min(1).max(150),
+    visitor_document: z.string().max(100).optional(),
+    visitor_phone: z.string().max(30).optional(),
+    purpose: z.string().max(250).optional(),
+    building: z.int(),
+    unit: z.int().nullish(),
+    valid_from: z.iso.datetime().optional(),
+    valid_until: z.iso.datetime()
+});
+
+export const zAccessRecord = z.object({
+    id: z.int().readonly(),
+    authorization: z.int().readonly().nullable(),
+    visitor_name: z.string().readonly(),
+    visitor_document: z.string().readonly(),
+    visitor_phone: z.string().readonly(),
+    purpose: z.string().readonly(),
+    building: z.int().readonly(),
+    unit: z.int().readonly().nullable(),
+    checked_in_at: z.iso.datetime().readonly(),
+    checked_in_by: z.int().readonly(),
+    checked_in_by_name: z.string().readonly(),
+    checked_out_at: z.iso.datetime().readonly().nullable(),
+    checked_out_by: z.int().readonly().nullable(),
+    checked_out_by_name: z.string().readonly().nullable(),
+    status: z.string().readonly()
+});
+
 export const zBuilding = z.object({
     id: z.int().readonly(),
     name: z.string().max(120),
@@ -10,11 +55,83 @@ export const zBuilding = z.object({
     zone: z.int()
 });
 
+/**
+ * * `requested` - Requested
+ * * `scheduled` - Scheduled
+ * * `completed` - Completed
+ * * `cancelled` - Cancelled
+ */
+export const zBuildingEventStatusEnum = z.enum([
+    'requested',
+    'scheduled',
+    'completed',
+    'cancelled'
+]);
+
+/**
+ * * `move` - Move
+ * * `common_area` - Common area
+ */
+export const zBuildingEventTypeEnum = z.enum(['move', 'common_area']);
+
+export const zBuildingEvent = z.object({
+    id: z.int().readonly(),
+    event_type: zBuildingEventTypeEnum,
+    common_area_name: z.string().max(120).optional(),
+    building: z.int(),
+    unit: z.int(),
+    unit_name: z.string().readonly(),
+    starts_at: z.iso.datetime(),
+    ends_at: z.iso.datetime(),
+    status: zBuildingEventStatusEnum,
+    notes: z.string().optional(),
+    created_by: z.int().readonly(),
+    created_by_name: z.string().readonly(),
+    created_at: z.iso.datetime().readonly(),
+    updated_by: z.int().readonly().nullable(),
+    updated_by_name: z.string().readonly().nullable(),
+    updated_at: z.iso.datetime().readonly().nullable(),
+    completed_at: z.iso.datetime().readonly().nullable()
+});
+
+export const zBuildingEventCreateRequest = z.object({
+    event_type: zBuildingEventTypeEnum,
+    common_area_name: z.string().max(120).optional(),
+    building: z.int(),
+    unit: z.int(),
+    starts_at: z.iso.datetime(),
+    ends_at: z.iso.datetime(),
+    status: zBuildingEventStatusEnum.optional(),
+    notes: z.string().optional()
+});
+
 export const zBuildingRequest = z.object({
     name: z.string().min(1).max(120),
     address: z.string().min(1).max(200),
     floors: z.int().gte(0).lte(32767),
     zone: z.int()
+});
+
+export const zCheckInRequest = z.object({
+    authorization_id: z.int().gte(1).optional(),
+    visitor_name: z.string().min(1).max(150).optional(),
+    visitor_document: z.string().max(100).optional(),
+    visitor_phone: z.string().max(30).optional(),
+    purpose: z.string().max(250).optional(),
+    building: z.int().optional(),
+    unit: z.int().nullish()
+});
+
+export const zDashboardBuilding = z.object({
+    id: z.int(),
+    name: z.string()
+});
+
+export const zDashboardSummary = z.object({
+    pending_packages: z.int().nullable(),
+    pending_common_area_requests: z.int().nullable(),
+    upcoming_moves: z.int().nullable(),
+    open_maintenance_tickets: z.int().nullable()
 });
 
 export const zInvitationActivate = z.object({
@@ -39,11 +156,113 @@ export const zLoginResponse = z.object({
     refresh: z.string().readonly()
 });
 
+export const zMaintenanceTicketCreateRequest = z.object({
+    title: z.string().min(1).max(160),
+    description: z.string().min(1),
+    building: z.int(),
+    unit: z.int().nullish(),
+    location: z.string().max(160).optional(),
+    photo: z.string().nullish()
+});
+
+/**
+ * * `open` - Open
+ * * `in_progress` - In progress
+ * * `closed` - Closed
+ */
+export const zMaintenanceTicketStatusEnum = z.enum([
+    'open',
+    'in_progress',
+    'closed'
+]);
+
+export const zPackage = z.object({
+    id: z.int().readonly(),
+    carrier: z.string().readonly(),
+    tracking_reference: z.string().readonly(),
+    description: z.string().readonly(),
+    building: z.int().readonly(),
+    building_name: z.string().readonly(),
+    unit: z.int().readonly(),
+    unit_name: z.string().readonly(),
+    recipient: z.int().readonly(),
+    recipient_name: z.string().readonly(),
+    recipient_email: z.email().readonly(),
+    received_by: z.int().readonly(),
+    received_by_name: z.string().readonly(),
+    received_at: z.iso.datetime().readonly(),
+    delivered_by: z.int().readonly().nullable(),
+    delivered_by_name: z.string().readonly().nullable(),
+    delivered_at: z.iso.datetime().readonly().nullable(),
+    status: z.string().readonly()
+});
+
+export const zPackageCreateRequest = z.object({
+    carrier: z.string().min(1).max(100),
+    tracking_reference: z.string().max(120).optional(),
+    description: z.string().max(250).optional(),
+    building: z.int(),
+    unit: z.int(),
+    recipient: z.int()
+});
+
+export const zPaginatedAccessAuthorizationList = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zAccessAuthorization)
+});
+
+export const zPaginatedAccessRecordList = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zAccessRecord)
+});
+
+export const zPaginatedBuildingEventList = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zBuildingEvent)
+});
+
+export const zPaginatedPackageList = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zPackage)
+});
+
+export const zPasswordResetConfirmRequest = z.object({
+    uid: z.string().min(1),
+    token: z.string().min(1)
+});
+
+export const zPasswordResetMessage = z.object({
+    detail: z.string()
+});
+
+export const zPasswordResetRequestRequest = z.object({
+    email: z.email().min(1)
+});
+
+export const zPatchedBuildingEventUpdateRequest = z.object({
+    status: zBuildingEventStatusEnum.optional(),
+    notes: z.string().optional()
+});
+
 export const zPatchedBuildingRequest = z.object({
     name: z.string().min(1).max(120).optional(),
     address: z.string().min(1).max(200).optional(),
     floors: z.int().gte(0).lte(32767).optional(),
     zone: z.int().optional()
+});
+
+export const zPatchedPackageUpdateRequest = z.object({
+    carrier: z.string().min(1).max(100).optional(),
+    tracking_reference: z.string().max(120).optional(),
+    description: z.string().max(250).optional()
 });
 
 export const zPatchedUnitRequest = z.object({
@@ -56,34 +275,70 @@ export const zPatchedZoneRequest = z.object({
 });
 
 /**
- * * `admin` - Administrator
+ * * `owner` - Owner
  * * `resident` - Resident
- * * `security` - Security / Reception
  */
-export const zRoleEnum = z.enum([
-    'admin',
-    'resident',
-    'security'
-]);
+export const zRelationshipTypeEnum = z.enum(['owner', 'resident']);
 
-export const zInvitationCreate = z.object({
-    email: z.email().max(254),
-    role: zRoleEnum,
-    buildings: z.array(z.int()).optional(),
-    units: z.array(z.int()).optional()
+export const zTicketAssignmentRequest = z.object({
+    assigned_to: z.int().optional(),
+    assignee_name: z.string().min(1).max(150).optional()
 });
 
-export const zInvitationCreateRequest = z.object({
-    email: z.email().min(1).max(254),
-    role: zRoleEnum,
-    buildings: z.array(z.int()).optional(),
-    units: z.array(z.int()).optional()
+export const zTicketCloseRequest = z.object({
+    solution: z.string().min(1).max(4000)
 });
 
-export const zPatchedUserAdminRequest = z.object({
-    role: zRoleEnum.optional(),
-    buildings: z.array(z.int()).optional(),
-    units: z.array(z.int()).optional()
+/**
+ * * `public` - Public
+ * * `internal` - Internal
+ */
+export const zTicketHistoryVisibilityEnum = z.enum(['public', 'internal']);
+
+export const zTicketHistory = z.object({
+    id: z.int().readonly(),
+    actor: z.int().readonly(),
+    actor_name: z.string().readonly(),
+    status_from: z.string().readonly(),
+    status_to: z.string().readonly(),
+    comment: z.string().readonly(),
+    visibility: zTicketHistoryVisibilityEnum,
+    created_at: z.iso.datetime().readonly()
+});
+
+export const zMaintenanceTicket = z.object({
+    id: z.int().readonly(),
+    title: z.string().readonly(),
+    description: z.string().readonly(),
+    building: z.int().readonly(),
+    unit: z.int().readonly().nullable(),
+    location: z.string().readonly(),
+    photo: z.url().readonly().nullable(),
+    created_by: z.int().readonly(),
+    created_by_name: z.string().readonly(),
+    status: zMaintenanceTicketStatusEnum,
+    assigned_to: z.int().readonly().nullable(),
+    assigned_to_name: z.string().readonly().nullable(),
+    assignee_name: z.string().readonly(),
+    solution: z.string().readonly(),
+    created_at: z.iso.datetime().readonly(),
+    updated_at: z.iso.datetime().readonly(),
+    closed_at: z.iso.datetime().readonly().nullable(),
+    closed_by: z.int().readonly().nullable(),
+    closed_by_name: z.string().readonly().nullable(),
+    history: z.array(zTicketHistory).readonly()
+});
+
+export const zPaginatedMaintenanceTicketList = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zMaintenanceTicket)
+});
+
+export const zTicketUpdateRequest = z.object({
+    comment: z.string().min(1).max(4000),
+    visibility: zTicketHistoryVisibilityEnum.optional()
 });
 
 export const zTokenBlacklistRequest = z.object({
@@ -103,6 +358,29 @@ export const zTokenVerifyRequest = z.object({
     token: z.string().min(1)
 });
 
+/**
+ * * `package` - package
+ * * `move` - move
+ * * `common_area` - common_area
+ * * `maintenance_ticket` - maintenance_ticket
+ */
+export const zTypeEnum = z.enum([
+    'package',
+    'move',
+    'common_area',
+    'maintenance_ticket'
+]);
+
+export const zDashboardActivity = z.object({
+    type: zTypeEnum,
+    id: z.int(),
+    title: z.string(),
+    status: z.string(),
+    occurred_at: z.iso.datetime(),
+    building: zDashboardBuilding,
+    unit: zDashboardBuilding.nullable()
+});
+
 export const zUnit = z.object({
     id: z.int().readonly(),
     name: z.string().max(20),
@@ -114,19 +392,76 @@ export const zUnitRequest = z.object({
     building: z.int()
 });
 
-export const zUserAdmin = z.object({
-    id: z.int().readonly(),
-    username: z.string().readonly(),
-    email: z.email().readonly(),
-    role: zRoleEnum,
+export const zUnitResidentAssignment = z.object({
+    unit: z.int(),
+    relationship_type: zRelationshipTypeEnum,
+    is_primary: z.boolean().optional(),
+    is_active: z.boolean().optional()
+});
+
+export const zUnitResidentAssignmentRequest = z.object({
+    unit: z.int(),
+    relationship_type: zRelationshipTypeEnum,
+    is_primary: z.boolean().optional(),
+    is_active: z.boolean().optional()
+});
+
+/**
+ * * `admin` - Administrator
+ * * `resident` - Resident
+ * * `security` - Security / Reception
+ * * `maintenance` - Maintenance staff
+ */
+export const zUserRoleEnum = z.enum([
+    'admin',
+    'resident',
+    'security',
+    'maintenance'
+]);
+
+export const zDashboard = z.object({
+    role: zUserRoleEnum,
+    buildings: z.array(zDashboardBuilding),
+    summary: zDashboardSummary,
+    recent_activity: z.array(zDashboardActivity)
+});
+
+export const zInvitationCreate = z.object({
+    email: z.email().max(254),
+    role: zUserRoleEnum,
     buildings: z.array(z.int()).optional(),
     units: z.array(z.int()).optional()
 });
 
-export const zUserAdminRequest = z.object({
-    role: zRoleEnum,
+export const zInvitationCreateRequest = z.object({
+    email: z.email().min(1).max(254),
+    role: zUserRoleEnum,
     buildings: z.array(z.int()).optional(),
     units: z.array(z.int()).optional()
+});
+
+export const zPatchedUserAdminRequest = z.object({
+    role: zUserRoleEnum.optional(),
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional(),
+    unit_relationships: z.array(zUnitResidentAssignmentRequest).optional()
+});
+
+export const zUserAdmin = z.object({
+    id: z.int().readonly(),
+    username: z.string().readonly(),
+    email: z.email().readonly(),
+    role: zUserRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional(),
+    unit_relationships: z.array(zUnitResidentAssignment).optional()
+});
+
+export const zUserAdminRequest = z.object({
+    role: zUserRoleEnum,
+    buildings: z.array(z.int()).optional(),
+    units: z.array(z.int()).optional(),
+    unit_relationships: z.array(zUnitResidentAssignmentRequest).optional()
 });
 
 export const zZone = z.object({
@@ -138,11 +473,32 @@ export const zZoneRequest = z.object({
     name: z.string().min(1).max(100)
 });
 
+export const zAccessAuthorizationWritable = z.object({
+    visitor_name: z.string().max(150),
+    visitor_document: z.string().max(100).optional(),
+    visitor_phone: z.string().max(30).optional(),
+    purpose: z.string().max(250).optional(),
+    building: z.int(),
+    unit: z.int().nullish(),
+    valid_from: z.iso.datetime().optional(),
+    valid_until: z.iso.datetime()
+});
+
 export const zBuildingWritable = z.object({
     name: z.string().max(120),
     address: z.string().max(200),
     floors: z.int().gte(0).lte(32767),
     zone: z.int()
+});
+
+export const zBuildingEventWritable = z.object({
+    event_type: zBuildingEventTypeEnum,
+    common_area_name: z.string().max(120).optional(),
+    building: z.int(),
+    unit: z.int(),
+    starts_at: z.iso.datetime(),
+    ends_at: z.iso.datetime(),
+    notes: z.string().optional()
 });
 
 export const zInvitationActivateRequestWritable = z.object({
@@ -151,6 +507,47 @@ export const zInvitationActivateRequestWritable = z.object({
     first_name: z.string().min(1).max(150),
     last_name: z.string().min(1).max(150),
     password: z.string().min(1).max(128)
+});
+
+export const zPaginatedAccessAuthorizationListWritable = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zAccessAuthorizationWritable)
+});
+
+export const zPaginatedAccessRecordListWritable = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(z.unknown())
+});
+
+export const zPaginatedBuildingEventListWritable = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(zBuildingEventWritable)
+});
+
+export const zPaginatedMaintenanceTicketListWritable = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(z.unknown())
+});
+
+export const zPaginatedPackageListWritable = z.object({
+    count: z.int(),
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+    results: z.array(z.unknown())
+});
+
+export const zPasswordResetConfirmRequestWritable = z.object({
+    uid: z.string().min(1),
+    token: z.string().min(1),
+    new_password: z.string().min(1)
 });
 
 export const zTokenRefreshWritable = z.object({
@@ -163,14 +560,61 @@ export const zUnitWritable = z.object({
 });
 
 export const zUserAdminWritable = z.object({
-    role: zRoleEnum,
+    role: zUserRoleEnum,
     buildings: z.array(z.int()).optional(),
-    units: z.array(z.int()).optional()
+    units: z.array(z.int()).optional(),
+    unit_relationships: z.array(zUnitResidentAssignment).optional()
 });
 
 export const zZoneWritable = z.object({
     name: z.string().max(100)
 });
+
+export const zAccessAuthorizationsListQuery = z.object({
+    building: z.int().optional(),
+    date_from: z.string().optional(),
+    date_to: z.string().optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional(),
+    status: z.string().optional(),
+    unit: z.int().optional(),
+    visitor: z.string().optional()
+});
+
+export const zAccessAuthorizationsListResponse = zPaginatedAccessAuthorizationList;
+
+export const zAccessAuthorizationsCreateBody = zAccessAuthorizationRequest;
+
+export const zAccessAuthorizationsCreateResponse = zAccessAuthorization;
+
+export const zAccessRecordsListQuery = z.object({
+    building: z.int().optional(),
+    date_from: z.string().optional(),
+    date_to: z.string().optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional(),
+    status: z.string().optional(),
+    unit: z.int().optional(),
+    visitor: z.string().optional()
+});
+
+export const zAccessRecordsListResponse = zPaginatedAccessRecordList;
+
+export const zAccessRecordsRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zAccessRecordsRetrieveResponse = zAccessRecord;
+
+export const zAccessRecordsCheckOutCreatePath = z.object({
+    id: z.int()
+});
+
+export const zAccessRecordsCheckOutCreateResponse = zAccessRecord;
+
+export const zAccessRecordsCheckInCreateBody = zCheckInRequest;
+
+export const zAccessRecordsCheckInCreateResponse = zAccessRecord;
 
 export const zAuthLoginCreateBody = zLoginRequest;
 
@@ -178,11 +622,53 @@ export const zAuthLoginCreateResponse = zLoginResponse;
 
 export const zAuthLogoutCreateBody = zTokenBlacklistRequest;
 
+export const zAuthPasswordResetCreateBody = zPasswordResetRequestRequest;
+
+export const zAuthPasswordResetCreateResponse = zPasswordResetMessage;
+
+export const zAuthPasswordResetConfirmCreateBody = zPasswordResetConfirmRequestWritable;
+
+export const zAuthPasswordResetConfirmCreateResponse = zPasswordResetMessage;
+
 export const zAuthRefreshCreateBody = zTokenRefreshRequest;
 
 export const zAuthRefreshCreateResponse = zTokenRefresh;
 
 export const zAuthVerifyCreateBody = zTokenVerifyRequest;
+
+export const zBuildingEventsListQuery = z.object({
+    building: z.int().optional(),
+    event_type: z.enum(['common_area', 'move']).optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional(),
+    status: z.enum([
+        'cancelled',
+        'completed',
+        'requested',
+        'scheduled'
+    ]).optional(),
+    unit: z.int().optional()
+});
+
+export const zBuildingEventsListResponse = zPaginatedBuildingEventList;
+
+export const zBuildingEventsCreateBody = zBuildingEventCreateRequest;
+
+export const zBuildingEventsCreateResponse = zBuildingEvent;
+
+export const zBuildingEventsRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zBuildingEventsRetrieveResponse = zBuildingEvent;
+
+export const zBuildingEventsPartialUpdateBody = zPatchedBuildingEventUpdateRequest;
+
+export const zBuildingEventsPartialUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zBuildingEventsPartialUpdateResponse = zBuildingEvent;
 
 export const zBuildingsListResponse = z.array(zBuilding);
 
@@ -221,6 +707,8 @@ export const zBuildingsUpdatePath = z.object({
 
 export const zBuildingsUpdateResponse = zBuilding;
 
+export const zDashboardSummaryRetrieveResponse = zDashboard;
+
 export const zInvitationsCreateBody = zInvitationCreateRequest;
 
 export const zInvitationsCreateResponse = zInvitationCreate;
@@ -228,6 +716,91 @@ export const zInvitationsCreateResponse = zInvitationCreate;
 export const zInvitationsActivateCreateBody = zInvitationActivateRequestWritable;
 
 export const zInvitationsActivateCreateResponse = zInvitationActivate;
+
+export const zMaintenanceTicketsListQuery = z.object({
+    building: z.int().optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional(),
+    search: z.string().optional(),
+    status: z.enum([
+        'closed',
+        'in_progress',
+        'open'
+    ]).optional(),
+    unit: z.int().optional()
+});
+
+export const zMaintenanceTicketsListResponse = zPaginatedMaintenanceTicketList;
+
+export const zMaintenanceTicketsCreateBody = zMaintenanceTicketCreateRequest;
+
+export const zMaintenanceTicketsCreateResponse = zMaintenanceTicket;
+
+export const zMaintenanceTicketsRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zMaintenanceTicketsRetrieveResponse = zMaintenanceTicket;
+
+export const zMaintenanceTicketsAssignCreateBody = zTicketAssignmentRequest;
+
+export const zMaintenanceTicketsAssignCreatePath = z.object({
+    id: z.int()
+});
+
+export const zMaintenanceTicketsAssignCreateResponse = zMaintenanceTicket;
+
+export const zMaintenanceTicketsCloseCreateBody = zTicketCloseRequest;
+
+export const zMaintenanceTicketsCloseCreatePath = z.object({
+    id: z.int()
+});
+
+export const zMaintenanceTicketsCloseCreateResponse = zMaintenanceTicket;
+
+export const zMaintenanceTicketsUpdatesCreateBody = zTicketUpdateRequest;
+
+export const zMaintenanceTicketsUpdatesCreatePath = z.object({
+    id: z.int()
+});
+
+export const zMaintenanceTicketsUpdatesCreateResponse = zMaintenanceTicket;
+
+export const zPackagesListQuery = z.object({
+    building: z.int().optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional(),
+    recipient: z.int().optional(),
+    search: z.string().optional(),
+    status: z.enum(['delivered', 'pending']).optional(),
+    unit: z.int().optional()
+});
+
+export const zPackagesListResponse = zPaginatedPackageList;
+
+export const zPackagesCreateBody = zPackageCreateRequest;
+
+export const zPackagesCreateResponse = zPackage;
+
+export const zPackagesRetrievePath = z.object({
+    id: z.int()
+});
+
+export const zPackagesRetrieveResponse = zPackage;
+
+export const zPackagesPartialUpdateBody = zPatchedPackageUpdateRequest;
+
+export const zPackagesPartialUpdatePath = z.object({
+    id: z.int()
+});
+
+export const zPackagesPartialUpdateResponse = zPackage;
+
+export const zPackagesDeliverCreatePath = z.object({
+    id: z.int()
+});
+
+export const zPackagesDeliverCreateResponse = zPackage;
 
 export const zUnitsListResponse = z.array(zUnit);
 

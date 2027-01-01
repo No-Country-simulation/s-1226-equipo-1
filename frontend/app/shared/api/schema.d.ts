@@ -4,6 +4,92 @@
  */
 
 export interface paths {
+    "/api/access/authorizations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        get: operations["access_authorizations_list"];
+        put?: never;
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        post: operations["access_authorizations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/records/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        get: operations["access_records_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/records/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        get: operations["access_records_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/records/{id}/check-out/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        post: operations["access_records_check_out_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/records/check-in/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Building access is the current scope; unit membership is a future hook. */
+        post: operations["access_records_check_in_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login/": {
         parameters: {
             query?: never;
@@ -38,6 +124,38 @@ export interface paths {
          *     `rest_framework_simplejwt.token_blacklist` app installed.
          */
         post: operations["auth_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_password_reset_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -84,6 +202,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/building-events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["building_events_list"];
+        put?: never;
+        /** @description Los residentes pueden solicitar un área común. Seguridad y administración pueden registrar mudanzas o usos sin solicitud previa. */
+        post: operations["building_events_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/building-events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["building_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Actualiza el estado y las observaciones con una transición permitida. */
+        patch: operations["building_events_partial_update"];
+        trace?: never;
+    };
     "/api/buildings/": {
         parameters: {
             query?: never;
@@ -116,6 +268,26 @@ export interface paths {
         patch: operations["buildings_partial_update"];
         trace?: never;
     };
+    "/api/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen del dashboard para el usuario autenticado
+         * @description Devuelve contadores, edificios visibles y actividad reciente dentro del alcance del usuario. Los contadores no autorizados para el rol son null. Las visitas no se incluyen porque este backend todavía no tiene un modelo de visitas integrado.
+         */
+        get: operations["dashboard_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invitations/": {
         parameters: {
             query?: never;
@@ -142,6 +314,141 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["invitations_activate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance/tickets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["maintenance_tickets_list"];
+        put?: never;
+        /** @description Crea un ticket abierto. Residentes y seguridad pueden reportar; la ubicación es una unidad o un área común. */
+        post: operations["maintenance_tickets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance/tickets/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["maintenance_tickets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance/tickets/{id}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asigna una cuenta interna de mantenimiento o escribe el nombre de un proveedor externo. La asignación inicia el trabajo. */
+        post: operations["maintenance_tickets_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance/tickets/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cierra un ticket en progreso y exige documentar la solución. */
+        post: operations["maintenance_tickets_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maintenance/tickets/{id}/updates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Agrega una nota al historial. El personal de mantenimiento solo puede publicar notas internas. */
+        post: operations["maintenance_tickets_updates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packages_list"];
+        put?: never;
+        /** @description Registra la recepción. El backend asigna received_by y received_at; el paquete queda pending hasta que se registre la entrega. */
+        post: operations["packages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Solo permite corregir paquetería, guía y descripción antes de la entrega. */
+        patch: operations["packages_partial_update"];
+        trace?: never;
+    };
+    "/api/packages/{id}/deliver/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirma la entrega al destinatario. Solo se puede completar una vez; el usuario autenticado y la hora quedan registrados. */
+        post: operations["packages_deliver_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -248,18 +555,155 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccessAuthorization: {
+            readonly id: number;
+            visitor_name: string;
+            visitor_document?: string;
+            visitor_phone?: string;
+            purpose?: string;
+            building: number;
+            unit?: number | null;
+            readonly authorized_by: number;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_until: string;
+            readonly used: boolean;
+            /** Format: date-time */
+            readonly used_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        AccessAuthorizationRequest: {
+            visitor_name: string;
+            visitor_document?: string;
+            visitor_phone?: string;
+            purpose?: string;
+            building: number;
+            unit?: number | null;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_until: string;
+        };
+        AccessRecord: {
+            readonly id: number;
+            readonly authorization: number | null;
+            readonly visitor_name: string;
+            readonly visitor_document: string;
+            readonly visitor_phone: string;
+            readonly purpose: string;
+            readonly building: number;
+            readonly unit: number | null;
+            /** Format: date-time */
+            readonly checked_in_at: string;
+            readonly checked_in_by: number;
+            readonly checked_in_by_name: string;
+            /** Format: date-time */
+            readonly checked_out_at: string | null;
+            readonly checked_out_by: number | null;
+            readonly checked_out_by_name: string | null;
+            readonly status: string;
+        };
         Building: {
             readonly id: number;
             name: string;
             address: string;
+            /** Format: int32 */
             floors: number;
             zone: number;
         };
+        BuildingEvent: {
+            readonly id: number;
+            event_type: components["schemas"]["BuildingEventTypeEnum"];
+            common_area_name?: string;
+            building: number;
+            unit: number;
+            readonly unit_name: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            readonly status: components["schemas"]["BuildingEventStatusEnum"];
+            notes?: string;
+            readonly created_by: number;
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly updated_by: number | null;
+            readonly updated_by_name: string | null;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+            /** Format: date-time */
+            readonly completed_at: string | null;
+        };
+        BuildingEventCreateRequest: {
+            event_type: components["schemas"]["BuildingEventTypeEnum"];
+            common_area_name?: string;
+            building: number;
+            unit: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            status?: components["schemas"]["BuildingEventStatusEnum"];
+            notes?: string;
+        };
+        /**
+         * @description * `requested` - Requested
+         *     * `scheduled` - Scheduled
+         *     * `completed` - Completed
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        BuildingEventStatusEnum: "requested" | "scheduled" | "completed" | "cancelled";
+        /**
+         * @description * `move` - Move
+         *     * `common_area` - Common area
+         * @enum {string}
+         */
+        BuildingEventTypeEnum: "move" | "common_area";
         BuildingRequest: {
             name: string;
             address: string;
+            /** Format: int32 */
             floors: number;
             zone: number;
+        };
+        CheckInRequest: {
+            authorization_id?: number;
+            visitor_name?: string;
+            visitor_document?: string;
+            visitor_phone?: string;
+            purpose?: string;
+            building?: number;
+            unit?: number | null;
+        };
+        Dashboard: {
+            role: components["schemas"]["UserRoleEnum"];
+            buildings: components["schemas"]["DashboardBuilding"][];
+            summary: components["schemas"]["DashboardSummary"];
+            recent_activity: components["schemas"]["DashboardActivity"][];
+        };
+        DashboardActivity: {
+            type: components["schemas"]["TypeEnum"];
+            id: number;
+            title: string;
+            status: string;
+            /** Format: date-time */
+            occurred_at: string;
+            building: components["schemas"]["DashboardBuilding"];
+            unit: components["schemas"]["DashboardBuilding"] | null;
+        };
+        DashboardBuilding: {
+            id: number;
+            name: string;
+        };
+        DashboardSummary: {
+            pending_packages: number | null;
+            pending_common_area_requests: number | null;
+            upcoming_moves: number | null;
+            open_maintenance_tickets: number | null;
         };
         InvitationActivate: {
             username: string;
@@ -277,14 +721,14 @@ export interface components {
         InvitationCreate: {
             /** Format: email */
             email: string;
-            role: components["schemas"]["RoleEnum"];
+            role: components["schemas"]["UserRoleEnum"];
             buildings?: number[];
             units?: number[];
         };
         InvitationCreateRequest: {
             /** Format: email */
             email: string;
-            role: components["schemas"]["RoleEnum"];
+            role: components["schemas"]["UserRoleEnum"];
             buildings?: number[];
             units?: number[];
         };
@@ -296,31 +740,230 @@ export interface components {
             readonly access: string;
             readonly refresh: string;
         };
+        MaintenanceTicket: {
+            readonly id: number;
+            readonly title: string;
+            readonly description: string;
+            readonly building: number;
+            readonly unit: number | null;
+            readonly location: string;
+            /** Format: uri */
+            readonly photo: string | null;
+            readonly created_by: number;
+            readonly created_by_name: string;
+            readonly status: components["schemas"]["MaintenanceTicketStatusEnum"];
+            readonly assigned_to: number | null;
+            readonly assigned_to_name: string | null;
+            readonly assignee_name: string;
+            readonly solution: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** Format: date-time */
+            readonly closed_at: string | null;
+            readonly closed_by: number | null;
+            readonly closed_by_name: string | null;
+            readonly history: components["schemas"]["TicketHistory"][];
+        };
+        MaintenanceTicketCreateRequest: {
+            title: string;
+            description: string;
+            building: number;
+            unit?: number | null;
+            location?: string;
+            /** Format: binary */
+            photo?: string | null;
+        };
+        /**
+         * @description * `open` - Open
+         *     * `in_progress` - In progress
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        MaintenanceTicketStatusEnum: "open" | "in_progress" | "closed";
+        Package: {
+            readonly id: number;
+            readonly carrier: string;
+            readonly tracking_reference: string;
+            readonly description: string;
+            readonly building: number;
+            readonly building_name: string;
+            readonly unit: number;
+            readonly unit_name: string;
+            readonly recipient: number;
+            readonly recipient_name: string;
+            /** Format: email */
+            readonly recipient_email: string;
+            readonly received_by: number;
+            readonly received_by_name: string;
+            /** Format: date-time */
+            readonly received_at: string;
+            readonly delivered_by: number | null;
+            readonly delivered_by_name: string | null;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            readonly status: string;
+        };
+        PackageCreateRequest: {
+            carrier: string;
+            tracking_reference?: string;
+            description?: string;
+            building: number;
+            unit: number;
+            recipient: number;
+        };
+        PaginatedAccessAuthorizationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AccessAuthorization"][];
+        };
+        PaginatedAccessRecordList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AccessRecord"][];
+        };
+        PaginatedBuildingEventList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["BuildingEvent"][];
+        };
+        PaginatedMaintenanceTicketList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MaintenanceTicket"][];
+        };
+        PaginatedPackageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Package"][];
+        };
+        PasswordResetConfirmRequest: {
+            uid: string;
+            token: string;
+            new_password: string;
+        };
+        PasswordResetMessage: {
+            detail: string;
+        };
+        PasswordResetRequestRequest: {
+            /** Format: email */
+            email: string;
+        };
+        PatchedBuildingEventUpdateRequest: {
+            status?: components["schemas"]["BuildingEventStatusEnum"];
+            notes?: string;
+        };
         PatchedBuildingRequest: {
             name?: string;
             address?: string;
+            /** Format: int32 */
             floors?: number;
             zone?: number;
+        };
+        PatchedPackageUpdateRequest: {
+            carrier?: string;
+            tracking_reference?: string;
+            description?: string;
         };
         PatchedUnitRequest: {
             name?: string;
             building?: number;
         };
         PatchedUserAdminRequest: {
-            role?: components["schemas"]["RoleEnum"];
+            role?: components["schemas"]["UserRoleEnum"];
             buildings?: number[];
             units?: number[];
+            unit_relationships?: components["schemas"]["UnitResidentAssignmentRequest"][];
         };
         PatchedZoneRequest: {
             name?: string;
         };
         /**
-         * @description * `admin` - Administrator
+         * @description * `owner` - Owner
          *     * `resident` - Resident
-         *     * `security` - Security / Reception
          * @enum {string}
          */
-        RoleEnum: "admin" | "resident" | "security";
+        RelationshipTypeEnum: "owner" | "resident";
+        TicketAssignmentRequest: {
+            assigned_to?: number;
+            assignee_name?: string;
+        };
+        TicketCloseRequest: {
+            solution: string;
+        };
+        TicketHistory: {
+            readonly id: number;
+            readonly actor: number;
+            readonly actor_name: string;
+            readonly status_from: string;
+            readonly status_to: string;
+            readonly comment: string;
+            readonly visibility: components["schemas"]["TicketHistoryVisibilityEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `public` - Public
+         *     * `internal` - Internal
+         * @enum {string}
+         */
+        TicketHistoryVisibilityEnum: "public" | "internal";
+        TicketUpdateRequest: {
+            comment: string;
+            /** @default public */
+            visibility: components["schemas"]["TicketHistoryVisibilityEnum"];
+        };
         TokenBlacklistRequest: {
             refresh: string;
         };
@@ -334,6 +977,14 @@ export interface components {
         TokenVerifyRequest: {
             token: string;
         };
+        /**
+         * @description * `package` - package
+         *     * `move` - move
+         *     * `common_area` - common_area
+         *     * `maintenance_ticket` - maintenance_ticket
+         * @enum {string}
+         */
+        TypeEnum: "package" | "move" | "common_area" | "maintenance_ticket";
         Unit: {
             readonly id: number;
             name: string;
@@ -342,6 +993,18 @@ export interface components {
         UnitRequest: {
             name: string;
             building: number;
+        };
+        UnitResidentAssignment: {
+            unit: number;
+            relationship_type: components["schemas"]["RelationshipTypeEnum"];
+            is_primary?: boolean;
+            is_active?: boolean;
+        };
+        UnitResidentAssignmentRequest: {
+            unit: number;
+            relationship_type: components["schemas"]["RelationshipTypeEnum"];
+            is_primary?: boolean;
+            is_active?: boolean;
         };
         UserAdmin: {
             readonly id: number;
@@ -355,15 +1018,25 @@ export interface components {
              * Format: email
              */
             readonly email: string;
-            role: components["schemas"]["RoleEnum"];
+            role: components["schemas"]["UserRoleEnum"];
             buildings?: number[];
             units?: number[];
+            unit_relationships?: components["schemas"]["UnitResidentAssignment"][];
         };
         UserAdminRequest: {
-            role: components["schemas"]["RoleEnum"];
+            role: components["schemas"]["UserRoleEnum"];
             buildings?: number[];
             units?: number[];
+            unit_relationships?: components["schemas"]["UnitResidentAssignmentRequest"][];
         };
+        /**
+         * @description * `admin` - Administrator
+         *     * `resident` - Resident
+         *     * `security` - Security / Reception
+         *     * `maintenance` - Maintenance staff
+         * @enum {string}
+         */
+        UserRoleEnum: "admin" | "resident" | "security" | "maintenance";
         Zone: {
             readonly id: number;
             name: string;
@@ -380,6 +1053,164 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    access_authorizations_list: {
+        parameters: {
+            query?: {
+                building?: number;
+                /** @description YYYY-MM-DD */
+                date_from?: string;
+                /** @description YYYY-MM-DD */
+                date_to?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                /** @description Record: checked_in or checked_out; authorization: available or used. */
+                status?: string;
+                unit?: number;
+                visitor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAccessAuthorizationList"];
+                };
+            };
+        };
+    };
+    access_authorizations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessAuthorizationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccessAuthorizationRequest"];
+                "multipart/form-data": components["schemas"]["AccessAuthorizationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessAuthorization"];
+                };
+            };
+        };
+    };
+    access_records_list: {
+        parameters: {
+            query?: {
+                building?: number;
+                /** @description YYYY-MM-DD */
+                date_from?: string;
+                /** @description YYYY-MM-DD */
+                date_to?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                /** @description Record: checked_in or checked_out; authorization: available or used. */
+                status?: string;
+                unit?: number;
+                visitor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAccessRecordList"];
+                };
+            };
+        };
+    };
+    access_records_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRecord"];
+                };
+            };
+        };
+    };
+    access_records_check_out_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRecord"];
+                };
+            };
+        };
+    };
+    access_records_check_in_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CheckInRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CheckInRequest"];
+                "multipart/form-data": components["schemas"]["CheckInRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRecord"];
+                };
+            };
+        };
+    };
     auth_login_create: {
         parameters: {
             query?: never;
@@ -429,6 +1260,64 @@ export interface operations {
             };
         };
     };
+    auth_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequestRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequestRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetMessage"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetMessage"];
+                };
+            };
+        };
+    };
+    auth_password_reset_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirmRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetMessage"];
+                };
+            };
+        };
+    };
     auth_refresh_create: {
         parameters: {
             query?: never;
@@ -475,6 +1364,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    building_events_list: {
+        parameters: {
+            query?: {
+                building?: number;
+                event_type?: "common_area" | "move";
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                status?: "cancelled" | "completed" | "requested" | "scheduled";
+                unit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBuildingEventList"];
+                };
+            };
+        };
+    };
+    building_events_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildingEventCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BuildingEventCreateRequest"];
+                "multipart/form-data": components["schemas"]["BuildingEventCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingEvent"];
+                };
+            };
+        };
+    };
+    building_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingEvent"];
+                };
+            };
+        };
+    };
+    building_events_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedBuildingEventUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedBuildingEventUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedBuildingEventUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingEvent"];
+                };
             };
         };
     };
@@ -617,6 +1607,25 @@ export interface operations {
             };
         };
     };
+    dashboard_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
     invitations_create: {
         parameters: {
             query?: never;
@@ -664,6 +1673,300 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InvitationActivate"];
                 };
+            };
+        };
+    };
+    maintenance_tickets_list: {
+        parameters: {
+            query?: {
+                building?: number;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                /** @description Busca título o ubicación. */
+                search?: string;
+                status?: "closed" | "in_progress" | "open";
+                unit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMaintenanceTicketList"];
+                };
+            };
+        };
+    };
+    maintenance_tickets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceTicketCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MaintenanceTicketCreateRequest"];
+                "multipart/form-data": components["schemas"]["MaintenanceTicketCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTicket"];
+                };
+            };
+        };
+    };
+    maintenance_tickets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTicket"];
+                };
+            };
+        };
+    };
+    maintenance_tickets_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TicketAssignmentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketAssignmentRequest"];
+                "multipart/form-data": components["schemas"]["TicketAssignmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTicket"];
+                };
+            };
+        };
+    };
+    maintenance_tickets_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketCloseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketCloseRequest"];
+                "multipart/form-data": components["schemas"]["TicketCloseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTicket"];
+                };
+            };
+        };
+    };
+    maintenance_tickets_updates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketUpdateRequest"];
+                "multipart/form-data": components["schemas"]["TicketUpdateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTicket"];
+                };
+            };
+        };
+    };
+    packages_list: {
+        parameters: {
+            query?: {
+                building?: number;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                recipient?: number;
+                /** @description Busca guía, paquetería, descripción, destinatario o unidad. */
+                search?: string;
+                status?: "delivered" | "pending";
+                unit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPackageList"];
+                };
+            };
+        };
+    };
+    packages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PackageCreateRequest"];
+                "multipart/form-data": components["schemas"]["PackageCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Package"];
+                };
+            };
+        };
+    };
+    packages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Package"];
+                };
+            };
+        };
+    };
+    packages_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPackageUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPackageUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPackageUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Package"];
+                };
+            };
+        };
+    };
+    packages_deliver_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Package"];
+                };
+            };
+            /** @description No response body */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1117,6 +1117,30 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(invitation.units.count(), 0)
         self.assertEqual(len(invitation.token_hash), 64)
 
+    def test_admin_can_invite_resident_reception_and_maintenance(self):
+        self.client.force_authenticate(user=self.admin)
+
+        for role in (
+            User.Role.RESIDENT,
+            User.Role.SECURITY,
+            User.Role.MAINTENANCE,
+        ):
+            with self.subTest(role=role):
+                response = self.invite(
+                    email=f"{role}@example.com",
+                    role=role,
+                    buildings=[self.tower_a.pk],
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_201_CREATED,
+                    response.data,
+                )
+                invitation = Invitation.objects.get(email=f"{role}@example.com")
+                self.assertEqual(invitation.role, role)
+                self.assertEqual(list(invitation.buildings.all()), [self.tower_a])
+
     def test_response_does_not_expose_token_or_expiry(self):
         self.client.force_authenticate(user=self.admin)
 

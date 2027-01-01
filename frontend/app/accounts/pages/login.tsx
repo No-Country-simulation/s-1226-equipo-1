@@ -202,12 +202,12 @@ export default function Login({ actionData }: Route.ComponentProps) {
 
             <div className="mt-1 flex items-center justify-between gap-3">
               <Checkbox label="Recordar acceso" disabled={isSubmitting} />
-              <a
-                href="#"
+              <Link
+                to="/forgot-password"
                 className="text-sm font-semibold whitespace-nowrap text-link hover:underline"
               >
                 ¿Olvidaste tu contraseña?
-              </a>
+              </Link>
             </div>
 
             <Button

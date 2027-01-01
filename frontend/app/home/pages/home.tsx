@@ -15,6 +15,7 @@ import { getSession } from "~/sessions.server";
 import type { Route } from "./+types/home";
 import { Button } from "~/shared/components/button";
 import { buildClassName } from "~/shared/utils/build-class-name";
+import { Link } from "react-router";
 
 export function meta(): Route.MetaDescriptors {
   return [
@@ -249,6 +250,15 @@ function SiteHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
               {link.label}
             </a>
           ))}
+          <Link
+            to="/request-access"
+            className={buildClassName(
+              "rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+              focusRing,
+            )}
+          >
+            Solicitar acceso
+          </Link>
         </nav>
 
         <Button

@@ -109,6 +109,21 @@ curl -s http://localhost:8000/api/buildings/ \
 uv run python manage.py test accounts.tests.JwtAuthenticationTests
 ```
 
+## Recuperación de contraseña
+
+- `POST /api/auth/password-reset/` recibe `{ "email": "..." }`. Cuando SMTP
+  funciona, envía un enlace temporal a la cuenta activa si existe. La respuesta
+  no revela si el correo está registrado.
+- `POST /api/auth/password-reset/confirm/` recibe `uid`, `token` y
+  `new_password`. El token lo genera Django, vence según
+  `PASSWORD_RESET_TIMEOUT` y queda invalidado después del cambio.
+- Si `EMAIL_BACKEND` sigue en consola o faltan host/remitente SMTP, el primer
+  endpoint devuelve 503 con instrucciones para contactar al administrador. No
+  registra una solicitud como enviada.
+- La configuración usa `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`,
+  `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_TIMEOUT`,
+  `DEFAULT_FROM_EMAIL` y `FRONTEND_URL`; no requiere valores nuevos.
+
 ## Fuera de alcance
 
 - Invitaciones y enlaces de activación: se implementaron después; ver [10-usuarios-e-invitaciones.md](./10-usuarios-e-invitaciones.md).

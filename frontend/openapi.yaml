@@ -4,6 +4,224 @@ info:
   version: 0.1.0
   description: Building management API
 paths:
+  /api/access/authorizations/:
+    get:
+      operationId: access_authorizations_list
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: integer
+      - in: query
+        name: date_from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: date_to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Record: checked_in or checked_out; authorization: available
+          or used.'
+      - in: query
+        name: unit
+        schema:
+          type: integer
+      - in: query
+        name: visitor
+        schema:
+          type: string
+      tags:
+      - access
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccessAuthorizationList'
+          description: ''
+    post:
+      operationId: access_authorizations_create
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessAuthorizationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccessAuthorizationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccessAuthorizationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAuthorization'
+          description: ''
+  /api/access/records/:
+    get:
+      operationId: access_records_list
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: integer
+      - in: query
+        name: date_from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: date_to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Record: checked_in or checked_out; authorization: available
+          or used.'
+      - in: query
+        name: unit
+        schema:
+          type: integer
+      - in: query
+        name: visitor
+        schema:
+          type: string
+      tags:
+      - access
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccessRecordList'
+          description: ''
+  /api/access/records/{id}/:
+    get:
+      operationId: access_records_retrieve
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - access
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRecord'
+          description: ''
+  /api/access/records/{id}/check-out/:
+    post:
+      operationId: access_records_check_out_create
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - access
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRecord'
+          description: ''
+  /api/access/records/check-in/:
+    post:
+      operationId: access_records_check_in_create
+      description: Building access is the current scope; unit membership is a future
+        hook.
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRecord'
+          description: ''
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -54,6 +272,64 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/auth/password-reset/:
+    post:
+      operationId: auth_password_reset_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetMessage'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetMessage'
+          description: ''
+  /api/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetMessage'
+          description: ''
   /api/auth/refresh/:
     post:
       operationId: auth_refresh_create
@@ -104,6 +380,139 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/building-events/:
+    get:
+      operationId: building_events_list
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: integer
+      - in: query
+        name: event_type
+        schema:
+          type: string
+          enum:
+          - common_area
+          - move
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - completed
+          - requested
+          - scheduled
+      - in: query
+        name: unit
+        schema:
+          type: integer
+      tags:
+      - building-events
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBuildingEventList'
+          description: ''
+    post:
+      operationId: building_events_create
+      description: Los residentes pueden solicitar un área común. Seguridad y administración
+        pueden registrar mudanzas o usos sin solicitud previa.
+      tags:
+      - building-events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildingEventCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BuildingEventCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BuildingEventCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingEvent'
+          description: ''
+  /api/building-events/{id}/:
+    get:
+      operationId: building_events_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - building-events
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingEvent'
+          description: ''
+    patch:
+      operationId: building_events_partial_update
+      description: Actualiza el estado y las observaciones con una transición permitida.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - building-events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBuildingEventUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBuildingEventUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBuildingEventUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingEvent'
+          description: ''
   /api/buildings/:
     get:
       operationId: buildings_list
@@ -247,6 +656,26 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/dashboard/:
+    get:
+      operationId: dashboard_summary_retrieve
+      description: Devuelve contadores, edificios visibles y actividad reciente dentro
+        del alcance del usuario. Los contadores no autorizados para el rol son null.
+        Las visitas no se incluyen porque este backend todavía no tiene un modelo
+        de visitas integrado.
+      summary: Resumen del dashboard para el usuario autenticado
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
   /api/invitations/:
     post:
       operationId: invitations_create
@@ -300,6 +729,368 @@ paths:
               schema:
                 $ref: '#/components/schemas/InvitationActivate'
           description: ''
+  /api/maintenance/tickets/:
+    get:
+      operationId: maintenance_tickets_list
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Busca título o ubicación.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - in_progress
+          - open
+      - in: query
+        name: unit
+        schema:
+          type: integer
+      tags:
+      - maintenance
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMaintenanceTicketList'
+          description: ''
+    post:
+      operationId: maintenance_tickets_create
+      description: Crea un ticket abierto. Residentes y seguridad pueden reportar;
+        la ubicación es una unidad o un área común.
+      tags:
+      - maintenance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceTicketCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MaintenanceTicketCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MaintenanceTicketCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTicket'
+          description: ''
+  /api/maintenance/tickets/{id}/:
+    get:
+      operationId: maintenance_tickets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - maintenance
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTicket'
+          description: ''
+  /api/maintenance/tickets/{id}/assign/:
+    post:
+      operationId: maintenance_tickets_assign_create
+      description: Asigna una cuenta interna de mantenimiento o escribe el nombre
+        de un proveedor externo. La asignación inicia el trabajo.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - maintenance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketAssignmentRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTicket'
+          description: ''
+  /api/maintenance/tickets/{id}/close/:
+    post:
+      operationId: maintenance_tickets_close_create
+      description: Cierra un ticket en progreso y exige documentar la solución.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - maintenance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCloseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketCloseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketCloseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTicket'
+          description: ''
+  /api/maintenance/tickets/{id}/updates/:
+    post:
+      operationId: maintenance_tickets_updates_create
+      description: Agrega una nota al historial. El personal de mantenimiento solo
+        puede publicar notas internas.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - maintenance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTicket'
+          description: ''
+  /api/packages/:
+    get:
+      operationId: packages_list
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: recipient
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Busca guía, paquetería, descripción, destinatario o unidad.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - delivered
+          - pending
+      - in: query
+        name: unit
+        schema:
+          type: integer
+      tags:
+      - packages
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPackageList'
+          description: ''
+    post:
+      operationId: packages_create
+      description: Registra la recepción. El backend asigna received_by y received_at;
+        el paquete queda pending hasta que se registre la entrega.
+      tags:
+      - packages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PackageCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PackageCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Package'
+          description: ''
+  /api/packages/{id}/:
+    get:
+      operationId: packages_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - packages
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Package'
+          description: ''
+    patch:
+      operationId: packages_partial_update
+      description: Solo permite corregir paquetería, guía y descripción antes de la
+        entrega.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - packages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPackageUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPackageUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPackageUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Package'
+          description: ''
+  /api/packages/{id}/deliver/:
+    post:
+      operationId: packages_deliver_create
+      description: Confirma la entrega al destinatario. Solo se puede completar una
+        vez; el usuario autenticado y la hora quedan registrados.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - packages
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Package'
+          description: ''
+        '404':
+          description: No response body
+        '409':
+          description: No response body
   /api/units/:
     get:
       operationId: units_list
@@ -689,6 +1480,161 @@ paths:
           description: No response body
 components:
   schemas:
+    AccessAuthorization:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        visitor_name:
+          type: string
+          maxLength: 150
+        visitor_document:
+          type: string
+          maxLength: 100
+        visitor_phone:
+          type: string
+          maxLength: 30
+        purpose:
+          type: string
+          maxLength: 250
+        building:
+          type: integer
+        unit:
+          type: integer
+          nullable: true
+        authorized_by:
+          type: integer
+          readOnly: true
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+        used:
+          type: boolean
+          readOnly: true
+        used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - authorized_by
+      - building
+      - created_at
+      - id
+      - used
+      - used_at
+      - valid_until
+      - visitor_name
+    AccessAuthorizationRequest:
+      type: object
+      properties:
+        visitor_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        visitor_document:
+          type: string
+          maxLength: 100
+        visitor_phone:
+          type: string
+          maxLength: 30
+        purpose:
+          type: string
+          maxLength: 250
+        building:
+          type: integer
+        unit:
+          type: integer
+          nullable: true
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+      required:
+      - building
+      - valid_until
+      - visitor_name
+    AccessRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        authorization:
+          type: integer
+          readOnly: true
+          nullable: true
+        visitor_name:
+          type: string
+          readOnly: true
+        visitor_document:
+          type: string
+          readOnly: true
+        visitor_phone:
+          type: string
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+        building:
+          type: integer
+          readOnly: true
+        unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        checked_in_at:
+          type: string
+          format: date-time
+          readOnly: true
+        checked_in_by:
+          type: integer
+          readOnly: true
+        checked_in_by_name:
+          type: string
+          readOnly: true
+        checked_out_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        checked_out_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        checked_out_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          type: string
+          readOnly: true
+      required:
+      - authorization
+      - building
+      - checked_in_at
+      - checked_in_by
+      - checked_in_by_name
+      - checked_out_at
+      - checked_out_by
+      - checked_out_by_name
+      - id
+      - purpose
+      - status
+      - unit
+      - visitor_document
+      - visitor_name
+      - visitor_phone
     Building:
       type: object
       properties:
@@ -703,6 +1649,7 @@ components:
           maxLength: 200
         floors:
           type: integer
+          format: int32
           maximum: 32767
           minimum: 0
         zone:
@@ -713,6 +1660,128 @@ components:
       - id
       - name
       - zone
+    BuildingEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_type:
+          $ref: '#/components/schemas/BuildingEventTypeEnum'
+        common_area_name:
+          type: string
+          maxLength: 120
+        building:
+          type: integer
+        unit:
+          type: integer
+        unit_name:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BuildingEventStatusEnum'
+          readOnly: true
+        notes:
+          type: string
+        created_by:
+          type: integer
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        updated_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - building
+      - completed_at
+      - created_at
+      - created_by
+      - created_by_name
+      - ends_at
+      - event_type
+      - id
+      - starts_at
+      - status
+      - unit
+      - unit_name
+      - updated_at
+      - updated_by
+      - updated_by_name
+    BuildingEventCreateRequest:
+      type: object
+      properties:
+        event_type:
+          $ref: '#/components/schemas/BuildingEventTypeEnum'
+        common_area_name:
+          type: string
+          maxLength: 120
+        building:
+          type: integer
+        unit:
+          type: integer
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/BuildingEventStatusEnum'
+        notes:
+          type: string
+      required:
+      - building
+      - ends_at
+      - event_type
+      - starts_at
+      - unit
+    BuildingEventStatusEnum:
+      enum:
+      - requested
+      - scheduled
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `requested` - Requested
+        * `scheduled` - Scheduled
+        * `completed` - Completed
+        * `cancelled` - Cancelled
+    BuildingEventTypeEnum:
+      enum:
+      - move
+      - common_area
+      type: string
+      description: |-
+        * `move` - Move
+        * `common_area` - Common area
     BuildingRequest:
       type: object
       properties:
@@ -726,6 +1795,7 @@ components:
           maxLength: 200
         floors:
           type: integer
+          format: int32
           maximum: 32767
           minimum: 0
         zone:
@@ -735,6 +1805,108 @@ components:
       - floors
       - name
       - zone
+    CheckInRequest:
+      type: object
+      properties:
+        authorization_id:
+          type: integer
+          minimum: 1
+        visitor_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        visitor_document:
+          type: string
+          maxLength: 100
+        visitor_phone:
+          type: string
+          maxLength: 30
+        purpose:
+          type: string
+          maxLength: 250
+        building:
+          type: integer
+        unit:
+          type: integer
+          nullable: true
+    Dashboard:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        buildings:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuilding'
+        summary:
+          $ref: '#/components/schemas/DashboardSummary'
+        recent_activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardActivity'
+      required:
+      - buildings
+      - recent_activity
+      - role
+      - summary
+    DashboardActivity:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        building:
+          $ref: '#/components/schemas/DashboardBuilding'
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/DashboardBuilding'
+          nullable: true
+      required:
+      - building
+      - id
+      - occurred_at
+      - status
+      - title
+      - type
+      - unit
+    DashboardBuilding:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    DashboardSummary:
+      type: object
+      properties:
+        pending_packages:
+          type: integer
+          nullable: true
+        pending_common_area_requests:
+          type: integer
+          nullable: true
+        upcoming_moves:
+          type: integer
+          nullable: true
+        open_maintenance_tickets:
+          type: integer
+          nullable: true
+      required:
+      - open_maintenance_tickets
+      - pending_common_area_requests
+      - pending_packages
+      - upcoming_moves
     InvitationActivate:
       type: object
       properties:
@@ -792,7 +1964,7 @@ components:
           format: email
           maxLength: 254
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          $ref: '#/components/schemas/UserRoleEnum'
         buildings:
           type: array
           items:
@@ -813,7 +1985,7 @@ components:
           minLength: 1
           maxLength: 254
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          $ref: '#/components/schemas/UserRoleEnum'
         buildings:
           type: array
           items:
@@ -851,6 +2023,401 @@ components:
       required:
       - access
       - refresh
+    MaintenanceTicket:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        building:
+          type: integer
+          readOnly: true
+        unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        location:
+          type: string
+          readOnly: true
+        photo:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MaintenanceTicketStatusEnum'
+          readOnly: true
+        assigned_to:
+          type: integer
+          readOnly: true
+          nullable: true
+        assigned_to_name:
+          type: string
+          readOnly: true
+          nullable: true
+        assignee_name:
+          type: string
+          readOnly: true
+        solution:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        closed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        closed_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketHistory'
+          readOnly: true
+      required:
+      - assigned_to
+      - assigned_to_name
+      - assignee_name
+      - building
+      - closed_at
+      - closed_by
+      - closed_by_name
+      - created_at
+      - created_by
+      - created_by_name
+      - description
+      - history
+      - id
+      - location
+      - photo
+      - solution
+      - status
+      - title
+      - unit
+      - updated_at
+    MaintenanceTicketCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        description:
+          type: string
+          minLength: 1
+        building:
+          type: integer
+        unit:
+          type: integer
+          nullable: true
+        location:
+          type: string
+          maxLength: 160
+        photo:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - building
+      - description
+      - title
+    MaintenanceTicketStatusEnum:
+      enum:
+      - open
+      - in_progress
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `in_progress` - In progress
+        * `closed` - Closed
+    Package:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        carrier:
+          type: string
+          readOnly: true
+        tracking_reference:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        building:
+          type: integer
+          readOnly: true
+        building_name:
+          type: string
+          readOnly: true
+        unit:
+          type: integer
+          readOnly: true
+        unit_name:
+          type: string
+          readOnly: true
+        recipient:
+          type: integer
+          readOnly: true
+        recipient_name:
+          type: string
+          readOnly: true
+        recipient_email:
+          type: string
+          format: email
+          readOnly: true
+        received_by:
+          type: integer
+          readOnly: true
+        received_by_name:
+          type: string
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        delivered_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        delivered_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        status:
+          type: string
+          readOnly: true
+      required:
+      - building
+      - building_name
+      - carrier
+      - delivered_at
+      - delivered_by
+      - delivered_by_name
+      - description
+      - id
+      - received_at
+      - received_by
+      - received_by_name
+      - recipient
+      - recipient_email
+      - recipient_name
+      - status
+      - tracking_reference
+      - unit
+      - unit_name
+    PackageCreateRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          minLength: 1
+          maxLength: 100
+        tracking_reference:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 250
+        building:
+          type: integer
+        unit:
+          type: integer
+        recipient:
+          type: integer
+      required:
+      - building
+      - carrier
+      - recipient
+      - unit
+    PaginatedAccessAuthorizationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessAuthorization'
+    PaginatedAccessRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessRecord'
+    PaginatedBuildingEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuildingEvent'
+    PaginatedMaintenanceTicketList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceTicket'
+    PaginatedPackageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Package'
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          minLength: 1
+        token:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetMessage:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    PasswordResetRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PatchedBuildingEventUpdateRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/BuildingEventStatusEnum'
+        notes:
+          type: string
     PatchedBuildingRequest:
       type: object
       properties:
@@ -864,10 +2431,24 @@ components:
           maxLength: 200
         floors:
           type: integer
+          format: int32
           maximum: 32767
           minimum: 0
         zone:
           type: integer
+    PatchedPackageUpdateRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          minLength: 1
+          maxLength: 100
+        tracking_reference:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 250
     PatchedUnitRequest:
       type: object
       properties:
@@ -881,7 +2462,7 @@ components:
       type: object
       properties:
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          $ref: '#/components/schemas/UserRoleEnum'
         buildings:
           type: array
           items:
@@ -890,6 +2471,10 @@ components:
           type: array
           items:
             type: integer
+        unit_relationships:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitResidentAssignmentRequest'
     PatchedZoneRequest:
       type: object
       properties:
@@ -897,16 +2482,91 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-    RoleEnum:
+    RelationshipTypeEnum:
       enum:
-      - admin
+      - owner
       - resident
-      - security
       type: string
       description: |-
-        * `admin` - Administrator
+        * `owner` - Owner
         * `resident` - Resident
-        * `security` - Security / Reception
+    TicketAssignmentRequest:
+      type: object
+      properties:
+        assigned_to:
+          type: integer
+        assignee_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+    TicketCloseRequest:
+      type: object
+      properties:
+        solution:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+      - solution
+    TicketHistory:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        actor:
+          type: integer
+          readOnly: true
+        actor_name:
+          type: string
+          readOnly: true
+        status_from:
+          type: string
+          readOnly: true
+        status_to:
+          type: string
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/TicketHistoryVisibilityEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - actor_name
+      - comment
+      - created_at
+      - id
+      - status_from
+      - status_to
+      - visibility
+    TicketHistoryVisibilityEnum:
+      enum:
+      - public
+      - internal
+      type: string
+      description: |-
+        * `public` - Public
+        * `internal` - Internal
+    TicketUpdateRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/TicketHistoryVisibilityEnum'
+          default: public
+      required:
+      - comment
     TokenBlacklistRequest:
       type: object
       properties:
@@ -944,6 +2604,18 @@ components:
           minLength: 1
       required:
       - token
+    TypeEnum:
+      enum:
+      - package
+      - move
+      - common_area
+      - maintenance_ticket
+      type: string
+      description: |-
+        * `package` - package
+        * `move` - move
+        * `common_area` - common_area
+        * `maintenance_ticket` - maintenance_ticket
     Unit:
       type: object
       properties:
@@ -971,6 +2643,34 @@ components:
       required:
       - building
       - name
+    UnitResidentAssignment:
+      type: object
+      properties:
+        unit:
+          type: integer
+        relationship_type:
+          $ref: '#/components/schemas/RelationshipTypeEnum'
+        is_primary:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - relationship_type
+      - unit
+    UnitResidentAssignmentRequest:
+      type: object
+      properties:
+        unit:
+          type: integer
+        relationship_type:
+          $ref: '#/components/schemas/RelationshipTypeEnum'
+        is_primary:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - relationship_type
+      - unit
     UserAdmin:
       type: object
       properties:
@@ -989,7 +2689,7 @@ components:
           readOnly: true
           title: Email address
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          $ref: '#/components/schemas/UserRoleEnum'
         buildings:
           type: array
           items:
@@ -998,6 +2698,10 @@ components:
           type: array
           items:
             type: integer
+        unit_relationships:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitResidentAssignment'
       required:
       - email
       - id
@@ -1007,7 +2711,7 @@ components:
       type: object
       properties:
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          $ref: '#/components/schemas/UserRoleEnum'
         buildings:
           type: array
           items:
@@ -1016,8 +2720,24 @@ components:
           type: array
           items:
             type: integer
+        unit_relationships:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitResidentAssignmentRequest'
       required:
       - role
+    UserRoleEnum:
+      enum:
+      - admin
+      - resident
+      - security
+      - maintenance
+      type: string
+      description: |-
+        * `admin` - Administrator
+        * `resident` - Resident
+        * `security` - Security / Reception
+        * `maintenance` - Maintenance staff
     Zone:
       type: object
       properties:

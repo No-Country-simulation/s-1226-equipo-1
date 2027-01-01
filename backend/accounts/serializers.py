@@ -1,10 +1,13 @@
 from typing import ClassVar
 
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -18,6 +21,70 @@ USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"  # el POST pasa a esperar {"email": ..., "password": ...}
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetMessageSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        try:
+            user_id = force_str(urlsafe_base64_decode(attrs["uid"]))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (
+            ValueError,
+            TypeError,
+            OverflowError,
+            UnicodeDecodeError,
+            User.DoesNotExist,
+        ):
+            raise serializers.ValidationError(
+                {"token": "El enlace de recuperación no es válido o venció."}
+            ) from None
+
+        if not default_token_generator.check_token(user, attrs["token"]):
+            raise serializers.ValidationError(
+                {"token": "El enlace de recuperación no es válido o venció."}
+            )
+
+        try:
+            validate_password(attrs["new_password"], user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(
+                {"new_password": error.messages}
+            ) from error
+
+        attrs["user"] = user
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        try:
+            user = User.objects.select_for_update().get(pk=validated_data["user"].pk)
+        except User.DoesNotExist:
+            raise serializers.ValidationError(
+                {"token": "El enlace de recuperación no es válido o venció."}
+            ) from None
+
+        if not user.is_active or not default_token_generator.check_token(
+            user, validated_data["token"]
+        ):
+            raise serializers.ValidationError(
+                {"token": "El enlace de recuperación no es válido o venció."}
+            )
+
+        user.set_password(validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return user
 
 
 class UnitResidentAssignmentSerializer(serializers.ModelSerializer):

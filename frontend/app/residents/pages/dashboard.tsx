@@ -1,4 +1,4 @@
-import { redirect, useNavigation, useRevalidator } from "react-router";
+import { Link, redirect, useNavigation, useRevalidator } from "react-router";
 import type { ReactNode } from "react";
 import type { Route } from "./+types/dashboard";
 import { Alert } from "~/shared/components/Alert";
@@ -108,12 +108,15 @@ export async function loader({ context }: Route.LoaderArgs) {
   }
 
   try {
-    const response = await fetch("http://localhost:8000/api/dashboard/", {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${accessToken}`,
+    const response = await fetch(
+      `${process.env.API_URL || "http://localhost:8000"}/api/dashboard/`,
+      {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
       },
-    });
+    );
 
     if (response.status === 401) {
       throw redirect("/login", {
@@ -154,7 +157,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const revalidator = useRevalidator();
 
-  if (navigation.state === "loading" || revalidator.state === "loading") {
+  if (navigation.state !== "idle") {
     return <HydrateFallback />;
   }
 
@@ -186,7 +189,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             <Button
               type="button"
               variant="outline"
-              loading={revalidator.state === "loading"}
+              loading={navigation.state !== "idle"}
               onClick={() => revalidator.revalidate()}
             >
               Reintentar
@@ -204,6 +207,14 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
   return (
     <DashboardShell title={roleTitles[dashboard.role]}>
+      {dashboard.role === "admin" && (
+        <Link
+          to="/admin/users"
+          className="inline-flex w-fit rounded-xl border border-border px-4 py-3 text-sm font-semibold hover:bg-accent"
+        >
+          Administrar usuarios
+        </Link>
+      )}
       <section
         aria-label="Resumen"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
