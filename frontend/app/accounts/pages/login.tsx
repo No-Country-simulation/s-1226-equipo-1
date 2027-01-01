@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Building2,
   Lock,
   Mail,
   Megaphone,
@@ -15,6 +14,7 @@ import { zLoginRequest } from "~/shared/api/zod/zod.gen";
 import { data, redirect, useNavigation, useSubmit } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { BrandMark } from "~/shared/components/brand-mark";
 import { PasswordInput } from "~/shared/components/form/password-input";
 import { Input } from "~/shared/components/form/input";
 import { Button } from "~/shared/components/button";
@@ -106,7 +106,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           />
 
           <div className="relative z-10 flex flex-1 flex-col justify-between">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-foreground shadow-sm dark:border dark:border-white/10 dark:bg-slate-900/70 dark:text-white">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-sm font-semibold text-card-foreground shadow-sm">
               <Sparkles aria-hidden="true" className="size-4 text-link" />
               EDIFLOW · Vida residencial
             </span>
@@ -117,15 +117,15 @@ export default function Login({ actionData }: Route.ComponentProps) {
               </p>
 
               <ul className="mt-4 flex flex-wrap gap-2">
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <QrCode aria-hidden="true" className="size-3.5 text-link" />
                   Visitas QR
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Wallet aria-hidden="true" className="size-3.5 text-link" />
                   Pagos claros
                 </li>
-                <li className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground">
+                <li className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-semibold text-card-foreground">
                   <Megaphone
                     aria-hidden="true"
                     className="size-3.5 text-link"
@@ -138,19 +138,23 @@ export default function Login({ actionData }: Route.ComponentProps) {
         </aside>
 
         <section className="mx-auto w-full max-w-md bg-card/85 p-5 backdrop-blur-md sm:p-8 lg:max-w-none lg:bg-card lg:p-6 lg:shadow-xl lg:shadow-slate-900/5 lg:backdrop-blur-none">
-          <header className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-sky-500">
-              <Building2 aria-hidden="true" className="size-6" />
-            </span>
-
-            <div>
-              <p className="text-xl font-extrabold tracking-tight text-foreground">
-                EDIFLOW
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Portal del Residente
-              </p>
-            </div>
+          <header>
+            <a
+              href="/"
+              aria-label="Ediflow, inicio"
+              title="Volver al inicio"
+              className="inline-flex w-fit items-center gap-2.5 rounded-sm text-foreground transition-colors hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <BrandMark className="size-8" />
+              <span className="flex flex-col">
+                <span className="font-display text-xl font-bold tracking-[-0.02em]">
+                  ediflow
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  Portal del Residente
+                </span>
+              </span>
+            </a>
           </header>
 
           <h1 className="mt-6 text-3xl leading-tight font-extrabold tracking-tight text-foreground">

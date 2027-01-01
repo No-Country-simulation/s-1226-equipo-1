@@ -31,12 +31,12 @@ export function Header({
           </h1>
           <Button
             variant="surface"
+            shape="round"
             size="xs"
             icon={
               <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
             }
             iconPosition="right"
-            className="rounded-full!"
           >
             {label}
           </Button>
@@ -45,6 +45,7 @@ export function Header({
         <Button
           title="Ver notificaciones"
           variant="surface"
+          shape="round"
           size="xs"
           aria-label="Notificaciones"
           icon={
@@ -55,7 +56,6 @@ export function Header({
               )}
             </span>
           }
-          className="rounded-full!"
         />
       </div>
     </header>
