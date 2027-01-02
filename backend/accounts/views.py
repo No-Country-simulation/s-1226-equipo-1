@@ -5,16 +5,33 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Invitation, User
 from .permissions import HasAppPermission, Permission
 from .serializers import (
+    EmailTokenObtainPairSerializer,
+    ErrorResponseSerializer,
     InvitationActivateSerializer,
     InvitationCreateSerializer,
+    LoginValidationErrorSerializer,
     UserAdminSerializer,
 )
+
+
+class LoginView(TokenObtainPairView):
+    @extend_schema(
+        responses={
+            200: EmailTokenObtainPairSerializer,
+            400: LoginValidationErrorSerializer,
+            401: ErrorResponseSerializer,
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
 
 
 class UserListView(generics.ListAPIView):
