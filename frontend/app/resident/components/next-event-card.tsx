@@ -21,11 +21,7 @@ export function NextEventCard() {
         <Button size="sm" className="w-full font-semibold">
           Ver convocatoria
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="w-full font-semibold"
-        >
+        <Button variant="secondary" size="sm" className="w-full font-semibold">
           Agregar al calendario
         </Button>
       </div>

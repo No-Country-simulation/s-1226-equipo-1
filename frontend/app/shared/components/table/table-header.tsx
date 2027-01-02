@@ -35,10 +35,10 @@ export function TableHeader<Row>({
                 column,
                 columnIndex,
                 columns.length,
-                showVerticalDividers
+                showVerticalDividers,
               ),
               getCellAlignClassName(column),
-              showHorizontalDividers && "border-b"
+              showHorizontalDividers && "border-b",
             )}
             style={getCellStyle(column)}
           >

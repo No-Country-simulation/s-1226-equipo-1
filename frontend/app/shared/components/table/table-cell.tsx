@@ -1,7 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import { buildClassName } from "../../utils/build-class-name.js";
 import { cellStyles } from "./cell-styles.js";
-import type { TableCellContext, TableCellPropsOverride, TableColumn } from "./types.js";
+import type {
+  TableCellContext,
+  TableCellPropsOverride,
+  TableColumn,
+} from "./types.js";
 import {
   getCellAlignClassName,
   getCellStyle,
@@ -54,10 +58,10 @@ export function TableCell<Row>({
           column,
           columnIndex,
           columnsCount,
-          showVerticalDividers
+          showVerticalDividers,
         ),
         getCellAlignClassName(column, cellProps),
-        cellProps?.className
+        cellProps?.className,
       )}
       style={getCellStyle(column, cellProps)}
     >
