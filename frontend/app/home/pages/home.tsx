@@ -11,7 +11,7 @@ import {
   UserCheck,
   UserPlus,
 } from "lucide-react";
-import { getSession } from "~/sessions.server";
+import { getSessionFromRequest } from "~/sessions.server";
 import type { Route } from "./+types/home";
 import { isUserRole } from "~/shared/auth/dashboard-path";
 import { BrandMark } from "~/shared/components/brand-mark";
@@ -30,7 +30,7 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const session = await getSession(request.headers.get("Cookie"));
+  const session = await getSessionFromRequest(request);
   return {
     isAuthenticated:
       session.has("refreshToken") && isUserRole(session.get("role")),
