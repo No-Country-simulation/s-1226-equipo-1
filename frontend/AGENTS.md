@@ -12,7 +12,8 @@ Ejecutar los comandos desde `frontend/`.
 ## Vistas y rutas
 
 - Cada vista es un archivo en `app/<dominio>/pages/`, en kebab-case y con el nombre de la vista en singular: `dashboard.tsx`, `login.tsx`. Su componente por defecto va en PascalCase (`Dashboard`, `Login`).
-- Los layouts van en `pages/` con el sufijo `-layout` (`protected-layout.tsx`) y solo dibujan `<Outlet />`.
+- Los layouts van en `pages/` con el sufijo `-layout` (`protected-layout.tsx`) y envuelven `<Outlet />`.
+- `protected-layout.tsx` es solo el middleware de autenticación: exporta `middleware`, `loader` y dibuja `<Outlet />`. No agrega estilos ni UI; el chrome de cada panel (header, menú lateral, SOS) va en un layout interno del dominio, como `resident/pages/resident-layout.tsx`.
 - Declarar cada vista en `app/routes.ts` apuntando a su archivo de `pages/`. Importar los tipos generados de la ruta desde `./+types/<archivo>`.
 - Cada vista exporta `meta` con su título y su descripción, en español: es lo que se ve en la pestaña del navegador y lo que leen los buscadores. El `meta` de la vista reemplaza (no se fusiona con) el de las rutas padre.
 
