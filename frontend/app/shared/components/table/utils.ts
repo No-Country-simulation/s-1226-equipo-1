@@ -12,7 +12,7 @@ import type {
 export function getRowKey<Row>(
   row: Row,
   rowIndex: number,
-  rowKey?: keyof Row | ((row: Row) => TableRowKey)
+  rowKey?: keyof Row | ((row: Row) => TableRowKey),
 ): TableRowKey {
   if (typeof rowKey === "function") {
     return rowKey(row);
@@ -27,7 +27,7 @@ export function getRowKey<Row>(
 
 export function getCellValue<Row>(
   row: Row,
-  accessor?: keyof Row | ((row: Row) => unknown)
+  accessor?: keyof Row | ((row: Row) => unknown),
 ): unknown {
   if (!accessor) {
     return undefined;
@@ -44,11 +44,11 @@ export function getColumnClassName<Row>(
   column: TableColumn<Row>,
   columnIndex: number,
   columnsCount: number,
-  showVerticalDividers: boolean
+  showVerticalDividers: boolean,
 ): string {
   return buildClassName(
     column.className,
-    showVerticalDividers && columnIndex < columnsCount - 1 && "border-r"
+    showVerticalDividers && columnIndex < columnsCount - 1 && "border-r",
   );
 }
 
@@ -66,7 +66,7 @@ const verticalAlignClasses: Record<TableVerticalAlign, string> = {
 
 export function getCellAlignClassName<Row>(
   column: TableColumn<Row>,
-  cellProps?: TableCellPropsOverride
+  cellProps?: TableCellPropsOverride,
 ): string {
   const align: TableHorizontalAlign =
     cellProps?.align ?? column.align ?? "left";
@@ -75,13 +75,13 @@ export function getCellAlignClassName<Row>(
 
   return buildClassName(
     horizontalAlignClasses[align],
-    verticalAlign && verticalAlignClasses[verticalAlign]
+    verticalAlign && verticalAlignClasses[verticalAlign],
   );
 }
 
 export function getCellStyle<Row>(
   column: TableColumn<Row>,
-  cellProps?: TableCellPropsOverride
+  cellProps?: TableCellPropsOverride,
 ): CSSProperties {
   return {
     width: column.width,

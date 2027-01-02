@@ -23,7 +23,7 @@ type TableFooterProps<Row> = Omit<
 
 function getFooterCellContent<Row>(
   column: TableColumn<Row>,
-  rows: Row[]
+  rows: Row[],
 ): ReactNode {
   if (typeof column.footer === "function") {
     return column.footer({ rows, column });
@@ -41,9 +41,7 @@ export function TableFooter<Row>({
   className,
   ...rest
 }: TableFooterProps<Row>) {
-  const hasColumnFooter = columns.some(
-    (column) => column.footer !== undefined
-  );
+  const hasColumnFooter = columns.some((column) => column.footer !== undefined);
 
   if (!hasColumnFooter && footer === undefined) {
     return null;
@@ -62,10 +60,10 @@ export function TableFooter<Row>({
                   column,
                   columnIndex,
                   columns.length,
-                  showVerticalDividers
+                  showVerticalDividers,
                 ),
                 getCellAlignClassName(column),
-                showHorizontalDividers && "border-t"
+                showHorizontalDividers && "border-t",
               )}
               style={getCellStyle(column)}
             >
@@ -77,9 +75,7 @@ export function TableFooter<Row>({
         <tr>
           <td
             colSpan={columns.length}
-            className={buildClassName(
-              showHorizontalDividers && "border-t"
-            )}
+            className={buildClassName(showHorizontalDividers && "border-t")}
           >
             {footer}
           </td>

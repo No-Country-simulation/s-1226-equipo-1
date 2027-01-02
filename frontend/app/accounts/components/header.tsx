@@ -33,9 +33,7 @@ export function Header({
             variant="surface"
             shape="round"
             size="xs"
-            icon={
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-            }
+            icon={<ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
             iconPosition="right"
           >
             {label}

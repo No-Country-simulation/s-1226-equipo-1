@@ -30,9 +30,7 @@ export function DesktopMenu({
           <h2 className="text-sm font-bold text-foreground leading-tight">
             Los Álamos
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Torre A · Depto 402
-          </p>
+          <p className="text-xs text-muted-foreground">Torre A · Depto 402</p>
         </div>
       </div>
 
@@ -55,9 +53,7 @@ export function DesktopMenu({
               <>
                 <span
                   className={
-                    isActive
-                      ? "text-primary"
-                      : "text-muted-foreground"
+                    isActive ? "text-primary" : "text-muted-foreground"
                   }
                 >
                   {item.icon}

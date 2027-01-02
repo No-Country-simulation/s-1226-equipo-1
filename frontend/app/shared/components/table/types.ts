@@ -53,9 +53,7 @@ export type TableProps<Row> = Omit<
   rowClassName?: string | ((row: Row, rowIndex: number) => string);
   rowStyle?: (row: Row, rowIndex: number) => CSSProperties;
 
-  getCellProps?: (
-    context: TableCellContext<Row>
-  ) => TableCellPropsOverride;
+  getCellProps?: (context: TableCellContext<Row>) => TableCellPropsOverride;
 
   showHeader?: boolean;
   showFooter?: boolean;
