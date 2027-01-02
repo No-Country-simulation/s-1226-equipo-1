@@ -1,4 +1,4 @@
-﻿import { apiClient } from "~/shared/api/client";
+import { apiClient } from "~/shared/api/client";
 import { authContext, authMiddleware, destroySession } from "~/sessions.server";
 import type { AuthSession } from "~/sessions.server";
 import type { Route } from "./+types/protected-layout";
@@ -16,7 +16,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
   try {
     const result = await apiClient.GET("/api/dashboard/", {
-      headers: { Authorization: "Bearer " + token },
+      headers: { Authorization: `Bearer ${token}` },
     });
     if (result.response.status === 401 || !result.data) return logout(session);
     const currentPath = new URL(request.url).pathname;
@@ -27,15 +27,10 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     ) {
       throw redirect("/admin/setup");
     }
-    return {
-      role: result.data.role as AppRole,
-      buildingLabel:
-        result.data.buildings.map((building) => building.name).join(" · ") ||
-        "Sin edificio asignado",
-    };
+    return { role: result.data.role };
   } catch (error) {
     if (error instanceof Response) throw error;
-    return { role: "unknown" as const, buildingLabel: "Servicio no disponible" };
+    return { role: "unknown" as const };
   }
 }
 
@@ -48,7 +43,7 @@ export async function action({ context }: Route.ActionArgs) {
         body: { refresh: refreshToken },
       });
     } catch {
-      // The local session is still cleared if the backend is unavailable.
+      // The server-side session is cleared even if the backend cannot be reached.
     }
   }
   return logout(session);
@@ -57,11 +52,11 @@ export async function action({ context }: Route.ActionArgs) {
 export default function ProtectedLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="min-h-screen bg-background">
-      <SidebarMenu role={loaderData.role} label={loaderData.buildingLabel} />
+      <SidebarMenu role={appRole(loaderData.role)} label="Ediflow" />
       <div className="pb-20 lg:pl-64 lg:pb-0">
         <Header
           title={"Ediflow · " + roleTitle(loaderData.role)}
-          label={loaderData.buildingLabel}
+          label={roleTitle(loaderData.role)}
           action={
             <Form method="post">
               <button
@@ -88,6 +83,18 @@ function roleTitle(role: string) {
       maintenance: "Mantenimiento",
     } as Record<string, string>
   )[role] ?? "Cuenta";
+}
+
+function appRole(role: string): AppRole {
+  if (
+    role === "admin" ||
+    role === "security" ||
+    role === "resident" ||
+    role === "maintenance"
+  ) {
+    return role;
+  }
+  return "unknown";
 }
 
 async function logout(session: AuthSession) {
