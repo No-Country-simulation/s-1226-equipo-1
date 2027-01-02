@@ -5,11 +5,13 @@ permissions:
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: ["main"]
 
 jobs:
   detect-changes:
     name: Detect changed apps (backend and/or frontend)
+    if: github.event.action != 'edited' || github.event.changes.base.ref.from != ''
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.detect.outputs.backend }}
@@ -112,6 +114,9 @@ jobs:
 
       - name: Lint frontend with ESLint
         run: npm run lint
+
+      - name: Check frontend formatting with Prettier
+        run: npm run format:check
 
   ci-summary:
     name: CI summary (fails if a job that ran failed or was cancelled)
