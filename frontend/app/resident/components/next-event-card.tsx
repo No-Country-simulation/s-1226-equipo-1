@@ -1,7 +1,12 @@
 import { Megaphone } from "lucide-react";
 import { Button } from "~/shared/components/button";
 
-export function NextEventCard() {
+type NextEventCardProps = {
+  title: string;
+  description: string;
+};
+
+export function NextEventCard({ title, description }: NextEventCardProps) {
   return (
     <div className="rounded-2xl bg-card border-2 border-agua/30 p-4 shadow-sm">
       <div className="flex items-start gap-3 mb-4">
@@ -9,12 +14,8 @@ export function NextEventCard() {
           <Megaphone className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-foreground">
-            Asamblea ordinaria · Jue 15 ene 19:00
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Salón de eventos
-          </p>
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
