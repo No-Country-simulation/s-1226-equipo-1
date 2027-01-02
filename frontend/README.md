@@ -46,7 +46,7 @@ Add `-- --fix` to apply the automatic fixes.
 
 ## Estructura
 
-El código de `app/` se organiza por dominio. Cada dominio se corresponde con el módulo del backend del mismo nombre cuando existe. Hoy están `accounts/` (login y layout de rutas protegidas), `home/` (página pública principal) y `residents/` (dashboard del residente); los próximos módulos seguirán el mismo criterio.
+El código de `app/` se organiza por dominio. Cada dominio se corresponde con el módulo del backend del mismo nombre cuando existe. Hoy están `accounts/` (login y layout de rutas protegidas), `home/` (página pública principal), `resident/` (dashboard del residente), `admin/` (dashboard de administración) y `security/` (dashboard de seguridad); los próximos módulos seguirán el mismo criterio.
 
 ```
 frontend/
@@ -56,7 +56,12 @@ frontend/
     │   └── pages/
     ├── home/            # Dominio de la página pública principal
     │   └── pages/
-    ├── residents/       # Dominio del residente
+    ├── resident/        # Dominio del residente
+    │   ├── components/
+    │   └── pages/
+    ├── admin/           # Dominio de administración
+    │   └── pages/
+    ├── security/        # Dominio de seguridad
     │   └── pages/
     ├── shared/          # Código general, usado por más de un dominio
     │   ├── api/         # Cliente de la API y tipos/zod generados desde openapi.yaml

@@ -49,6 +49,13 @@
   --color-semaforo-green-bg: #d8f8e2;
   --color-semaforo-green-text: #14743a;
 
+  /* Semáforo base (sólido, igual en ambos temas; bordes y puntos) */
+  --color-semaforo-red: #ff5a5f;
+  --color-semaforo-orange: #f2994a;
+  --color-semaforo-yellow: #ffcb2e;
+  --color-semaforo-blue: #4c8dff;
+  --color-semaforo-green: #2ed16b;
+
   /* Agrupación por módulos */
   --color-pasto: #a1c742;
   --color-pasto-soft: #eef7e3;
