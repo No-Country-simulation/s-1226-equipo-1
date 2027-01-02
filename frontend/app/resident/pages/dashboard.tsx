@@ -133,8 +133,14 @@ export function loader(): DashboardData {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { paymentIssue, notices, pendingTasks, quickAccesses, balance, nextEvent } =
-    loaderData;
+  const {
+    paymentIssue,
+    notices,
+    pendingTasks,
+    quickAccesses,
+    balance,
+    nextEvent,
+  } = loaderData;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6">
@@ -214,9 +220,7 @@ function DashboardLeftColumn({
                 title={task.title}
                 subtitle={task.subtitle}
                 icon={
-                  <Icon
-                    className={`w-5 h-5 ${accent.iconTextClassName}`}
-                  />
+                  <Icon className={`w-5 h-5 ${accent.iconTextClassName}`} />
                 }
                 iconClassName={accent.iconClassName}
                 className={accent.className}
@@ -276,9 +280,7 @@ function DashboardRightColumn({
                 key={access.label}
                 label={access.label}
                 icon={
-                  <Icon
-                    className={`w-5 h-5 ${accent.iconTextClassName}`}
-                  />
+                  <Icon className={`w-5 h-5 ${accent.iconTextClassName}`} />
                 }
                 iconClassName={accent.iconClassName}
                 className={accent.className}
