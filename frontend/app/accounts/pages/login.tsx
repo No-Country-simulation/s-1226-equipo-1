@@ -14,6 +14,7 @@ import {
 } from "~/sessions.server";
 import type { Route } from "./+types/login";
 import { apiClient } from "~/shared/api/client";
+import type { components } from "~/shared/api/schema";
 import { dashboardPathForRole, isUserRole } from "~/shared/auth/dashboard-path";
 import { zLoginRequest } from "~/shared/api/zod/zod.gen";
 import { data, redirect, useNavigation, useSubmit } from "react-router";
@@ -49,6 +50,21 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return redirect(dashboardPathForRole(role));
 }
+type LoginError =
+  | components["schemas"]["ErrorResponse"]
+  | components["schemas"]["LoginValidationError"];
+
+function loginErrorMessage(error: LoginError | undefined): string {
+  if (!error) {
+    return "No se pudo iniciar sesión. Intenta nuevamente.";
+  }
+  if ("detail" in error) {
+    return error.detail;
+  }
+  const fieldMessage = Object.values(error).flat().find(Boolean);
+  return fieldMessage ?? "Los datos ingresados no son válidos.";
+}
+
 export async function action({ request }: Route.ActionArgs) {
   const parsed = zLoginRequest.safeParse(await request.json());
   if (!parsed.success) {
@@ -62,13 +78,10 @@ export async function action({ request }: Route.ActionArgs) {
     body: parsed.data,
   });
 
-  if (result.response.status === 401) {
-    return data({ error: "Email o contraseña incorrectos." }, { status: 401 });
-  }
   if (!result.data) {
     return data(
-      { error: "No se pudo iniciar sesión. Intenta nuevamente." },
-      { status: 502 },
+      { error: loginErrorMessage(result.error) },
+      { status: result.response.status },
     );
   }
 
