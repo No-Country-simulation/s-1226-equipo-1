@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { getSession } from "~/sessions.server";
 import type { Route } from "./+types/home";
+import { isUserRole } from "~/shared/auth/dashboard-path";
 import { BrandMark } from "~/shared/components/brand-mark";
 import { Button } from "~/shared/components/button";
 import { buildClassName } from "~/shared/utils/build-class-name";
@@ -30,7 +31,10 @@ export function meta(): Route.MetaDescriptors {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await getSession(request.headers.get("Cookie"));
-  return { isAuthenticated: session.has("refreshToken") };
+  return {
+    isAuthenticated:
+      session.has("refreshToken") && isUserRole(session.get("role")),
+  };
 }
 
 const NAV_LINKS = [
@@ -210,7 +214,7 @@ function SiteHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
 
         <Button
           as="a"
-          href={isAuthenticated ? "/residents/dashboard" : "/login"}
+          href={isAuthenticated ? "/dashboard" : "/login"}
           size="md"
           className="w-auto shrink-0"
         >
@@ -272,7 +276,7 @@ function Hero({ isAuthenticated }: { isAuthenticated: boolean }) {
           <div className="mt-9 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-7">
             <Button
               as="a"
-              href={isAuthenticated ? "/residents/dashboard" : "/login"}
+              href={isAuthenticated ? "/dashboard" : "/login"}
               size="lg"
               icon={isAuthenticated ? <LayoutDashboard /> : <ArrowRight />}
               iconPosition="right"
@@ -581,7 +585,7 @@ function ClosingCta({ isAuthenticated }: { isAuthenticated: boolean }) {
         <div className="lg:col-span-4 lg:justify-self-end">
           <Button
             as="a"
-            href={isAuthenticated ? "/residents/dashboard" : "/login"}
+            href={isAuthenticated ? "/dashboard" : "/login"}
             variant="secondary"
             size="lg"
             icon={<ArrowRight />}

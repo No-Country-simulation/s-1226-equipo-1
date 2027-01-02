@@ -848,9 +848,12 @@ components:
         refresh:
           type: string
           readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
       required:
       - access
       - refresh
+      - role
     PatchedBuildingRequest:
       type: object
       properties:

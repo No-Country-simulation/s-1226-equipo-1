@@ -5,10 +5,12 @@ import {
 } from "react-router";
 import type { MiddlewareFunction } from "react-router";
 import { apiClient } from "~/shared/api/client";
+import { isUserRole, type UserRole } from "~/shared/auth/dashboard-path";
 
 export type SessionData = {
   accessToken: string;
   refreshToken: string;
+  role: UserRole;
 };
 
 const secret = process.env.SESSION_SECRET;
@@ -44,6 +46,12 @@ export const authMiddleware: MiddlewareFunction<Response> = async (
 
   if (!session.has("refreshToken")) {
     throw redirect("/login");
+  }
+
+  if (!isUserRole(session.get("role"))) {
+    throw redirect("/login", {
+      headers: { "Set-Cookie": await destroySession(session) },
+    });
   }
 
   let refreshed = false;

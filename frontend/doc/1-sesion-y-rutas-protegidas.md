@@ -4,13 +4,15 @@ Este documento explica cómo el frontend guarda la sesión en una cookie `httpOn
 
 ## Idea general
 
-- El login devuelve un `access` y un `refresh`.
-- El navegador nunca ve esos tokens desde JavaScript: el servidor de React Router los guarda en una cookie `__session` con `HttpOnly`.
+- El login devuelve un `access`, un `refresh` y el `role` del usuario.
+- El navegador nunca ve esos tokens desde JavaScript: el servidor de React Router los guarda, junto con el rol, en una cookie `__session` con `HttpOnly`.
 - Las pantallas privadas cuelgan de un layout que tiene `authMiddleware`.
 - Antes de cargar una pantalla privada, el middleware lee la cookie:
   - Si no hay sesión, redirige a `/login`.
+  - Si la sesión no tiene un rol válido (por ejemplo, una cookie anterior a esta versión), la borra y redirige a `/login`.
   - Si el `access` venció, lo renueva contra `/api/auth/refresh/`.
   - Si el refresh no sirve, borra la cookie y redirige a `/login`.
+- Cada dashboard declara además su guard de rol con `requireRole`: si la sesión es de otro rol, redirige al dashboard que le corresponde. Es solo UX: la autorización real la sigue haciendo el backend.
 
 ## 1. Configurar la cookie (`app/sessions.server.ts`)
 
@@ -58,12 +60,13 @@ Lo que hace el nuestro:
 
 1. Lee la sesión con `getSession(request.headers.get("Cookie"))`.
 2. Si no hay `refreshToken`, lanza `redirect("/login")`. Un `throw redirect(...)` corta todo: la pantalla no se ejecuta.
-3. Si el `accessToken` venció (lo mira localmente leyendo el `exp` del JWT), llama a `refreshTokens`.
+3. Si la sesión no tiene un `role` válido, la destruye y redirige a `/login`.
+4. Si el `accessToken` venció (lo mira localmente leyendo el `exp` del JWT), llama a `refreshTokens`.
    - Si la API devuelve tokens nuevos, actualiza la sesión y marca que hubo refresh.
    - Si el refresh falla, borra la cookie y redirige a `/login`.
-4. Guarda la sesión en `context` con `context.set(authContext, session)` para que la pantalla la pueda usar.
-5. Ejecuta la pantalla con `await next()`.
-6. Si hubo refresh, agrega el `Set-Cookie` nuevo a la respuesta para que el navegador guarde los tokens rotados.
+5. Guarda la sesión en `context` con `context.set(authContext, session)` para que la pantalla la pueda usar.
+6. Ejecuta la pantalla con `await next()`.
+7. Si hubo refresh, agrega el `Set-Cookie` nuevo a la respuesta para que el navegador guarde los tokens rotados.
 
 Los helpers del archivo son:
 
@@ -79,7 +82,10 @@ export default [
   route("login", "accounts/pages/login.tsx"),
   index("home/pages/home.tsx"),
   layout("accounts/pages/protected-layout.tsx", [
-    route("residents/dashboard", "residents/pages/dashboard.tsx"),
+    route("dashboard", "accounts/pages/dashboard-redirect.tsx"),
+    route("dashboard/admin", "admin/pages/dashboard.tsx"),
+    route("dashboard/resident", "resident/pages/dashboard.tsx"),
+    route("dashboard/security", "security/pages/dashboard.tsx"),
   ]),
 ] satisfies RouteConfig;
 ```
@@ -94,21 +100,33 @@ export default function ProtectedLayout() {
 }
 ```
 
-React Router ejecuta el middleware del padre y después la ruta hija. Por eso:
+React Router ejecuta el middleware del padre y después el de la ruta hija. Por eso:
 
-- Todo lo que está dentro del array del `layout` queda protegido automáticamente. Hoy es `residents/dashboard`.
+- Todo lo que está dentro del array del `layout` queda protegido automáticamente.
 - `login` y `home` están afuera, así que son públicas y el middleware no corre.
+
+`/dashboard` es una ruta sin pantalla: su `loader` redirige al dashboard del rol de la sesión y sirve como punto de entrada (por ejemplo, para el botón de la Home).
+
+Cada dashboard declara su propio guard con `requireRole`, que corre después de `authMiddleware` y antes de su `loader`:
+
+```ts
+import { requireRole } from "~/shared/auth/require-role.server";
+
+export const middleware: Route.MiddlewareFunction[] = [requireRole("admin")];
+```
+
+Si la sesión es de otro rol, `requireRole` redirige al dashboard que le corresponde; si falta el rol, a `/login`. El mapa rol → ruta está en `app/shared/auth/dashboard-path.ts`.
 
 Para agregar una pantalla privada nueva, alcanza con meterla en el array:
 
 ```ts
 layout("accounts/pages/protected-layout.tsx", [
-  route("residents/dashboard", "residents/pages/dashboard.tsx"),
-  route("residents/visitors", "residents/pages/visitors.tsx"),
+  route("dashboard/admin", "admin/pages/dashboard.tsx"),
+  route("dashboard/building", "admin/pages/building.tsx"),
 ]),
 ```
 
-Si se declara afuera del layout, queda pública. El layout también sirve para poner más adelante un encabezado o menú compartido de las pantallas privadas.
+Si la pantalla es solo para un rol, sumale su `middleware` con `requireRole`. Si se declara afuera del layout, queda pública. El layout también sirve para poner un encabezado o menú compartido de las pantallas privadas.
 
 ## 4. Usar la sesión en una pantalla privada
 
@@ -137,15 +155,17 @@ También funciona en un `action`. Fuera del layout protegido, `context.get(authC
 
 Es una ruta pública, sin layout. Maneja la sesión con su propio `loader` y `action`:
 
-- `loader`: si la cookie ya tiene `refreshToken`, redirige al dashboard para no mostrar el formulario a alguien que ya inició sesión.
-- `action`: valida email y contraseña, llama a `POST /api/auth/login/`, guarda `access` y `refresh` en la cookie con `commitSession` y redirige a `/residents/dashboard`.
+- `loader`: si la cookie ya tiene `refreshToken` y un rol válido, redirige al dashboard de ese rol para no mostrar el formulario a alguien que ya inició sesión. Si la cookie no tiene rol, la destruye y sigue en `/login`.
+- `action`: valida email y contraseña, llama a `POST /api/auth/login/`, guarda `access`, `refresh` y `role` en la cookie con `commitSession` y redirige al dashboard del rol.
 
-## Recorrido de una request a `/residents/dashboard`
+## Recorrido de una request a `/dashboard/resident`
 
 | Situación                         | Resultado                                                        |
 | --------------------------------- | ---------------------------------------------------------------- |
 | Sin cookie o sin `refreshToken`   | `302` a `/login`                                                 |
-| Access vigente                    | `200` con la pantalla                                            |
+| Cookie sin `role` válido          | Borra la cookie y devuelve `302` a `/login`                      |
+| Access vigente y rol `resident`   | `200` con la pantalla                                            |
+| Access vigente y otro rol         | `302` al dashboard de ese rol                                    |
 | Access vencido y refresh válido   | Llama a `/api/auth/refresh/`, devuelve `200` con cookie renovada |
 | Access vencido y refresh inválido | Borra la cookie y devuelve `302` a `/login`                      |
 
@@ -153,10 +173,11 @@ Es una ruta pública, sin layout. Maneja la sesión con su propio `loader` y `ac
 
 1. Tener `frontend/.env` con `SESSION_SECRET` (`cp .env.example .env`).
 2. Levantar el backend (`uv run python manage.py runserver` desde `backend/`) y el frontend (`npm run dev` desde `frontend/`).
-3. En una ventana de incógnito, abrir `/residents/dashboard`: redirige a `/login`.
-4. Iniciar sesión con un usuario activo: vuelve al dashboard. En DevTools, la cookie `__session` aparece con `HttpOnly`.
-5. Esperar a que venza el access (5 minutos) y recargar el dashboard: la pantalla sigue funcionando y la respuesta trae un `Set-Cookie` nuevo.
-6. Si el refresh no es válido, la próxima visita redirige a `/login` y la cookie queda borrada.
+3. En una ventana de incógnito, abrir `/dashboard/resident`: redirige a `/login`.
+4. Iniciar sesión con un usuario activo: vuelve al dashboard de su rol. En DevTools, la cookie `__session` aparece con `HttpOnly`.
+5. Entrar a `/dashboard/admin` con un usuario `resident`: redirige a `/dashboard/resident`.
+6. Esperar a que venza el access (5 minutos) y recargar el dashboard: la pantalla sigue funcionando y la respuesta trae un `Set-Cookie` nuevo.
+7. Si el refresh no es válido, la próxima visita redirige a `/login` y la cookie queda borrada.
 
 Chequeos automáticos desde `frontend/`:
 
@@ -169,5 +190,4 @@ npm run build
 ## Pendientes y fuera de alcance
 
 - Cerrar sesión: issue #90.
-- Contenido de Home y botón según la sesión: issue #91.
-- Redirigir según el rol: fuera de alcance por ahora.
+- Contenido real de cada dashboard: fuera de alcance de este cambio; hoy son placeholders.

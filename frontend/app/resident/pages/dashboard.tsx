@@ -1,3 +1,4 @@
+import { requireRole } from "~/shared/auth/require-role.server";
 import type { Route } from "./+types/dashboard";
 import {
   Calendar,
@@ -11,12 +12,12 @@ import { Button } from "~/shared/components/button";
 import {
   PendingTaskCard,
   type PendingTask,
-} from "~/residents/components/pending-task-card";
+} from "~/resident/components/pending-task-card";
 import {
   QuickAccessCard,
   type QuickAccess,
-} from "~/residents/components/quick-access-card";
-import { NextEventCard } from "~/residents/components/next-event-card";
+} from "~/resident/components/quick-access-card";
+import { NextEventCard } from "~/resident/components/next-event-card";
 
 export function meta(): Route.MetaDescriptors {
   return [
@@ -26,6 +27,12 @@ export function meta(): Route.MetaDescriptors {
       content: "Consulta el resumen de tu edificio y tu comunidad en Ediflow.",
     },
   ];
+}
+
+export const middleware: Route.MiddlewareFunction[] = [requireRole("resident")];
+
+export function loader() {
+  return null;
 }
 
 const pendientes: PendingTask[] = [
