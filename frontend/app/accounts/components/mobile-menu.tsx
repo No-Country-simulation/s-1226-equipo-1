@@ -47,20 +47,14 @@ function MobileMenuLink({ item }: { item: NavItem }) {
             <span className="absolute -top-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
           )}
           <span
-            className={
-              isActive
-                ? "text-foreground"
-                : "text-muted-foreground"
-            }
+            className={isActive ? "text-foreground" : "text-muted-foreground"}
           >
             {item.icon}
           </span>
           <span
             className={buildClassName(
               "text-[11px] font-medium",
-              isActive
-                ? "text-foreground"
-                : "text-muted-foreground",
+              isActive ? "text-foreground" : "text-muted-foreground",
             )}
           >
             {item.mobileLabel}

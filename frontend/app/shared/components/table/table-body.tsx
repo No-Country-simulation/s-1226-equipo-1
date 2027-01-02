@@ -66,7 +66,7 @@ export function TableBody<Row>({
               hoverable && "hover:bg-gray-50",
               showHorizontalDividers &&
                 rowIndex < data.length - 1 &&
-                "border-b"
+                "border-b",
             )}
             style={rowStyle?.(row, rowIndex)}
           />

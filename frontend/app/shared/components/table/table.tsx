@@ -44,9 +44,7 @@ export function Table<Row>({
   emptyClassName,
   ...tableProps
 }: TableProps<Row>) {
-  const hasColumnFooter = columns.some(
-    (column) => column.footer !== undefined
-  );
+  const hasColumnFooter = columns.some((column) => column.footer !== undefined);
 
   const hasData = data.length > 0;
 

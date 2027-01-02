@@ -211,9 +211,7 @@ function DashboardRightColumn() {
             <Calendar className="w-3.5 h-3.5" />
             Fecha límite: 25 dic
           </span>
-          <span className="text-xs text-muted-foreground">
-            Pago total
-          </span>
+          <span className="text-xs text-muted-foreground">Pago total</span>
         </div>
       </div>
 
