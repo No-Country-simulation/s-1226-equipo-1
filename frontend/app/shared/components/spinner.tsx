@@ -2,7 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import type { ComponentProps } from "react";
 import { buildClassName } from "../utils/build-class-name.js";
 
-export type SpinnerSize = "sm" | "md" | "lg";
+export type SpinnerSize = "xs" | "sm" | "md" | "lg";
 
 export interface SpinnerProps extends Omit<
   ComponentProps<typeof LoaderCircle>,
@@ -13,6 +13,7 @@ export interface SpinnerProps extends Omit<
 }
 
 const sizeClasses: Record<SpinnerSize, string> = {
+  xs: "size-3",
   sm: "size-4",
   md: "size-6",
   lg: "size-8",
