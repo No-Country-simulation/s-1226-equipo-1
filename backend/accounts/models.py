@@ -82,6 +82,7 @@ class Invitation(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -120,19 +121,25 @@ class AccessRequest(models.Model):
         max_length=20, choices=Status.choices, default=Status.PENDING
     )
     reviewed_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL,
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="reviewed_access_requests",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     invitation = models.OneToOneField(
-        Invitation, null=True, blank=True, on_delete=models.SET_NULL,
+        Invitation,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="access_request",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at", "-pk"]
-        constraints = [
+        ordering: ClassVar = ["-created_at", "-pk"]
+        constraints: ClassVar = [
             models.UniqueConstraint(
                 Lower("email"),
                 Lower("building_name"),
@@ -140,3 +147,6 @@ class AccessRequest(models.Model):
                 name="accounts_pending_access_request_unique",
             )
         ]
+
+    def __str__(self):
+        return f"{self.full_name} ({self.email})"

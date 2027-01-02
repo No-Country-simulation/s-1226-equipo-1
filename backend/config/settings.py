@@ -216,6 +216,7 @@ SPECTACULAR_SETTINGS = {
         "MaintenanceTicketStatusEnum": "maintenance.models.MaintenanceTicket.Status",
         "TicketHistoryVisibilityEnum": "maintenance.models.TicketHistory.Visibility",
         "UserRoleEnum": "accounts.models.Role",
+        "AccessRequestStatusEnum": "accounts.models.AccessRequest.Status",
     },
 }
 

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/access-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["access_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access/authorizations/": {
         parameters: {
             query?: never;
@@ -84,6 +100,38 @@ export interface paths {
         put?: never;
         /** @description Building access is the current scope; unit membership is a future hook. */
         post: operations["access_records_check_in_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/access-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_access_requests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/access-requests/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_access_requests_review_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -295,9 +343,41 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["invitations_list"];
         put?: never;
         post: operations["invitations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["invitations_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/{id}/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invitations_resend_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +702,86 @@ export interface components {
             readonly checked_out_by_name: string | null;
             readonly status: string;
         };
+        AccessRequestAdmin: {
+            readonly id: number;
+            full_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            building_name: string;
+            unit_label?: string;
+            requested_role: components["schemas"]["RequestedRoleEnum"];
+            message?: string;
+            status?: components["schemas"]["AccessRequestStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** Format: email */
+            readonly reviewed_by_email: string;
+            readonly invitation_id: number | null;
+        };
+        AccessRequestCreate: {
+            full_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            building_name: string;
+            unit_label?: string;
+            requested_role: components["schemas"]["RequestedRoleEnum"];
+            message?: string;
+        };
+        AccessRequestCreateRequest: {
+            full_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            building_name: string;
+            unit_label?: string;
+            requested_role: components["schemas"]["RequestedRoleEnum"];
+            message?: string;
+        };
+        AccessRequestReviewRequest: {
+            status: components["schemas"]["AccessRequestReviewStatusEnum"];
+            building?: number;
+            unit?: number;
+        };
+        AccessRequestReviewResult: {
+            readonly id: number;
+            full_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            building_name: string;
+            unit_label?: string;
+            requested_role: components["schemas"]["RequestedRoleEnum"];
+            message?: string;
+            status?: components["schemas"]["AccessRequestStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** Format: email */
+            readonly reviewed_by_email: string;
+            readonly invitation_id: number | null;
+            /** Format: uri */
+            activation_url?: string;
+            email_sent?: boolean;
+            detail?: string;
+        };
+        /**
+         * @description * `approved` - approved
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        AccessRequestReviewStatusEnum: "approved" | "rejected";
+        /**
+         * @description * `pending` - Pending
+         *     * `approved` - Approved
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        AccessRequestStatusEnum: "pending" | "approved" | "rejected";
         Building: {
             readonly id: number;
             name: string;
@@ -747,19 +907,42 @@ export interface components {
             /** Contraseña */
             password: string;
         };
-        InvitationCreate: {
+        InvitationAdmin: {
+            readonly id: number;
             /** Format: email */
             email: string;
             role: components["schemas"]["UserRoleEnum"];
-            buildings?: number[];
-            units?: number[];
+            readonly buildings: number[];
+            readonly units: number[];
+            readonly status: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            used_at?: string | null;
+            /** Format: date-time */
+            revoked_at?: string | null;
         };
         InvitationCreateRequest: {
             /** Format: email */
             email: string;
             role: components["schemas"]["UserRoleEnum"];
+            relationship_type?: components["schemas"]["RelationshipTypeEnum"];
             buildings?: number[];
             units?: number[];
+        };
+        InvitationLinkResponse: {
+            id: number;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["UserRoleEnum"];
+            /** Format: uri */
+            activation_url: string;
+            /** Format: date-time */
+            expires_at: string;
+            email_sent: boolean;
+            detail: string;
         };
         LoginRequest: {
             email: string;
@@ -959,11 +1142,19 @@ export interface components {
             name?: string;
         };
         /**
-         * @description * `owner` - Owner
-         *     * `resident` - Resident
+         * @description * `resident` - Resident
+         *     * `owner` - Owner
          * @enum {string}
          */
-        RelationshipTypeEnum: "owner" | "resident";
+        RelationshipTypeEnum: "resident" | "owner";
+        /**
+         * @description * `resident` - Resident
+         *     * `owner` - Owner
+         *     * `security` - Reception / security
+         *     * `maintenance` - Maintenance
+         * @enum {string}
+         */
+        RequestedRoleEnum: "resident" | "owner" | "security" | "maintenance";
         TicketAssignmentRequest: {
             assigned_to?: number;
             assignee_name?: string;
@@ -1082,6 +1273,31 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    access_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccessRequestCreateRequest"];
+                "multipart/form-data": components["schemas"]["AccessRequestCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestCreate"];
+                };
+            };
+        };
+    };
     access_authorizations_list: {
         parameters: {
             query?: {
@@ -1236,6 +1452,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessRecord"];
+                };
+            };
+        };
+    };
+    admin_access_requests_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestAdmin"][];
+                };
+            };
+        };
+    };
+    admin_access_requests_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestReviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccessRequestReviewRequest"];
+                "multipart/form-data": components["schemas"]["AccessRequestReviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestReviewResult"];
                 };
             };
         };
@@ -1655,6 +1917,25 @@ export interface operations {
             };
         };
     };
+    invitations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationAdmin"][];
+                };
+            };
+        };
+    };
     invitations_create: {
         parameters: {
             query?: never;
@@ -1675,7 +1956,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationCreate"];
+                    "application/json": components["schemas"]["InvitationLinkResponse"];
+                };
+            };
+        };
+    };
+    invitations_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invitations_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationLinkResponse"];
                 };
             };
         };

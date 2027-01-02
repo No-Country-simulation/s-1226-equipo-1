@@ -20,9 +20,17 @@ type Building = components["schemas"]["Building"];
 type Unit = components["schemas"]["Unit"];
 type Role = components["schemas"]["UserRoleEnum"];
 type UnitAssignment = components["schemas"]["UnitResidentAssignment"];
+type Invitation = components["schemas"]["InvitationAdmin"];
+type InvitationLink = components["schemas"]["InvitationLinkResponse"];
 type RelationshipType = components["schemas"]["RelationshipTypeEnum"];
 type PageData =
-  | { kind: "success"; users: User[]; buildings: Building[]; units: Unit[] }
+  | {
+      kind: "success";
+      users: User[];
+      buildings: Building[];
+      units: Unit[];
+      invitations: Invitation[];
+    }
   | { kind: "forbidden" }
   | { kind: "error" };
 
@@ -55,16 +63,18 @@ export async function loader({
     const options = {
       headers: { Authorization: `Bearer ${accessToken}` },
     };
-    const [usersResult, buildingsResult, unitsResult] = await Promise.all([
+    const [usersResult, buildingsResult, unitsResult, invitationsResult] = await Promise.all([
       apiClient.GET("/api/users/", options),
       apiClient.GET("/api/buildings/", options),
       apiClient.GET("/api/units/", options),
+      apiClient.GET("/api/invitations/", options),
     ]);
 
     if (
       usersResult.response.status === 401 ||
       buildingsResult.response.status === 401 ||
       unitsResult.response.status === 401
+      || invitationsResult.response.status === 401
     ) {
       throw redirect("/login", {
         headers: { "Set-Cookie": await destroySession(session) },
@@ -74,10 +84,11 @@ export async function loader({
       usersResult.response.status === 403 ||
       buildingsResult.response.status === 403 ||
       unitsResult.response.status === 403
+      || invitationsResult.response.status === 403
     ) {
       return { kind: "forbidden" };
     }
-    if (!usersResult.data || !buildingsResult.data || !unitsResult.data) {
+    if (!usersResult.data || !buildingsResult.data || !unitsResult.data || !invitationsResult.data) {
       return { kind: "error" };
     }
 
@@ -101,6 +112,7 @@ export async function loader({
           : usersResult.data,
       buildings: buildingsResult.data,
       units: unitsResult.data,
+      invitations: invitationsResult.data,
     };
   } catch (error) {
     if (error instanceof Response) throw error;
@@ -157,11 +169,42 @@ export async function action({ request, context }: Route.ActionArgs) {
           { status: result.response.status },
         );
       }
+      if (result.data) {
+        return data({ kind: "success", message: result.data.detail, invitationLink: result.data });
+      }
+      return data({ kind: "error", message: "La API no devolviÃ³ el enlace de activaciÃ³n." }, { status: 502 });
       return data({
         kind: "success",
         message:
           "La invitación fue procesada. La entrega del correo depende de la configuración SMTP del backend.",
       });
+    }
+
+    if (intent === "resend-invitation") {
+      const id = Number(form.get("invitationId"));
+      if (!Number.isInteger(id) || id < 1) {
+        return data({ kind: "error", message: "La invitaciÃ³n no es vÃ¡lida." }, { status: 400 });
+      }
+      const result = await apiClient.POST("/api/invitations/{id}/resend/", {
+        params: { path: { id } }, headers,
+      });
+      if (result.response.status === 401) return logout(session);
+      if (!result.response.ok) return data({ kind: "error", message: explainApiError(result.error, "No se pudo renovar la invitaciÃ³n.") }, { status: result.response.status });
+      if (!result.data) return data({ kind: "error", message: "La API no devolviÃ³ el enlace de activaciÃ³n." }, { status: 502 });
+      return data({ kind: "success", message: result.data.detail, invitationLink: result.data });
+    }
+
+    if (intent === "revoke-invitation") {
+      const id = Number(form.get("invitationId"));
+      if (!Number.isInteger(id) || id < 1) {
+        return data({ kind: "error", message: "La invitaciÃ³n no es vÃ¡lida." }, { status: 400 });
+      }
+      const result = await apiClient.DELETE("/api/invitations/{id}/", {
+        params: { path: { id } }, headers,
+      });
+      if (result.response.status === 401) return logout(session);
+      if (!result.response.ok) return data({ kind: "error", message: explainApiError(result.error, "No se pudo revocar la invitaciÃ³n.") }, { status: result.response.status });
+      return data({ kind: "success", message: "La invitaciÃ³n fue revocada." });
     }
 
     if (intent === "update-user") {
@@ -231,6 +274,9 @@ export default function AdminUsers({
   const navigation = useNavigation();
   const revalidator = useRevalidator();
   const [inviteBuildings, setInviteBuildings] = useState<number[]>([]);
+  const [inviteRole, setInviteRole] = useState<(typeof inviteRoles)[number]>("resident");
+  const [copiedInvitationId, setCopiedInvitationId] = useState<number | null>(null);
+  const invitationLink = actionData ? readInvitationLink(actionData) : undefined;
 
   if (loaderData.kind === "forbidden") {
     return (
@@ -266,7 +312,7 @@ export default function AdminUsers({
     );
   }
 
-  const { users, buildings, units } = loaderData;
+  const { users, buildings, units, invitations } = loaderData;
   const busy = navigation.state === "submitting";
   const unitLabels = new Map(
     units.map((unit) => [unit.id, unitLabel(unit, buildings)]),
@@ -328,6 +374,7 @@ export default function AdminUsers({
                   required
                   className={inputClass}
                   defaultValue="resident"
+                  onChange={(event) => setInviteRole(event.target.value as (typeof inviteRoles)[number])}
                 >
                   {inviteRoles.map((role) => (
                     <option key={role} value={role}>
@@ -343,6 +390,7 @@ export default function AdminUsers({
               selectedBuildings={inviteBuildings}
               onBuildingChange={setInviteBuildings}
               unitLabels={unitLabels}
+              showUnits={inviteRole === "resident"}
             />
             <Button type="submit" loading={busy} disabled={busy}>
               Crear invitación
@@ -354,6 +402,50 @@ export default function AdminUsers({
           </Form>
         )}
       </Card>
+
+      {actionData?.kind === "success" && invitationLink && (
+        <Card header={<h2 className="text-lg font-semibold">Enlace de activaciÃ³n</h2>} className="border border-border shadow-sm" headerClassName="px-5 py-4" bodyClassName="grid gap-3 p-5">
+          <p className="text-sm">{actionData.message}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input aria-label="Enlace de activaciÃ³n" readOnly value={invitationLink.activation_url} className={`${inputClass} min-w-0 flex-1`} />
+            <Button type="button" variant="outline" onClick={async () => {
+              await navigator.clipboard.writeText(invitationLink.activation_url);
+              setCopiedInvitationId(invitationLink.id);
+            }}>
+              {copiedInvitationId === invitationLink.id ? "Copiado" : "Copiar enlace"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Vence: {new Date(invitationLink.expires_at).toLocaleString()}</p>
+        </Card>
+      )}
+
+      <section className="grid gap-4" aria-labelledby="invitations-heading">
+        <h2 id="invitations-heading" className="text-lg font-semibold">Invitaciones</h2>
+        {invitations.length === 0 ? (
+          <p className="rounded-lg border border-border p-5 text-sm text-muted-foreground">No hay invitaciones en tus edificios asignados.</p>
+        ) : invitations.map((invitation) => (
+          <Card key={invitation.id} className="border border-border shadow-sm" bodyClassName="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div>
+              <h3 className="font-semibold">{invitation.email}</h3>
+              <p className="text-sm text-muted-foreground">{roleLabels[invitation.role]} · {invitation.status} · vence {new Date(invitation.expires_at).toLocaleString()}</p>
+            </div>
+            {["pending", "expired"].includes(invitation.status) && (
+              <div className="flex flex-wrap gap-2">
+                <Form method="post">
+                  <input type="hidden" name="intent" value="resend-invitation" />
+                  <input type="hidden" name="invitationId" value={invitation.id} />
+                  <Button type="submit" variant="outline" loading={busy} disabled={busy}>Renovar enlace</Button>
+                </Form>
+                <Form method="post">
+                  <input type="hidden" name="intent" value="revoke-invitation" />
+                  <input type="hidden" name="invitationId" value={invitation.id} />
+                  <Button type="submit" variant="outline" loading={busy} disabled={busy}>Revocar</Button>
+                </Form>
+              </div>
+            )}
+          </Card>
+        ))}
+      </section>
 
       <section className="grid gap-4" aria-labelledby="users-heading">
         <h2 id="users-heading" className="text-lg font-semibold">
@@ -423,6 +515,7 @@ function AssignmentChoices({
   initialUnits = [],
   onBuildingChange,
   unitLabels,
+  showUnits = true,
 }: {
   buildings: Building[];
   units: Unit[];
@@ -430,6 +523,7 @@ function AssignmentChoices({
   initialUnits?: number[];
   onBuildingChange?: (ids: number[]) => void;
   unitLabels: Map<number, string>;
+  showUnits?: boolean;
 }) {
   const [currentBuildings, setCurrentBuildings] = useState(selectedBuildings);
   const [selectedUnits, setSelectedUnits] = useState(initialUnits);
@@ -464,7 +558,7 @@ function AssignmentChoices({
           </label>
         ))}
       </fieldset>
-      <fieldset className="grid content-start gap-2">
+      {showUnits && <fieldset className="grid content-start gap-2">
         <legend className="mb-1 text-sm font-semibold">
           Unidades asignadas
         </legend>
@@ -493,7 +587,7 @@ function AssignmentChoices({
             </label>
           ))
         )}
-      </fieldset>
+      </fieldset>}
     </div>
   );
 }
@@ -651,6 +745,26 @@ function readIds(form: FormData, field: string) {
     .getAll(field)
     .map((value) => Number(value))
     .filter((id) => Number.isInteger(id) && id > 0);
+}
+
+function readInvitationLink(value: unknown): InvitationLink | undefined {
+  if (!value || typeof value !== "object" || !("invitationLink" in value)) {
+    return undefined;
+  }
+  const link = value.invitationLink;
+  if (
+    !link ||
+    typeof link !== "object" ||
+    !("activation_url" in link) ||
+    typeof link.activation_url !== "string" ||
+    !("id" in link) ||
+    typeof link.id !== "number" ||
+    !("expires_at" in link) ||
+    typeof link.expires_at !== "string"
+  ) {
+    return undefined;
+  }
+  return link as InvitationLink;
 }
 
 function readUnitRelationships(form: FormData): UnitAssignment[] | undefined {

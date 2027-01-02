@@ -73,6 +73,9 @@ export async function action({ context, request }: Route.ActionArgs) {
       body: JSON.stringify(body),
     });
     const result = await response.json();
+    if (response.ok && typeof result.activation_url === "string") {
+      return { success: result.detail || "La solicitud se procesó correctamente.", activationUrl: result.activation_url };
+    }
     if (!response.ok) return data({ error: result.detail || "No se pudo procesar la solicitud." }, { status: response.status });
     return { success: "La solicitud se procesó correctamente." };
   } catch {
@@ -93,6 +96,17 @@ export default function AdminAccessRequests({ loaderData, actionData }: Route.Co
       </header>
       {actionData && "error" in actionData && <p role="alert" className="text-sm text-destructive">{actionData.error}</p>}
       {actionData && "success" in actionData && <p role="status" className="text-sm text-foreground">{actionData.success}</p>}
+      {actionData && "activationUrl" in actionData && typeof actionData.activationUrl === "string" && (
+        <Card className="grid gap-3">
+          <label className="grid gap-1 text-sm font-medium">
+            Enlace de activación
+            <input readOnly value={actionData.activationUrl} className="min-h-10 rounded-lg border border-border bg-background px-3" />
+          </label>
+          <Button type="button" variant="outline" className="justify-self-start" onClick={() => navigator.clipboard.writeText(actionData.activationUrl as string)}>
+            Copiar enlace
+          </Button>
+        </Card>
+      )}
       {loaderData.requests.length === 0 ? (
         <Card><p className="text-muted-foreground">No hay solicitudes para tus edificios.</p></Card>
       ) : loaderData.requests.map((request) => (

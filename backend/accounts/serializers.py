@@ -279,6 +279,17 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
         model = Invitation
         fields: ClassVar = ["email", "role", "relationship_type", "buildings", "units"]
 
+    def validate_role(self, value):
+        if value not in {
+            User.Role.RESIDENT,
+            User.Role.SECURITY,
+            User.Role.MAINTENANCE,
+        }:
+            raise serializers.ValidationError(
+                "Solo se puede invitar a residentes, seguridad o mantenimiento."
+            )
+        return value
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
@@ -290,10 +301,24 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
             )
 
     def validate(self, attrs):
+        buildings = attrs.get("buildings", [])
+        units = attrs.get("units", [])
+        if not buildings:
+            raise serializers.ValidationError(
+                {"buildings": "Asigna al menos un edificio a la invitación."}
+            )
+        if attrs["role"] == User.Role.RESIDENT and not units:
+            raise serializers.ValidationError(
+                {"units": "Asigna al menos una unidad a la persona residente."}
+            )
+        if attrs["role"] != User.Role.RESIDENT and units:
+            raise serializers.ValidationError(
+                {"units": "Solo las invitaciones de residentes admiten unidades."}
+            )
         if "buildings" in attrs or "units" in attrs:
             validate_assignment_scope(
-                attrs.get("buildings", []),
-                attrs.get("units", []),
+                buildings,
+                units,
                 self.context["request"].user.buildings.values_list("pk", flat=True),
             )
         return attrs
@@ -301,7 +326,76 @@ class InvitationCreateSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError(EMAIL_TAKEN_MESSAGE)
+        if Invitation.objects.filter(
+            email__iexact=value,
+            used_at__isnull=True,
+            revoked_at__isnull=True,
+            expires_at__gt=timezone.now(),
+        ).exists():
+            raise serializers.ValidationError(
+                "Ya existe una invitación vigente para ese correo."
+            )
         return value
+
+
+class InvitationAdminSerializer(serializers.ModelSerializer):
+    buildings = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    units = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    status = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invitation
+        fields: ClassVar = [
+            "id",
+            "email",
+            "role",
+            "buildings",
+            "units",
+            "status",
+            "created_at",
+            "expires_at",
+            "used_at",
+            "revoked_at",
+        ]
+
+    def get_status(self, invitation) -> str:
+        if invitation.revoked_at is not None:
+            return "revoked"
+        if invitation.used_at is not None:
+            return "used"
+        if invitation.expires_at <= timezone.now():
+            return "expired"
+        if getattr(invitation, "has_newer_invitation", False):
+            return "replaced"
+        return "pending"
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return representation
+        allowed_buildings = request.user.buildings.all()
+        representation["buildings"] = list(
+            instance.buildings.filter(pk__in=allowed_buildings)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        representation["units"] = list(
+            instance.units.filter(building__in=allowed_buildings)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        return representation
+
+
+class InvitationLinkResponseSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    email = serializers.EmailField()
+    role = serializers.ChoiceField(choices=User.Role.choices)
+    activation_url = serializers.URLField()
+    expires_at = serializers.DateTimeField()
+    email_sent = serializers.BooleanField()
+    detail = serializers.CharField()
 
 
 class UsernameField(serializers.CharField):
@@ -340,6 +434,8 @@ class InvitationActivateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"token": "La invitación no es válida."})
         if invitation.used_at is not None:
             raise serializers.ValidationError({"token": "La invitación ya fue usada."})
+        if invitation.revoked_at is not None:
+            raise serializers.ValidationError({"token": "La invitación fue revocada."})
         if invitation.expires_at <= timezone.now():
             raise serializers.ValidationError({"token": "La invitación venció."})
 
@@ -483,6 +579,20 @@ class AccessRequestAdminSerializer(serializers.ModelSerializer):
             "reviewed_at",
             "reviewed_by_email",
             "invitation_id",
+        ]
+
+
+class AccessRequestReviewResultSerializer(AccessRequestAdminSerializer):
+    activation_url = serializers.URLField(required=False)
+    email_sent = serializers.BooleanField(required=False)
+    detail = serializers.CharField(required=False)
+
+    class Meta(AccessRequestAdminSerializer.Meta):
+        fields: ClassVar = [
+            *AccessRequestAdminSerializer.Meta.fields,
+            "activation_url",
+            "email_sent",
+            "detail",
         ]
 
 

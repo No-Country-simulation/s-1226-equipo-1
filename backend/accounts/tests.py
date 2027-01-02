@@ -1114,7 +1114,12 @@ class InvitationCreateEndpointTests(TestCase):
         self.addCleanup(smtp_configured.stop)
 
     def invite(self, **payload):
-        data = {"email": "nuevo@example.com", "role": User.Role.RESIDENT}
+        data = {
+            "email": "nuevo@example.com",
+            "role": User.Role.RESIDENT,
+            "buildings": [self.tower_a.pk],
+            "units": [self.unit_a.pk],
+        }
         data.update(payload)
         return self.client.post(reverse("invitation-create"), data, format="json")
 
@@ -1185,6 +1190,7 @@ class InvitationCreateEndpointTests(TestCase):
             email="technician@example.com",
             role=User.Role.MAINTENANCE,
             buildings=[self.tower_a.pk],
+            units=[],
         )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
@@ -1207,6 +1213,7 @@ class InvitationCreateEndpointTests(TestCase):
                     email=f"{role}@example.com",
                     role=role,
                     buildings=[self.tower_a.pk],
+                    units=[self.unit_a.pk] if role == User.Role.RESIDENT else [],
                 )
 
                 self.assertEqual(
@@ -1218,7 +1225,9 @@ class InvitationCreateEndpointTests(TestCase):
                 self.assertEqual(invitation.role, role)
                 self.assertEqual(list(invitation.buildings.all()), [self.tower_a])
 
-    def test_response_does_not_expose_token_or_expiry(self):
+    def test_authenticated_admin_receives_manual_activation_link_without_token_storage(
+        self,
+    ):
         self.client.force_authenticate(user=self.admin)
 
         response = self.invite()
@@ -1226,7 +1235,22 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(
             set(response.json()),
-            {"email", "role", "relationship_type", "buildings", "units"},
+            {
+                "id",
+                "email",
+                "role",
+                "activation_url",
+                "expires_at",
+                "email_sent",
+                "detail",
+            },
+        )
+        self.assertTrue(response.json()["email_sent"])
+        self.assertIn("token=", response.json()["activation_url"])
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertNotIn(
+            response.json()["activation_url"].split("token=")[1],
+            Invitation.objects.get().token_hash,
         )
 
     def test_each_invitation_gets_a_distinct_token(self):
@@ -1241,26 +1265,24 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(Invitation.objects.count(), 2)
         self.assertEqual(Invitation.objects.values("token_hash").distinct().count(), 2)
 
-    def test_failed_email_send_rolls_back_new_invitation_and_keeps_previous_valid(self):
+    def test_failed_email_send_keeps_invitation_and_returns_manual_link(self):
         self.client.force_authenticate(user=self.admin)
-        self.assertEqual(self.invite().status_code, status.HTTP_201_CREATED)
-        old_token = self.token_from_last_email()
-        old_invitation = Invitation.objects.get()
         self.client.raise_request_exception = False
 
         with patch("accounts.views.send_mail", side_effect=OSError("SMTP unavailable")):
-            response = self.invite(email="Nuevo@Example.com", role=User.Role.ADMIN)
+            response = self.invite(email="nuevo@example.com")
 
-        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertEqual(
-            list(Invitation.objects.values_list("pk", flat=True)), [old_invitation.pk]
-        )
-        self.assertEqual(Invitation.objects.get().token_hash, old_invitation.token_hash)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertFalse(response.json()["email_sent"])
+        self.assertIn("Comparte manualmente", response.json()["detail"])
+        invitation = Invitation.objects.get(email="nuevo@example.com")
+        token = response.json()["activation_url"].split("token=")[1]
+        self.assertEqual(invitation.token_hash, Invitation.hash_token(token))
 
         activation = self.client.post(
             "/api/invitations/activate/",
             {
-                "token": old_token,
+                "token": token,
                 "username": "nuevo",
                 "first_name": "Ana",
                 "last_name": "Lopez",
@@ -1270,10 +1292,18 @@ class InvitationCreateEndpointTests(TestCase):
         )
         self.assertEqual(activation.status_code, status.HTTP_201_CREATED)
 
+    def test_administrator_cannot_be_invited_through_normal_flow(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.invite(role=User.Role.ADMIN)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
+
     def test_security_invitation_can_have_buildings_without_units(self):
         self.client.force_authenticate(user=self.admin)
 
-        response = self.invite(role=User.Role.SECURITY, buildings=[self.tower_a.pk])
+        response = self.invite(
+            role=User.Role.SECURITY, buildings=[self.tower_a.pk], units=[]
+        )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         invitation = Invitation.objects.get()
@@ -1281,15 +1311,13 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(list(invitation.buildings.all()), [self.tower_a])
         self.assertEqual(invitation.units.count(), 0)
 
-    def test_assignments_are_optional(self):
+    def test_building_and_resident_unit_assignments_are_required(self):
         self.client.force_authenticate(user=self.admin)
 
-        response = self.invite()
+        response = self.invite(buildings=[], units=[])
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        invitation = Invitation.objects.get()
-        self.assertEqual(invitation.buildings.count(), 0)
-        self.assertEqual(invitation.units.count(), 0)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Invitation.objects.exists())
 
     def test_invalid_email_is_rejected_without_saving_or_emailing(self):
         self.client.force_authenticate(user=self.admin)
@@ -1350,7 +1378,7 @@ class InvitationCreateEndpointTests(TestCase):
     def test_unit_without_assigned_building_is_rejected(self):
         self.client.force_authenticate(user=self.admin)
 
-        response = self.invite(units=[self.unit_a.pk])
+        response = self.invite(buildings=[], units=[self.unit_a.pk])
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(Invitation.objects.exists())
@@ -1382,6 +1410,79 @@ class InvitationCreateEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(Invitation.objects.exists())
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_invitation_list_is_admin_only_and_limited_to_assigned_buildings(self):
+        self.client.force_authenticate(user=self.admin)
+        own = self.invite(email="own@example.com")
+        self.assertEqual(own.status_code, status.HTTP_201_CREATED)
+        outsider = Invitation.objects.create(
+            email="outside@example.com",
+            role=User.Role.SECURITY,
+            token_hash=Invitation.hash_token("outside-token"),
+            expires_at=timezone.now() + timedelta(hours=72),
+            created_by=self.admin,
+        )
+        outsider.buildings.add(self.tower_c)
+
+        response = self.client.get(reverse("invitation-create"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["email"] for item in response.data], ["own@example.com"])
+        self.assertEqual(response.data[0]["status"], "pending")
+        self.client.force_authenticate(user=self.resident)
+        self.assertEqual(
+            self.client.get(reverse("invitation-create")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_admin_can_revoke_and_resend_only_in_scope_invitation(self):
+        self.client.force_authenticate(user=self.admin)
+        created = self.invite()
+        invitation_id = created.data["id"]
+        original_token = created.data["activation_url"].split("token=")[1]
+
+        resent = self.client.post(
+            reverse("invitation-resend", args=[invitation_id]), format="json"
+        )
+        self.assertEqual(resent.status_code, status.HTTP_200_OK)
+        resent_token = resent.data["activation_url"].split("token=")[1]
+        self.assertNotEqual(original_token, resent_token)
+        self.assertEqual(
+            Invitation.objects.get(pk=invitation_id).token_hash,
+            Invitation.hash_token(resent_token),
+        )
+        self.assertEqual(
+            self.client.delete(
+                reverse("invitation-detail", args=[invitation_id])
+            ).status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+        invitation = Invitation.objects.get(pk=invitation_id)
+        self.assertIsNotNone(invitation.revoked_at)
+
+        rejected = self.client.post(
+            reverse("invitation-resend", args=[invitation_id]), format="json"
+        )
+        self.assertEqual(rejected.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_admin_cannot_manage_invitation_outside_scope(self):
+        invitation = Invitation.objects.create(
+            email="outside@example.com",
+            role=User.Role.SECURITY,
+            token_hash=Invitation.hash_token("outside-token"),
+            expires_at=timezone.now() + timedelta(hours=72),
+            created_by=self.admin,
+        )
+        invitation.buildings.add(self.tower_c)
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.delete(
+            reverse("invitation-detail", args=[invitation.pk])
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.revoked_at)
 
     @override_settings(FRONTEND_URL="https://app.example.com/")
     def test_activation_link_handles_trailing_slash_in_frontend_url(self):
@@ -1557,9 +1658,15 @@ class InvitationActivateEndpointTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        zone = Zone.objects.create(name="Centro")
+        cls.building = Building.objects.create(
+            name="Torre A", address="Calle 1", floors=5, zone=zone
+        )
+        cls.unit = Unit.objects.create(name="101", building=cls.building)
         cls.admin = User.objects.create_user(
             username="boss", email="boss@example.com", role=User.Role.ADMIN
         )
+        cls.admin.buildings.add(cls.building)
 
     def setUp(self):
         self.client = APIClient()
@@ -1569,11 +1676,16 @@ class InvitationActivateEndpointTests(TestCase):
         admin_client.force_authenticate(user=self.admin)
         response = admin_client.post(
             reverse("invitation-create"),
-            {"email": email, "role": role},
+            {
+                "email": email,
+                "role": role,
+                "buildings": [self.building.pk],
+                "units": [self.unit.pk] if role == User.Role.RESIDENT else [],
+            },
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        return re.search(r"token=([\w-]+)", mail.outbox[-1].body).group(1)
+        return response.json()["activation_url"].split("token=")[1]
 
     def activate(self, token, **overrides):
         data = {
@@ -1614,7 +1726,10 @@ class InvitationActivateEndpointTests(TestCase):
         self.assertFalse(User.objects.filter(username="otra").exists())
 
     def test_a_new_invitation_replaces_the_previous_one(self):
-        old_token = self.invite(role=User.Role.ADMIN)
+        old_token = self.invite()
+        old_invitation = Invitation.objects.get()
+        old_invitation.expires_at = timezone.now() - timedelta(seconds=1)
+        old_invitation.save(update_fields=["expires_at"])
         new_token = self.invite(email="Nuevo@Example.com", role=User.Role.RESIDENT)
 
         rejected = self.activate(old_token)
@@ -1623,7 +1738,7 @@ class InvitationActivateEndpointTests(TestCase):
         self.assertEqual(rejected.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(
             rejected.json(),
-            {"token": ["La invitación fue reemplazada por una más nueva."]},
+            {"token": ["La invitación venció."]},
         )
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
         self.assertEqual(User.objects.get(username="nuevo").role, User.Role.RESIDENT)
@@ -1635,6 +1750,17 @@ class InvitationActivateEndpointTests(TestCase):
         response = self.activate(token)
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_revoked_invitation_cannot_be_activated(self):
+        token = self.invite()
+        invitation = Invitation.objects.get()
+        invitation.revoked_at = timezone.now()
+        invitation.save(update_fields=["revoked_at"])
+
+        response = self.activate(token)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.json(), {"token": ["La invitación fue revocada."]})
 
     def test_invalid_data_does_not_use_up_the_invitation(self):
         token = self.invite()
@@ -1841,7 +1967,9 @@ class AccessRequestEndpointTests(TestCase):
         self.assertEqual(access_request.reviewed_by, self.admin)
 
     @patch("accounts.views._smtp_is_configured", return_value=False)
-    def test_approval_without_smtp_preserves_pending_request(self, _smtp_configured):
+    def test_approval_without_smtp_keeps_invitation_and_returns_manual_link(
+        self, _smtp_configured
+    ):
         access_request = AccessRequest.objects.create(**self.payload)
         unit = Unit.objects.create(name="101", building=self.building)
         self.client.force_authenticate(user=self.admin)
@@ -1854,10 +1982,13 @@ class AccessRequestEndpointTests(TestCase):
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
         access_request.refresh_from_db()
-        self.assertEqual(access_request.status, AccessRequest.Status.PENDING)
-        self.assertFalse(Invitation.objects.exists())
+        self.assertEqual(access_request.status, AccessRequest.Status.APPROVED)
+        invitation = Invitation.objects.get()
+        self.assertFalse(response.data["email_sent"])
+        token = response.data["activation_url"].split("token=")[1]
+        self.assertEqual(invitation.token_hash, Invitation.hash_token(token))
 
     @patch("accounts.views._send_invitation_email")
     def test_approval_uses_invitation_flow_and_assigns_only_requested_scope(

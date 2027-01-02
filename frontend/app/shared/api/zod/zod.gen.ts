@@ -47,6 +47,29 @@ export const zAccessRecord = z.object({
     status: z.string().readonly()
 });
 
+/**
+ * * `approved` - approved
+ * * `rejected` - rejected
+ */
+export const zAccessRequestReviewStatusEnum = z.enum(['approved', 'rejected']);
+
+export const zAccessRequestReviewRequest = z.object({
+    status: zAccessRequestReviewStatusEnum,
+    building: z.int().optional(),
+    unit: z.int().optional()
+});
+
+/**
+ * * `pending` - Pending
+ * * `approved` - Approved
+ * * `rejected` - Rejected
+ */
+export const zAccessRequestStatusEnum = z.enum([
+    'pending',
+    'approved',
+    'rejected'
+]);
+
 export const zBuilding = z.object({
     id: z.int().readonly(),
     name: z.string().max(120),
@@ -282,10 +305,78 @@ export const zPatchedZoneRequest = z.object({
 });
 
 /**
- * * `owner` - Owner
  * * `resident` - Resident
+ * * `owner` - Owner
  */
-export const zRelationshipTypeEnum = z.enum(['owner', 'resident']);
+export const zRelationshipTypeEnum = z.enum(['resident', 'owner']);
+
+/**
+ * * `resident` - Resident
+ * * `owner` - Owner
+ * * `security` - Reception / security
+ * * `maintenance` - Maintenance
+ */
+export const zRequestedRoleEnum = z.enum([
+    'resident',
+    'owner',
+    'security',
+    'maintenance'
+]);
+
+export const zAccessRequestAdmin = z.object({
+    id: z.int().readonly(),
+    full_name: z.string().max(150),
+    email: z.email().max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional(),
+    status: zAccessRequestStatusEnum.optional(),
+    created_at: z.iso.datetime().readonly(),
+    reviewed_at: z.iso.datetime().nullish(),
+    reviewed_by_email: z.email().readonly(),
+    invitation_id: z.int().readonly().nullable()
+});
+
+export const zAccessRequestCreate = z.object({
+    full_name: z.string().max(150),
+    email: z.email().max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional()
+});
+
+export const zAccessRequestCreateRequest = z.object({
+    full_name: z.string().min(1).max(150),
+    email: z.email().min(1).max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().min(1).max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional()
+});
+
+export const zAccessRequestReviewResult = z.object({
+    id: z.int().readonly(),
+    full_name: z.string().max(150),
+    email: z.email().max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional(),
+    status: zAccessRequestStatusEnum.optional(),
+    created_at: z.iso.datetime().readonly(),
+    reviewed_at: z.iso.datetime().nullish(),
+    reviewed_by_email: z.email().readonly(),
+    invitation_id: z.int().readonly().nullable(),
+    activation_url: z.url().optional(),
+    email_sent: z.boolean().optional(),
+    detail: z.string().optional()
+});
 
 export const zTicketAssignmentRequest = z.object({
     assigned_to: z.int().optional(),
@@ -434,18 +525,35 @@ export const zDashboard = z.object({
     recent_activity: z.array(zDashboardActivity)
 });
 
-export const zInvitationCreate = z.object({
+export const zInvitationAdmin = z.object({
+    id: z.int().readonly(),
     email: z.email().max(254),
     role: zUserRoleEnum,
-    buildings: z.array(z.int()).optional(),
-    units: z.array(z.int()).optional()
+    buildings: z.array(z.int()).readonly(),
+    units: z.array(z.int()).readonly(),
+    status: z.string().readonly(),
+    created_at: z.iso.datetime().readonly(),
+    expires_at: z.iso.datetime(),
+    used_at: z.iso.datetime().nullish(),
+    revoked_at: z.iso.datetime().nullish()
 });
 
 export const zInvitationCreateRequest = z.object({
     email: z.email().min(1).max(254),
     role: zUserRoleEnum,
+    relationship_type: zRelationshipTypeEnum.optional(),
     buildings: z.array(z.int()).optional(),
     units: z.array(z.int()).optional()
+});
+
+export const zInvitationLinkResponse = z.object({
+    id: z.int(),
+    email: z.email(),
+    role: zUserRoleEnum,
+    activation_url: z.url(),
+    expires_at: z.iso.datetime(),
+    email_sent: z.boolean(),
+    detail: z.string()
 });
 
 export const zPatchedUserAdminRequest = z.object({
@@ -497,6 +605,33 @@ export const zAccessAuthorizationWritable = z.object({
     valid_until: z.iso.datetime()
 });
 
+export const zAccessRequestAdminWritable = z.object({
+    full_name: z.string().max(150),
+    email: z.email().max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional(),
+    status: zAccessRequestStatusEnum.optional(),
+    reviewed_at: z.iso.datetime().nullish()
+});
+
+export const zAccessRequestReviewResultWritable = z.object({
+    full_name: z.string().max(150),
+    email: z.email().max(254),
+    phone: z.string().max(40).optional(),
+    building_name: z.string().max(150),
+    unit_label: z.string().max(80).optional(),
+    requested_role: zRequestedRoleEnum,
+    message: z.string().max(2000).optional(),
+    status: zAccessRequestStatusEnum.optional(),
+    reviewed_at: z.iso.datetime().nullish(),
+    activation_url: z.url().optional(),
+    email_sent: z.boolean().optional(),
+    detail: z.string().optional()
+});
+
 export const zBuildingWritable = z.object({
     name: z.string().max(120),
     address: z.string().max(200),
@@ -520,6 +655,14 @@ export const zInvitationActivateRequestWritable = z.object({
     first_name: z.string().min(1).max(150),
     last_name: z.string().min(1).max(150),
     password: z.string().min(1).max(128)
+});
+
+export const zInvitationAdminWritable = z.object({
+    email: z.email().max(254),
+    role: zUserRoleEnum,
+    expires_at: z.iso.datetime(),
+    used_at: z.iso.datetime().nullish(),
+    revoked_at: z.iso.datetime().nullish()
 });
 
 export const zPaginatedAccessAuthorizationListWritable = z.object({
@@ -588,6 +731,10 @@ export const zInitialBuildingSetupResponseWritable = z.object({
     building: zBuildingWritable
 });
 
+export const zAccessRequestsCreateBody = zAccessRequestCreateRequest;
+
+export const zAccessRequestsCreateResponse = zAccessRequestCreate;
+
 export const zAccessAuthorizationsListQuery = z.object({
     building: z.int().optional(),
     date_from: z.string().optional(),
@@ -633,6 +780,16 @@ export const zAccessRecordsCheckOutCreateResponse = zAccessRecord;
 export const zAccessRecordsCheckInCreateBody = zCheckInRequest;
 
 export const zAccessRecordsCheckInCreateResponse = zAccessRecord;
+
+export const zAdminAccessRequestsListResponse = z.array(zAccessRequestAdmin);
+
+export const zAdminAccessRequestsReviewCreateBody = zAccessRequestReviewRequest;
+
+export const zAdminAccessRequestsReviewCreatePath = z.object({
+    id: z.int()
+});
+
+export const zAdminAccessRequestsReviewCreateResponse = zAccessRequestReviewResult;
 
 export const zAuthLoginCreateBody = zLoginRequest;
 
@@ -727,9 +884,26 @@ export const zBuildingsUpdateResponse = zBuilding;
 
 export const zDashboardSummaryRetrieveResponse = zDashboard;
 
+export const zInvitationsListResponse = z.array(zInvitationAdmin);
+
 export const zInvitationsCreateBody = zInvitationCreateRequest;
 
-export const zInvitationsCreateResponse = zInvitationCreate;
+export const zInvitationsCreateResponse = zInvitationLinkResponse;
+
+export const zInvitationsDestroyPath = z.object({
+    id: z.int()
+});
+
+/**
+ * No response body
+ */
+export const zInvitationsDestroyResponse = z.void();
+
+export const zInvitationsResendCreatePath = z.object({
+    id: z.int()
+});
+
+export const zInvitationsResendCreateResponse = zInvitationLinkResponse;
 
 export const zInvitationsActivateCreateBody = zInvitationActivateRequestWritable;
 

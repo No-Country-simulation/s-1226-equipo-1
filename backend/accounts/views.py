@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -24,9 +24,12 @@ from .permissions import HasAppPermission, Permission
 from .serializers import (
     AccessRequestAdminSerializer,
     AccessRequestCreateSerializer,
+    AccessRequestReviewResultSerializer,
     AccessRequestReviewSerializer,
     InvitationActivateSerializer,
+    InvitationAdminSerializer,
     InvitationCreateSerializer,
+    InvitationLinkResponseSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetMessageSerializer,
     PasswordResetRequestSerializer,
@@ -49,6 +52,67 @@ def _requests_for_buildings(user):
     for name in user.buildings.values_list("name", flat=True):
         scope |= Q(building_name__iexact=name)
     return AccessRequest.objects.filter(scope)
+
+
+def _invitations_for_buildings(user):
+    allowed_buildings = user.buildings.all()
+    through = Invitation.buildings.through
+    out_of_scope_buildings = through.objects.filter(
+        invitation_id=OuterRef("pk")
+    ).exclude(building_id__in=allowed_buildings)
+    newer_invitations = Invitation.objects.filter(
+        email__iexact=OuterRef("email"), pk__gt=OuterRef("pk")
+    )
+    return (
+        Invitation.objects.filter(buildings__in=allowed_buildings)
+        .annotate(
+            has_out_of_scope_building=Exists(out_of_scope_buildings),
+            has_newer_invitation=Exists(newer_invitations),
+        )
+        .filter(has_out_of_scope_building=False)
+        .select_related("created_by")
+        .prefetch_related("buildings", "units")
+        .distinct()
+        .order_by("-created_at", "-pk")
+    )
+
+
+def _activation_url(raw_token):
+    return f"{settings.FRONTEND_URL.rstrip('/')}/activate?token={raw_token}"
+
+
+def _send_invitation_if_possible(invitation, raw_token):
+    try:
+        _send_invitation_email(invitation, raw_token)
+    except InvitationEmailUnavailable as error:
+        return False, str(error.detail)
+    return True, "El correo de invitación se envió correctamente."
+
+
+def _invitation_link_payload(invitation, raw_token):
+    email_sent, email_detail = _send_invitation_if_possible(invitation, raw_token)
+    if email_sent:
+        detail = email_detail
+    else:
+        detail = (
+            "La invitación quedó creada, pero el correo no se envió. "
+            "Comparte manualmente el enlace de activación. " + email_detail
+        )
+    return {
+        "id": invitation.pk,
+        "email": invitation.email,
+        "role": invitation.role,
+        "activation_url": _activation_url(raw_token),
+        "expires_at": invitation.expires_at,
+        "email_sent": email_sent,
+        "detail": detail,
+    }
+
+
+def _no_store(response):
+    response["Cache-Control"] = "no-store"
+    response["Pragma"] = "no-cache"
+    return response
 
 
 class AccessRequestCreateView(generics.CreateAPIView):
@@ -94,6 +158,10 @@ class AccessRequestDetailView(APIView):
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
 
+    @extend_schema(
+        request=AccessRequestReviewSerializer,
+        responses={200: AccessRequestReviewResultSerializer},
+    )
     @transaction.atomic
     def post(self, request, pk):
         access_request = (
@@ -114,6 +182,9 @@ class AccessRequestDetailView(APIView):
 
         data = serializer.validated_data
         invitation = None
+        raw_token = None
+        email_sent = None
+        email_detail = None
         if data["status"] == AccessRequest.Status.APPROVED:
             building = data["building"]
             if building.name.casefold() != access_request.building_name.casefold():
@@ -139,15 +210,9 @@ class AccessRequestDetailView(APIView):
             invitation.buildings.add(building)
             if data.get("unit"):
                 invitation.units.add(data["unit"])
-
-            try:
-                _send_invitation_email(invitation, raw_token)
-            except InvitationEmailUnavailable as error:
-                invitation.delete()
-                return Response(
-                    {"detail": f"{error.detail} La solicitud sigue pendiente."},
-                    status=error.status_code,
-                )
+            email_sent, email_detail = _send_invitation_if_possible(
+                invitation, raw_token
+            )
 
         access_request.status = data["status"]
         access_request.reviewed_by = request.user
@@ -156,7 +221,23 @@ class AccessRequestDetailView(APIView):
         access_request.save(
             update_fields=["status", "reviewed_by", "reviewed_at", "invitation"]
         )
-        return Response(AccessRequestAdminSerializer(access_request).data)
+        response_data = AccessRequestAdminSerializer(access_request).data
+        if invitation is not None and raw_token is not None:
+            response_data.update(
+                {
+                    "activation_url": _activation_url(raw_token),
+                    "email_sent": email_sent,
+                    "detail": email_detail,
+                }
+            )
+            if not email_sent:
+                response_data["detail"] = (
+                    "La solicitud quedó aprobada y la invitación es válida, "
+                    "pero el correo no se envió. Comparte manualmente el enlace. "
+                    + str(email_detail)
+                )
+            return _no_store(Response(response_data))
+        return Response(response_data)
 
 
 class UserListView(generics.ListAPIView):
@@ -195,21 +276,98 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
         )
 
 
-class InvitationCreateView(generics.CreateAPIView):
-    serializer_class = InvitationCreateSerializer
-
+class InvitationCollectionView(APIView):
     def get_permissions(self):
         return [HasAppPermission(Permission.MANAGE_USERS)]
 
+    @extend_schema(responses={200: InvitationAdminSerializer(many=True)})
+    def get(self, request):
+        invitations = _invitations_for_buildings(request.user)
+        return Response(
+            InvitationAdminSerializer(
+                invitations, many=True, context={"request": request}
+            ).data
+        )
+
+    @extend_schema(
+        request=InvitationCreateSerializer,
+        responses={201: InvitationLinkResponseSerializer},
+    )
     @transaction.atomic
-    def perform_create(self, serializer):
+    def post(self, request):
+        serializer = InvitationCreateSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
         raw_token = secrets.token_urlsafe(32)
         invitation = serializer.save(
             token_hash=Invitation.hash_token(raw_token),
             expires_at=timezone.now() + timedelta(hours=72),
-            created_by=self.request.user,
+            created_by=request.user,
         )
-        _send_invitation_email(invitation, raw_token)
+        response = Response(
+            _invitation_link_payload(invitation, raw_token),
+            status=status.HTTP_201_CREATED,
+        )
+        return _no_store(response)
+
+
+class InvitationResendView(APIView):
+    def get_permissions(self):
+        return [HasAppPermission(Permission.MANAGE_USERS)]
+
+    @extend_schema(request=None, responses={200: InvitationLinkResponseSerializer})
+    @transaction.atomic
+    def post(self, request, pk):
+        invitation = (
+            _invitations_for_buildings(request.user)
+            .select_for_update()
+            .filter(pk=pk)
+            .first()
+        )
+        if invitation is None:
+            raise NotFound("No se encontró la invitación en tus edificios asignados.")
+        if invitation.used_at is not None or invitation.revoked_at is not None:
+            raise ValidationError(
+                {
+                    "status": "Solo se puede renovar una invitación sin usar y no revocada."
+                }
+            )
+        if invitation.has_newer_invitation:
+            raise ValidationError(
+                {"status": "La invitación fue reemplazada por una más reciente."}
+            )
+
+        raw_token = secrets.token_urlsafe(32)
+        invitation.token_hash = Invitation.hash_token(raw_token)
+        invitation.expires_at = timezone.now() + timedelta(hours=72)
+        invitation.save(update_fields=["token_hash", "expires_at"])
+        response = Response(_invitation_link_payload(invitation, raw_token))
+        return _no_store(response)
+
+
+class InvitationDetailView(APIView):
+    def get_permissions(self):
+        return [HasAppPermission(Permission.MANAGE_USERS)]
+
+    @extend_schema(responses={204: None})
+    @transaction.atomic
+    def delete(self, request, pk):
+        invitation = (
+            _invitations_for_buildings(request.user)
+            .select_for_update()
+            .filter(pk=pk)
+            .first()
+        )
+        if invitation is None:
+            raise NotFound("No se encontró la invitación en tus edificios asignados.")
+        if invitation.used_at is not None or invitation.revoked_at is not None:
+            raise ValidationError(
+                {"status": "Solo se puede revocar una invitación sin usar."}
+            )
+        invitation.revoked_at = timezone.now()
+        invitation.save(update_fields=["revoked_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class InvitationActivateView(generics.CreateAPIView):
@@ -334,7 +492,7 @@ def _send_invitation_email(invitation, raw_token):
             "SMTP no está configurado; no se envió ningún correo."
         )
 
-    activation_url = f"{settings.FRONTEND_URL.rstrip('/')}/activate?token={raw_token}"
+    activation_url = _activation_url(raw_token)
     try:
         sent = send_mail(
             subject="Te invitaron a Ediflow",

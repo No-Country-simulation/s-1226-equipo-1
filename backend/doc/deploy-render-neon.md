@@ -88,6 +88,14 @@ FRONTEND_URL=<origen público del frontend>
 El host, puerto, remitente y TLS dependen del proveedor real. Sin configuración
 SMTP, el backend usa consola y los correos no llegan al usuario.
 
+Resend puede conectarse por su interfaz SMTP con el backend existente de Django.
+En Render, guarda en el Environment del servicio los valores que el proveedor
+proporciona para `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER` y
+`EMAIL_HOST_PASSWORD`, junto con `EMAIL_USE_TLS` y un `DEFAULT_FROM_EMAIL`
+autorizado por el dominio. No copies credenciales al repositorio ni a archivos
+`.env`. El despliegue debe hacerse manualmente cuando se decida activar el envío;
+mientras tanto, administración puede compartir los enlaces privados de activación.
+
 ## Fotos de mantenimiento
 
 `MaintenanceTicket.photo` se guarda actualmente en `backend/media/tickets/` mediante

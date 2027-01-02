@@ -4,6 +4,32 @@ info:
   version: 0.1.0
   description: Building management API
 paths:
+  /api/access-requests/:
+    post:
+      operationId: access_requests_create
+      tags:
+      - access-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessRequestCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccessRequestCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccessRequestCreateRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequestCreate'
+          description: ''
   /api/access/authorizations/:
     get:
       operationId: access_authorizations_list
@@ -221,6 +247,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccessRecord'
+          description: ''
+  /api/admin/access-requests/:
+    get:
+      operationId: admin_access_requests_list
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessRequestAdmin'
+          description: ''
+  /api/admin/access-requests/{id}/review/:
+    post:
+      operationId: admin_access_requests_review_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessRequestReviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccessRequestReviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccessRequestReviewRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequestReviewResult'
           description: ''
   /api/auth/login/:
     post:
@@ -677,6 +753,22 @@ paths:
                 $ref: '#/components/schemas/Dashboard'
           description: ''
   /api/invitations/:
+    get:
+      operationId: invitations_list
+      tags:
+      - invitations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvitationAdmin'
+          description: ''
     post:
       operationId: invitations_create
       tags:
@@ -701,7 +793,45 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InvitationCreate'
+                $ref: '#/components/schemas/InvitationLinkResponse'
+          description: ''
+  /api/invitations/{id}/:
+    delete:
+      operationId: invitations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - invitations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/invitations/{id}/resend/:
+    post:
+      operationId: invitations_resend_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - invitations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationLinkResponse'
           description: ''
   /api/invitations/activate/:
     post:
@@ -1665,6 +1795,211 @@ components:
       - visitor_document
       - visitor_name
       - visitor_phone
+    AccessRequestAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+        building_name:
+          type: string
+          maxLength: 150
+        unit_label:
+          type: string
+          maxLength: 80
+        requested_role:
+          $ref: '#/components/schemas/RequestedRoleEnum'
+        message:
+          type: string
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/AccessRequestStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        reviewed_by_email:
+          type: string
+          format: email
+          readOnly: true
+        invitation_id:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - building_name
+      - created_at
+      - email
+      - full_name
+      - id
+      - invitation_id
+      - requested_role
+      - reviewed_by_email
+    AccessRequestCreate:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+        building_name:
+          type: string
+          maxLength: 150
+        unit_label:
+          type: string
+          maxLength: 80
+        requested_role:
+          $ref: '#/components/schemas/RequestedRoleEnum'
+        message:
+          type: string
+          maxLength: 2000
+      required:
+      - building_name
+      - email
+      - full_name
+      - requested_role
+    AccessRequestCreateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+        building_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        unit_label:
+          type: string
+          maxLength: 80
+        requested_role:
+          $ref: '#/components/schemas/RequestedRoleEnum'
+        message:
+          type: string
+          maxLength: 2000
+      required:
+      - building_name
+      - email
+      - full_name
+      - requested_role
+    AccessRequestReviewRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/AccessRequestReviewStatusEnum'
+        building:
+          type: integer
+        unit:
+          type: integer
+      required:
+      - status
+    AccessRequestReviewResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+        building_name:
+          type: string
+          maxLength: 150
+        unit_label:
+          type: string
+          maxLength: 80
+        requested_role:
+          $ref: '#/components/schemas/RequestedRoleEnum'
+        message:
+          type: string
+          maxLength: 2000
+        status:
+          $ref: '#/components/schemas/AccessRequestStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        reviewed_by_email:
+          type: string
+          format: email
+          readOnly: true
+        invitation_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        activation_url:
+          type: string
+          format: uri
+        email_sent:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - building_name
+      - created_at
+      - email
+      - full_name
+      - id
+      - invitation_id
+      - requested_role
+      - reviewed_by_email
+    AccessRequestReviewStatusEnum:
+      enum:
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `approved` - approved
+        * `rejected` - rejected
+    AccessRequestStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `approved` - Approved
+        * `rejected` - Rejected
     Building:
       type: object
       properties:
@@ -2024,15 +2359,67 @@ components:
       - password
       - token
       - username
-    InvitationCreate:
+    InvitationAdmin:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
         email:
           type: string
           format: email
           maxLength: 254
         role:
           $ref: '#/components/schemas/UserRoleEnum'
+        buildings:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        units:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+        used_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - buildings
+      - created_at
+      - email
+      - expires_at
+      - id
+      - role
+      - status
+      - units
+    InvitationCreateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        role:
+          $ref: '#/components/schemas/UserRoleEnum'
+        relationship_type:
+          $ref: '#/components/schemas/RelationshipTypeEnum'
         buildings:
           type: array
           items:
@@ -2044,26 +2431,33 @@ components:
       required:
       - email
       - role
-    InvitationCreateRequest:
+    InvitationLinkResponse:
       type: object
       properties:
+        id:
+          type: integer
         email:
           type: string
           format: email
-          minLength: 1
-          maxLength: 254
         role:
           $ref: '#/components/schemas/UserRoleEnum'
-        buildings:
-          type: array
-          items:
-            type: integer
-        units:
-          type: array
-          items:
-            type: integer
+        activation_url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+        email_sent:
+          type: boolean
+        detail:
+          type: string
       required:
+      - activation_url
+      - detail
       - email
+      - email_sent
+      - expires_at
+      - id
       - role
     LoginRequest:
       type: object
@@ -2552,12 +2946,24 @@ components:
           maxLength: 100
     RelationshipTypeEnum:
       enum:
-      - owner
       - resident
+      - owner
       type: string
       description: |-
-        * `owner` - Owner
         * `resident` - Resident
+        * `owner` - Owner
+    RequestedRoleEnum:
+      enum:
+      - resident
+      - owner
+      - security
+      - maintenance
+      type: string
+      description: |-
+        * `resident` - Resident
+        * `owner` - Owner
+        * `security` - Reception / security
+        * `maintenance` - Maintenance
     TicketAssignmentRequest:
       type: object
       properties:
