@@ -11,6 +11,7 @@ import {
   type Accent,
   type TaskIcon,
 } from "~/resident/utils/dashboard-styles";
+import { requireRole } from "~/shared/auth/require-role.server";
 
 export function meta(): Route.MetaDescriptors {
   return [
