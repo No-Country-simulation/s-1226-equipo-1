@@ -391,6 +391,25 @@ class JwtAuthenticationTests(TestCase):
         response = self.obtain_tokens("admin@example.com", password="wrong-password")
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.json(), {"detail": "Email o contraseña incorrectos."})
+
+    def test_login_with_unknown_email_has_the_same_message_as_wrong_password(self):
+        response = self.obtain_tokens("nobody@example.com")
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.json(), {"detail": "Email o contraseña incorrectos."})
+
+    def test_login_with_missing_fields_returns_an_error_per_field(self):
+        response = self.client.post("/api/auth/login/", {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.json(),
+            {
+                "email": ["Este campo es requerido."],
+                "password": ["Este campo es requerido."],
+            },
+        )
 
     def test_inactive_user_cannot_login(self):
         User.objects.create_user(
@@ -404,6 +423,7 @@ class JwtAuthenticationTests(TestCase):
         response = self.obtain_tokens("inactive@example.com")
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.json(), {"detail": "Email o contraseña incorrectos."})
 
     def test_refresh_returns_new_access_and_rotates_refresh(self):
         tokens = self.obtain_tokens("admin@example.com").json()
@@ -505,6 +525,47 @@ class JwtAuthenticationTests(TestCase):
         self.assertEqual(
             self.client.get("/api/buildings/").status_code,
             status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class LoginSchemaTests(TestCase):
+    """The login error responses are part of the OpenAPI contract."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.schema = (
+            APIClient().get(reverse("schema"), HTTP_ACCEPT="application/json").json()
+        )
+        cls.operation = cls.schema["paths"][reverse("auth_login")]["post"]
+
+    def test_schema_keeps_the_login_success_response(self):
+        self.assertEqual(
+            self.operation["responses"]["200"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/LoginResponse"},
+        )
+
+    def test_schema_declares_validation_errors_per_field(self):
+        self.assertEqual(
+            self.operation["responses"]["400"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/LoginValidationError"},
+        )
+        self.assertEqual(
+            set(
+                self.schema["components"]["schemas"]["LoginValidationError"][
+                    "properties"
+                ]
+            ),
+            {"email", "password", "non_field_errors"},
+        )
+
+    def test_schema_declares_the_general_error_detail(self):
+        self.assertEqual(
+            self.operation["responses"]["401"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/ErrorResponse"},
+        )
+        self.assertEqual(
+            set(self.schema["components"]["schemas"]["ErrorResponse"]["properties"]),
+            {"detail"},
         )
 
 

@@ -42,22 +42,24 @@ Ojo: declarar la clase de autenticación **no** obliga a estar logueado en todas
 En `config/urls.py`, las vistas estándar de SimpleJWT:
 
 ```python
+from accounts.views import LoginView
 from rest_framework_simplejwt.views import (
     TokenBlacklistView,
-    TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
 )
 
 urlpatterns = [
     # ...
-    path("api/auth/login/", TokenObtainPairView.as_view(), name="auth_login"),
+    path("api/auth/login/", LoginView.as_view(), name="auth_login"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="auth_refresh"),
     path("api/auth/verify/", TokenVerifyView.as_view(), name="auth_verify"),
     path("api/auth/logout/", TokenBlacklistView.as_view(), name="auth_logout"),
     # ...
 ]
 ```
+
+`LoginView` (`accounts/views.py`) hereda de `TokenObtainPairView` y solo agrega al contrato las respuestas de error del login; el comportamiento sigue siendo el de SimpleJWT.
 
 | Endpoint | Qué hace |
 |----------|----------|
@@ -69,6 +71,19 @@ urlpatterns = [
 Cualquier usuario activo puede iniciar sesión, tenga el rol que tenga (`admin`, `resident`, `security`). Credenciales inválidas o cuenta inactiva responden 401, por la regla de autenticación por defecto de SimpleJWT. Los endpoints aparecen solos en el schema de OpenAPI (`/api/schema/`) vía drf-spectacular.
 
 El login es **por email**: `SIMPLE_JWT["TOKEN_OBTAIN_SERIALIZER"]` apunta a `EmailTokenObtainPairSerializer` (`username_field = "email"`), y `AUTHENTICATION_BACKENDS` declara primero `accounts.backends.EmailBackend` (busca por `email__iexact`), con el `ModelBackend` de Django segundo para que el `/admin/` siga aceptando el `username` clásico. Ojo: el backend por email asume emails únicos — dos cuentas con el mismo email resuelven a la primera que devuelve la consulta.
+
+## Errores del login
+
+El login usa la convención de errores de DRF y la declara en el contrato OpenAPI desde `LoginView` con `@extend_schema`:
+
+| Respuesta | Forma | Ejemplo |
+|-----------|-------|---------|
+| `400` | Un mensaje por campo (`LoginValidationError`) | `{"email": ["Este campo es requerido."], "password": ["Este campo es requerido."]}` |
+| `401` | Error general bajo `detail` (`ErrorResponse`) | `{"detail": "Email o contraseña incorrectos."}` |
+
+El texto del `401` sale de `EmailTokenObtainPairSerializer.default_error_messages`: es el mismo para un email inexistente, una contraseña equivocada o una cuenta inactiva, así que la respuesta no revela si la cuenta existe. Los `400` los escribe DRF desde las validaciones del serializer y salen en español por `LANGUAGE_CODE = "es-ar"`.
+
+El frontend consume estos errores tipados desde el contrato (`schema.d.ts`): la `action` de login muestra el `detail` del `401` o el primer mensaje de campo del `400`, sin volver a redactar los textos. Solo conserva un mensaje genérico para cuando no hay cuerpo de respuesta (red caída, JSON roto).
 
 ## Paso 4: rotación de refresh tokens
 
@@ -101,12 +116,17 @@ curl -s -X POST http://localhost:8000/api/auth/login/ \
   -H "Content-Type: application/json" \
   -d '{"email": "admin@example.com", "password": "..."}'
 
+# Credenciales inválidas: 401 con {"detail": "Email o contraseña incorrectos."}
+curl -s -X POST http://localhost:8000/api/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "password": "incorrecta"}'
+
 # Ruta protegida con el access
 curl -s http://localhost:8000/api/buildings/ \
   -H "Authorization: Bearer <access>"
 
 # Tests
-uv run python manage.py test accounts.tests.JwtAuthenticationTests
+uv run python manage.py test accounts.tests.JwtAuthenticationTests accounts.tests.LoginSchemaTests
 ```
 
 ## Fuera de alcance

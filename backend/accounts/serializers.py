@@ -17,12 +17,28 @@ USERNAME_TAKEN_MESSAGE = "Ya existe un usuario con ese nombre."
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"  # el POST pasa a esperar {"email": ..., "password": ...}
+    default_error_messages: ClassVar = {
+        # Same text for unknown email, wrong password and inactive account.
+        "no_active_account": "Email o contraseña incorrectos.",
+    }
 
     def validate(self, attrs):
         data = super().validate(attrs)
         # The frontend redirects by role; the backend still authorizes by the DB role.
         data["role"] = self.user.role
         return data
+
+
+class LoginValidationErrorSerializer(serializers.Serializer):
+    email = serializers.ListField(child=serializers.CharField(), required=False)
+    password = serializers.ListField(child=serializers.CharField(), required=False)
+    non_field_errors = serializers.ListField(
+        child=serializers.CharField(), required=False
+    )
+
+
+class ErrorResponseSerializer(serializers.Serializer):
+    detail = serializers.CharField()
 
 
 class UserAdminSerializer(serializers.ModelSerializer):

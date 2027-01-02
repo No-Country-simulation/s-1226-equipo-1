@@ -163,7 +163,7 @@ También funciona en un `action`. `context.get(authContext)` solo tiene valor de
 Es una ruta pública, sin layout. Maneja la sesión con su propio `loader` y `action`:
 
 - `loader`: si la cookie ya tiene `refreshToken` y un rol válido, redirige al dashboard de ese rol para no mostrar el formulario a alguien que ya inició sesión. Si la cookie no tiene rol, la destruye y sigue en `/login`.
-- `action`: valida email y contraseña, llama a `POST /api/auth/login/`, guarda `access`, `refresh` y `role` en la cookie con `commitSession` y redirige al dashboard del rol.
+- `action`: valida email y contraseña, llama a `POST /api/auth/login/`, guarda `access`, `refresh` y `role` en la cookie con `commitSession` y redirige al dashboard del rol. Si la API responde un error, muestra el mensaje que viene en el cuerpo tipado (`detail` o el primer error por campo); solo usa un texto genérico cuando no hay cuerpo que leer.
 
 ## Recorrido de una request a `/dashboard/resident`
 

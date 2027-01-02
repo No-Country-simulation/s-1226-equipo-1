@@ -261,6 +261,9 @@ export interface components {
             floors: number;
             zone: number;
         };
+        ErrorResponse: {
+            detail: string;
+        };
         InvitationActivate: {
             username: string;
             first_name: string;
@@ -296,6 +299,11 @@ export interface components {
             readonly access: string;
             readonly refresh: string;
             role: components["schemas"]["RoleEnum"];
+        };
+        LoginValidationError: {
+            email?: string[];
+            password?: string[];
+            non_field_errors?: string[];
         };
         PatchedBuildingRequest: {
             name?: string;
@@ -402,6 +410,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginValidationError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

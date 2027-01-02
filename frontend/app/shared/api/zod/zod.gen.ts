@@ -17,6 +17,10 @@ export const zBuildingRequest = z.object({
     zone: z.int()
 });
 
+export const zErrorResponse = z.object({
+    detail: z.string()
+});
+
 export const zInvitationActivate = z.object({
     username: z.string().max(150).regex(/^[\w.@+-]+$/),
     first_name: z.string().max(150),
@@ -32,6 +36,12 @@ export const zInvitationActivateRequest = z.object({
 export const zLoginRequest = z.object({
     email: z.string().min(1),
     password: z.string().min(1)
+});
+
+export const zLoginValidationError = z.object({
+    email: z.array(z.string()).optional(),
+    password: z.array(z.string()).optional(),
+    non_field_errors: z.array(z.string()).optional()
 });
 
 export const zPatchedBuildingRequest = z.object({
