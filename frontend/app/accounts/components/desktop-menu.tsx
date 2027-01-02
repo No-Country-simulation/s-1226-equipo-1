@@ -1,84 +1,56 @@
 import type { ComponentProps } from "react";
 import { NavLink } from "react-router";
+import { Building2 } from "lucide-react";
 import { buildClassName } from "~/shared/utils/build-class-name";
-import { Building2, ShieldAlert } from "lucide-react";
-import { Button } from "~/shared/components/button";
-import { navItems } from "./nav-items";
+import { navItemsForRole, type AppRole } from "./nav-items";
 
 type DesktopMenuProps = ComponentProps<"aside"> & {
-  onSosClick: () => void;
+  role: AppRole;
+  label: string;
 };
 
-export function DesktopMenu({
-  onSosClick,
-  className,
-  ...rest
-}: DesktopMenuProps) {
+export function DesktopMenu({ role, label, className, ...rest }: DesktopMenuProps) {
   return (
     <aside
       {...rest}
       className={buildClassName(
-        "hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-card border-r border-border px-4 py-6 z-30",
+        "fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-card px-4 py-6 lg:flex",
         className,
       )}
     >
-      <div className="flex items-center gap-3 px-2 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-primary">
-          <Building2 className="w-5 h-5" />
+      <div className="mb-8 flex items-center gap-3 px-2">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary">
+          <Building2 className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-sm font-bold text-foreground leading-tight">
-            Los Álamos
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Torre A · Depto 402
-          </p>
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold leading-tight text-foreground">Ediflow</h2>
+          <p className="truncate text-xs text-muted-foreground">{label}</p>
         </div>
       </div>
-
-      <nav className="flex-1 space-y-2">
-        {navItems.map((item) => (
+      <nav aria-label="Navegación principal" className="flex-1 space-y-1 overflow-y-auto">
+        {navItemsForRole(role).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
               buildClassName(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors border",
+                "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-accent border-primary/40 text-foreground"
+                  ? "border-primary/40 bg-accent text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-muted",
               )
             }
           >
             {({ isActive }) => (
               <>
-                <span
-                  className={
-                    isActive
-                      ? "text-primary"
-                      : "text-muted-foreground"
-                  }
-                >
-                  {item.icon}
-                </span>
+                <span className={isActive ? "text-primary" : "text-muted-foreground"}>{item.icon}</span>
                 <span>{item.desktopLabel}</span>
               </>
             )}
           </NavLink>
         ))}
       </nav>
-
-      <div className="pt-4 border-t border-border">
-        <Button
-          variant="destructive"
-          onClick={onSosClick}
-          icon={<ShieldAlert className="w-5 h-5" />}
-          className="w-full font-semibold shadow-sm"
-        >
-          SOS
-        </Button>
-      </div>
     </aside>
   );
 }

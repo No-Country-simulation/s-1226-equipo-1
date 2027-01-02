@@ -6,6 +6,16 @@ import { Button } from "~/shared/components/button";
 import { Card } from "~/shared/components/Card";
 import { Spinner } from "~/shared/components/spinner";
 import { authContext, destroySession } from "~/sessions.server";
+import {
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  PackageCheck,
+  UsersRound,
+  Wrench,
+} from "lucide-react";
+import { QuickAccessCard } from "../components/quick-access-card";
+import { PendingTaskCard } from "../components/pending-task-card";
 
 type DashboardRole = "admin" | "security" | "resident" | "maintenance";
 
@@ -86,6 +96,28 @@ const activityLabels: Record<DashboardActivity["type"], string> = {
   move: "Mudanza",
   common_area: "Área común",
   maintenance_ticket: "Incidencia",
+};
+
+const quickAccessByRole: Record<DashboardRole, { label: string; to: string; icon: ReactNode; iconClassName: string; className: string }[]> = {
+  admin: [
+    { label: "Edificios", to: "/admin/buildings", icon: <Building2 className="h-5 w-5" />, iconClassName: "bg-primary/10 text-primary", className: "border-primary/20" },
+    { label: "Usuarios", to: "/admin/users", icon: <UsersRound className="h-5 w-5" />, iconClassName: "bg-agua-soft text-agua", className: "border-agua/20" },
+    { label: "Accesos", to: "/admin/access", icon: <DoorOpen className="h-5 w-5" />, iconClassName: "bg-amber-100 text-amber-800", className: "border-amber-200" },
+    { label: "Paquetes", to: "/admin/packages", icon: <PackageCheck className="h-5 w-5" />, iconClassName: "bg-primary/10 text-primary", className: "border-primary/20" },
+  ],
+  security: [
+    { label: "Registrar accesos", to: "/admin/access", icon: <DoorOpen className="h-5 w-5" />, iconClassName: "bg-amber-100 text-amber-800", className: "border-amber-200" },
+    { label: "Paquetes", to: "/admin/packages", icon: <PackageCheck className="h-5 w-5" />, iconClassName: "bg-primary/10 text-primary", className: "border-primary/20" },
+    { label: "Incidencias", to: "/admin/maintenance", icon: <Wrench className="h-5 w-5" />, iconClassName: "bg-agua-soft text-agua", className: "border-agua/20" },
+  ],
+  resident: [
+    { label: "Mis paquetes", to: "/admin/packages", icon: <PackageCheck className="h-5 w-5" />, iconClassName: "bg-primary/10 text-primary", className: "border-primary/20" },
+    { label: "Áreas comunes", to: "/admin/events", icon: <CalendarDays className="h-5 w-5" />, iconClassName: "bg-agua-soft text-agua", className: "border-agua/20" },
+    { label: "Reportar incidencia", to: "/admin/maintenance", icon: <Wrench className="h-5 w-5" />, iconClassName: "bg-amber-100 text-amber-800", className: "border-amber-200" },
+  ],
+  maintenance: [
+    { label: "Tareas asignadas", to: "/admin/maintenance", icon: <Wrench className="h-5 w-5" />, iconClassName: "bg-agua-soft text-agua", className: "border-agua/20" },
+  ],
 };
 
 export function meta(): Route.MetaDescriptors {
@@ -208,6 +240,42 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const visibleCards = cardsByRole[dashboard.role].filter(
     (key) => dashboard.summary[key] !== null,
   );
+  const pendingTasks = [
+    {
+      key: "pending_packages" as const,
+      to: "/admin/packages",
+      title: "Paquetes pendientes",
+      icon: <PackageCheck className="h-5 w-5" />,
+      iconClassName: "bg-primary/10 text-primary",
+      className: "border-primary/20",
+    },
+    {
+      key: "pending_common_area_requests" as const,
+      to: "/admin/events",
+      title: "Solicitudes de áreas comunes",
+      icon: <CalendarDays className="h-5 w-5" />,
+      iconClassName: "bg-agua-soft text-agua",
+      className: "border-agua/20",
+    },
+    {
+      key: "upcoming_moves" as const,
+      to: "/admin/events",
+      title: "Mudanzas próximas",
+      icon: <CalendarDays className="h-5 w-5" />,
+      iconClassName: "bg-amber-100 text-amber-800",
+      className: "border-amber-200",
+    },
+    {
+      key: "open_maintenance_tickets" as const,
+      to: "/admin/maintenance",
+      title: "Incidencias abiertas",
+      icon: <Wrench className="h-5 w-5" />,
+      iconClassName: "bg-agua-soft text-agua",
+      className: "border-agua/20",
+    },
+  ]
+    .filter(({ key }) => dashboard.summary[key] !== null && dashboard.summary[key]! > 0)
+    .map((task) => ({ ...task, count: dashboard.summary[task.key] }));
 
   return (
     <DashboardShell title={roleTitles[dashboard.role]}>
@@ -238,6 +306,34 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </Card>
         ))}
       </section>
+
+      <section aria-label="Accesos rápidos" className="grid gap-3">
+        <h2 className="text-lg font-semibold">Accesos rápidos</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {quickAccessByRole[dashboard.role].map((item) => (
+            <QuickAccessCard key={item.to} {...item} />
+          ))}
+        </div>
+      </section>
+
+      {pendingTasks.length > 0 && (
+        <section aria-label="Pendientes" className="grid gap-3">
+          <h2 className="text-lg font-semibold">Pendientes</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {pendingTasks.map((task) => (
+              <PendingTaskCard
+                key={task.key}
+                to={task.to}
+                title={task.title}
+                subtitle={`${task.count} pendiente${task.count === 1 ? "" : "s"}`}
+                icon={task.icon}
+                iconClassName={task.iconClassName}
+                className={task.className}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <Card
         header={<h2 className="text-lg font-semibold">Edificios</h2>}

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
 
 export type QuickAccess = {
   label: string;
+  to: string;
   icon: ReactNode;
   iconClassName: string;
   className: string;
@@ -10,12 +12,14 @@ export type QuickAccess = {
 
 export function QuickAccessCard({
   label,
+  to,
   icon,
   iconClassName,
   className,
 }: QuickAccess) {
   return (
-    <button
+    <Link
+      to={to}
       className={buildClassName(
         "flex items-center gap-3 p-3 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left cursor-pointer",
         className,
@@ -32,6 +36,6 @@ export function QuickAccessCard({
       <span className="flex-grow text-xs text-center font-semibold text-foreground leading-tight">
         {label}
       </span>
-    </button>
+    </Link>
   );
 }

@@ -1,63 +1,28 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { buildClassName } from "~/shared/utils/build-class-name";
-import { Bell, ChevronDown } from "lucide-react";
-import { Button } from "~/shared/components/button";
 
 type HeaderProps = ComponentProps<"header"> & {
-  firstName: string;
+  title: string;
   label: string;
-  hasNotifications?: boolean;
+  action?: ReactNode;
 };
 
-export function Header({
-  firstName,
-  label,
-  hasNotifications = true,
-  className,
-  ...rest
-}: HeaderProps) {
+export function Header({ title, label, action, className, ...rest }: HeaderProps) {
   return (
     <header
       {...rest}
       className={buildClassName(
-        "w-full px-4 sm:px-6 lg:px-8 pt-6 pb-4",
+        "flex w-full items-center justify-between gap-4 border-b border-border bg-card px-4 py-4 sm:px-6 lg:px-8",
         className,
       )}
     >
-      <div className="flex items-start sm:items-center justify-between gap-4">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">
-            Hola, {firstName}
-          </h1>
-          <Button
-            variant="surface"
-            shape="round"
-            size="xs"
-            icon={
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-            }
-            iconPosition="right"
-          >
-            {label}
-          </Button>
-        </div>
-
-        <Button
-          title="Ver notificaciones"
-          variant="surface"
-          shape="round"
-          size="xs"
-          aria-label="Notificaciones"
-          icon={
-            <span className="relative inline-flex">
-              <Bell className="w-5 h-5" />
-              {hasNotifications && (
-                <span className="absolute top-0 right-0 w-2 h-2 bg-destructive rounded-full ring-2 ring-card" />
-              )}
-            </span>
-          }
-        />
+      <div className="min-w-0">
+        <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          {title}
+        </h1>
+        <p className="mt-1 truncate text-sm text-muted-foreground">{label}</p>
       </div>
+      {action}
     </header>
   );
 }

@@ -1,6 +1,7 @@
 import { apiClient } from "~/shared/api/client";
 import type { components } from "~/shared/api/schema";
 import { authContext, destroySession } from "~/sessions.server";
+import type { AppRole } from "../components/nav-items";
 import type { Route } from "./+types/admin-operations";
 import { Form, data, redirect, useNavigation } from "react-router";
 
@@ -12,6 +13,7 @@ type Row = Record<string, unknown>;
 type PageData =
   | {
       section: Section;
+      role: AppRole;
       rows: Row[];
       buildings: Building[];
       units: Unit[];
@@ -52,25 +54,40 @@ export async function loader({
   if (!(section in endpoints)) return { error: true };
   try {
     const headers = { Authorization: `Bearer ${token}` };
-    const [result, buildingResult, unitResult, usersResult] = await Promise.all(
-      [
-        requestForSection(section, { headers }),
-        apiClient.GET("/api/buildings/", { headers }),
-        apiClient.GET("/api/units/", { headers }),
-        apiClient.GET("/api/users/", { headers }),
-      ],
-    );
+    const [result, dashboardResult] = await Promise.all([
+      requestForSection(section, { headers }),
+      apiClient.GET("/api/dashboard/", { headers }),
+    ]);
     if (result.response.status === 401)
       throw redirect("/login", {
         headers: { "Set-Cookie": await destroySession(session) },
       });
+    if (!result.response.ok || !dashboardResult.data) return { error: true };
+    const role = dashboardResult.data.role as AppRole;
+    const buildings = dashboardResult.data.buildings as Building[];
+    let units: Unit[] = [];
+    if (role === "admin" || role === "resident") {
+      const unitResult = await apiClient.GET("/api/units/", { headers });
+      if (unitResult.response.status === 401)
+        throw redirect("/login", {
+          headers: { "Set-Cookie": await destroySession(session) },
+        });
+      if (!unitResult.response.ok || !unitResult.data) return { error: true };
+      units = unitResult.data;
+    }
+    let users: User[] = [];
     if (
-      !result.response.ok ||
-      !buildingResult.data ||
-      !unitResult.data ||
-      !usersResult.data
-    )
-      return { error: true };
+      role === "admin" &&
+      (section === "maintenance" || section === "packages")
+    ) {
+      const usersResult = await apiClient.GET("/api/users/", { headers });
+      if (usersResult.response.status === 401)
+        throw redirect("/login", {
+          headers: { "Set-Cookie": await destroySession(session) },
+        });
+      if (!usersResult.response.ok || !usersResult.data) return { error: true };
+      users = usersResult.data;
+    }
     let rows = getRows(result.data);
     if (section === "access") {
       const recordsResult = await apiClient.GET("/api/access/records/", {
@@ -91,10 +108,11 @@ export async function loader({
     }
     return {
       section,
+      role,
       rows,
-      buildings: buildingResult.data,
-      units: unitResult.data,
-      users: usersResult.data,
+      buildings,
+      units,
+      users,
     };
   } catch (error) {
     if (error instanceof Response) throw error;
@@ -179,6 +197,8 @@ export async function action({ context, request }: Route.ActionArgs) {
       return apiError(result.response.status);
     }
     if (section === "events" && intent === "create") {
+      const dashboard = await apiClient.GET("/api/dashboard/", { headers });
+      if (!dashboard.data) return apiError(dashboard.response.status);
       const eventType = value(
         form,
         "event_type",
@@ -193,7 +213,7 @@ export async function action({ context, request }: Route.ActionArgs) {
           unit: Number(form.get("unit")),
           starts_at: dateValue(form.get("starts_at")),
           ends_at: dateValue(form.get("ends_at")),
-          status: "scheduled",
+          ...(dashboard.data.role === "resident" ? {} : { status: "scheduled" }),
           notes: value(form, "notes"),
         },
       });
@@ -230,6 +250,22 @@ export async function action({ context, request }: Route.ActionArgs) {
       });
       if (result.response.ok)
         return data<ActionData>({ message: "Incidencia registrada." });
+      return apiError(result.response.status);
+    }
+    if (section === "maintenance" && intent === "update") {
+      const result = await apiClient.POST(
+        "/api/maintenance/tickets/{id}/updates/",
+        {
+          params: { path: { id: Number(form.get("id")) } },
+          headers,
+          body: {
+            comment: value(form, "comment"),
+            visibility: "internal",
+          },
+        },
+      );
+      if (result.response.ok)
+        return data<ActionData>({ message: "Actualización agregada al historial." });
       return apiError(result.response.status);
     }
     if (section === "maintenance" && intent === "close") {
@@ -299,7 +335,14 @@ export default function AdminOperations({
       </main>
     );
   const { section, rows, buildings, units, users } = loaderData;
+  const { role } = loaderData;
   const residents = users.filter((user) => user.role === "resident");
+  const canCreate =
+    role === "admin" ||
+    (section === "access" && role === "security") ||
+    (section === "events" && role === "resident") ||
+    (section === "maintenance" &&
+      (role === "security" || role === "resident"));
   return (
     <main className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">{titles[section]}</h1>
@@ -315,7 +358,7 @@ export default function AdminOperations({
           {actionData.message}
         </p>
       )}
-      <section className="rounded-xl border border-border bg-card p-5">
+      {canCreate && <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="text-lg font-semibold">Registrar</h2>
         <Form method="post" className="mt-4 grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="section" value={section} />
@@ -381,14 +424,18 @@ export default function AdminOperations({
           )}
           {section === "events" && (
             <>
-              <SelectField
-                name="event_type"
-                label="Tipo"
-                items={[
-                  ["common_area", "Área común"],
-                  ["move", "Mudanza"],
-                ]}
-              />
+              {role === "resident" ? (
+                <input type="hidden" name="event_type" value="common_area" />
+              ) : (
+                <SelectField
+                  name="event_type"
+                  label="Tipo"
+                  items={[
+                    ["common_area", "Área común"],
+                    ["move", "Mudanza"],
+                  ]}
+                />
+              )}
               <Field name="common_area_name" label="Nombre del área común" />
               <SelectField
                 name="building"
@@ -444,7 +491,7 @@ export default function AdminOperations({
             Guardar
           </button>
         </Form>
-      </section>
+      </section>}
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">Registros ({rows.length})</h2>
         {rows.length === 0 ? (
@@ -471,7 +518,7 @@ export default function AdminOperations({
                     </div>
                   ))}
               </dl>
-              {section === "packages" && row.status === "pending" && (
+              {section === "packages" && role !== "resident" && role !== "maintenance" && row.status === "pending" && (
                 <ActionButton
                   intent="deliver"
                   section={section}
@@ -479,7 +526,7 @@ export default function AdminOperations({
                   label="Registrar entrega"
                 />
               )}
-              {section === "access" &&
+              {section === "access" && role !== "resident" && role !== "maintenance" &&
                 row.record_kind === "authorization" &&
                 row.used === false && (
                   <ActionButton
@@ -489,7 +536,7 @@ export default function AdminOperations({
                     label="Registrar ingreso"
                   />
                 )}
-              {section === "access" &&
+              {section === "access" && role !== "resident" && role !== "maintenance" &&
                 row.record_kind === "record" &&
                 row.status === "checked_in" && (
                   <ActionButton
@@ -499,7 +546,7 @@ export default function AdminOperations({
                     label="Registrar salida"
                   />
                 )}
-              {section === "events" &&
+              {section === "events" && (role === "admin" || role === "security") &&
                 (row.status === "requested" || row.status === "scheduled") && (
                   <Form method="post" className="flex flex-wrap gap-2">
                     <input type="hidden" name="section" value={section} />
@@ -521,7 +568,16 @@ export default function AdminOperations({
                     <button className={smallButton}>Actualizar evento</button>
                   </Form>
                 )}
-              {section === "maintenance" && row.status !== "closed" && (
+              {section === "maintenance" && role === "maintenance" && row.status !== "closed" && (
+                <Form method="post" className="flex flex-wrap gap-2">
+                  <input type="hidden" name="section" value={section} />
+                  <input type="hidden" name="intent" value="update" />
+                  <input type="hidden" name="id" value={String(row.id)} />
+                  <input name="comment" required placeholder="Nota de trabajo" className={inputClass} />
+                  <button className={smallButton}>Agregar actualización</button>
+                </Form>
+              )}
+              {section === "maintenance" && role === "admin" && row.status !== "closed" && (
                 <div className="grid gap-3">
                   <Form method="post" className="flex flex-wrap gap-2">
                     <input type="hidden" name="section" value={section} />

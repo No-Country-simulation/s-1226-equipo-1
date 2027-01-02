@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { buildClassName } from "~/shared/utils/build-class-name";
 import { ChevronRight } from "lucide-react";
 
 export type PendingTask = {
   title: string;
+  to: string;
   subtitle: string;
   icon: ReactNode;
   iconClassName: string;
@@ -12,13 +14,15 @@ export type PendingTask = {
 
 export function PendingTaskCard({
   title,
+  to,
   subtitle,
   icon,
   iconClassName,
   className,
 }: PendingTask) {
   return (
-    <button
+    <Link
+      to={to}
       className={buildClassName(
         "flex items-center justify-between p-3.5 rounded-2xl bg-card border-2 hover:shadow-sm transition-all text-left cursor-pointer",
         className,
@@ -43,6 +47,6 @@ export function PendingTaskCard({
         </div>
       </div>
       <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-2" />
-    </button>
+    </Link>
   );
 }

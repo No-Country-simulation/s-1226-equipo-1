@@ -1,16 +1,12 @@
-import type { ComponentProps } from "react";
 import { DesktopMenu } from "./desktop-menu";
 import { MobileMenu } from "./mobile-menu";
+import type { AppRole } from "./nav-items";
 
-type SidebarMenuProps = ComponentProps<"aside"> & {
-  onSosClick: () => void;
-};
-
-export function SidebarMenu({ onSosClick, ...rest }: SidebarMenuProps) {
+export function SidebarMenu({ role, label }: { role: AppRole; label: string }) {
   return (
     <>
-      <DesktopMenu onSosClick={onSosClick} {...rest} />
-      <MobileMenu onSosClick={onSosClick} />
+      <DesktopMenu role={role} label={label} />
+      <MobileMenu role={role} />
     </>
   );
 }
